@@ -9,18 +9,18 @@
 		"vscode": "^1.101.0"
 	},
 	"license": "%gitlens.license%",
-	"publisher": "eamodio",
+	"publisher": "Yassine",
 	"author": {
-		"name": "Eric Amodio",
-		"email": "eamodio@gmail.com"
+		"name": "yassine808",
+		"email": "yassine808@gmail.com"
 	},
 	"homepage": "https://gitkraken.com/gitlens",
 	"bugs": {
-		"url": "https://github.com/gitkraken/vscode-gitlens/issues"
+		"url": "https://github.com/yassine808/Gitfree/issues"
 	},
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/gitkraken/vscode-gitlens.git"
+		"url": "https://github.com/yassine808/Gitfree.git"
 	},
 	"customElements": "custom-elements.json",
 	"main": "./dist/gitlens.js",
