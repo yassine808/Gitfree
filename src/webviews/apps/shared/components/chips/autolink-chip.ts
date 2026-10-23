@@ -1,0 +1,198 @@
+import * as l10n from '@vscode/l10n';
+import { css, html, LitElement, nothing } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+import { getAutolinkIcon } from '@gitlens/components/components/icons/providerIcons.js';
+import type { PullRequestStackInfo } from '@gitlens/git/models/pullRequest.js';
+import './action-chip.js';
+import '@gitlens/components/components/codeIcon.js';
+import '../rich/issue-pull-request.js';
+import '@gitlens/components/components/overlays/popover.js';
+
+@customElement('gl-autolink-chip')
+export class GlAutolinkChip extends LitElement {
+	static override styles = css`
+		:host {
+			display: inline-flex;
+		}
+
+		.chip--pr-opened::part(icon) {
+			color: var(--vscode-gitlens-openPullRequestIconColor);
+		}
+
+		.chip--pr-closed::part(icon) {
+			color: var(--vscode-gitlens-closedPullRequestIconColor);
+		}
+
+		.chip--pr-merged::part(icon) {
+			color: var(--vscode-gitlens-mergedPullRequestIconColor);
+		}
+
+		.chip--pr-draft::part(icon) {
+			color: var(--vscode-descriptionForeground);
+		}
+
+		.chip--issue-opened::part(icon) {
+			color: var(--vscode-gitlens-openAutolinkedIssueIconColor);
+		}
+
+		.chip--issue-closed::part(icon) {
+			color: var(--vscode-gitlens-closedAutolinkedIssueIconColor);
+		}
+
+		/* Slotted as the chip's suffix, not inside the label: the label rides the chip's optical text
+		   nudge and the badge's own baseline moved to the icon's once it gained one, which together left
+		   the whole badge sitting high in the chip. As a suffix it's a flex item the chip centers itself. */
+		.stack-badge {
+			display: inline-flex;
+			gap: 0.2rem;
+			align-items: center;
+			padding: 0.15rem 0.25rem;
+			/* The chip's gap plus the label's trailing padding overshoots the spacing the badge had inline. */
+			margin-inline-start: -0.1rem;
+			font-size: var(--gl-font-micro);
+			font-variant-numeric: tabular-nums;
+			line-height: 1;
+			color: currentColor;
+			background: color-mix(in srgb, currentColor 18%, transparent);
+			border-radius: 0.3rem;
+			--code-icon-size: 1.1rem;
+		}
+
+		/* The layers glyph reads ~1px high against the count under flex centering; nudge it level. */
+		.stack-badge code-icon {
+			transform: translateY(0.1rem);
+		}
+	`;
+
+	@property()
+	url = '';
+
+	@property()
+	name = '';
+
+	@property()
+	date?: number | string | Date;
+
+	/** Names what {@link date} is, forwarded to `<issue-pull-request>` — without it a caller passing an
+	 *  `updatedDate` gets the state word as the label ("opened 2 hours ago"), naming the wrong event. */
+	@property({ attribute: 'date-label' })
+	dateLabel?: string;
+
+	@property()
+	dateFormat?: string;
+
+	@property()
+	dateStyle?: string;
+
+	@property()
+	status: 'opened' | 'closed' | 'merged' = 'merged';
+
+	@property()
+	type: 'autolink' | 'issue' | 'pr' = 'autolink';
+
+	@property()
+	identifier = '';
+
+	@property()
+	author?: string;
+
+	@property({ type: Boolean })
+	isDraft?: boolean;
+
+	@property()
+	reviewDecision?: string;
+
+	@property({ type: Boolean })
+	details = false;
+
+	/** When set on a `type="pr"` chip with {@link details} enabled, a click on the chip body opens
+	 *  the same details view as the expanded card's eye — and the popover drops `click` from its
+	 *  trigger (hover/focus only) so the two don't fight, and the eye is hidden from the card since
+	 *  the chip itself now covers that action. Issue-type chips are unaffected. */
+	@property({ type: Boolean, attribute: 'details-on-click' })
+	detailsOnClick = false;
+
+	@property({ type: Boolean })
+	openOnRemote = false;
+
+	/** Numeric id of the PR/issue (no `#` prefix). Passed through to `<issue-pull-request>` so the
+	 *  `gl-issue-pull-request-details` event detail can identify this chip. */
+	@property({ attribute: 'item-id' })
+	itemId?: string;
+
+	/** Provider id (e.g. 'github') — passed through to `<issue-pull-request>` so listeners can
+	 *  resolve the PR by id without falling back to current-branch lookup. */
+	@property({ attribute: 'provider-id' })
+	providerId?: string;
+
+	/** Stack membership — rendered as a layer badge (e.g. "2/3") on the chip and forwarded to the
+	 *  hover card. */
+	@property({ type: Object })
+	stack?: Pick<PullRequestStackInfo, 'number' | 'position' | 'size'>;
+
+	override render(): unknown {
+		const { icon, modifier } = getAutolinkIcon(this.type, this.status, this.isDraft);
+		const detailsOnClick = this.detailsOnClick && this.type === 'pr' && this.details;
+
+		return html`<gl-popover trigger=${detailsOnClick ? 'hover focus' : 'hover focus click'}>
+			<gl-action-chip
+				exportparts="icon"
+				slot="anchor"
+				icon=${icon}
+				overlay="none"
+				label=${this.getAccessibleLabel()}
+				class="chip--${modifier}"
+				@click=${detailsOnClick ? this.onChipClick : nothing}
+				><span part="label">${this.identifier}</span>${
+					this.stack != null
+						? html`<span slot="suffix" class="stack-badge" aria-hidden="true"
+								><code-icon icon="layers"></code-icon>${this.stack.position}/${this.stack.size}</span
+							>`
+						: nothing
+				}</gl-action-chip
+			>
+			<div slot="content">
+				<issue-pull-request
+					type=${this.type}
+					name=${this.name}
+					url="${this.url}"
+					identifier=${this.identifier}
+					status=${this.status}
+					.dateLabel=${this.dateLabel}
+					.date=${this.date}
+					.dateFormat=${this.dateFormat}
+					.dateStyle=${this.dateStyle}
+					.author=${this.author}
+					?isDraft=${this.isDraft}
+					.reviewDecision=${this.reviewDecision}
+					?details=${this.details}
+					.hideDetailsAction=${detailsOnClick}
+					?openOnRemote=${this.openOnRemote}
+					.itemId=${this.itemId}
+					.providerId=${this.providerId}
+					.stack=${this.stack}
+				></issue-pull-request>
+			</div>
+		</gl-popover>`;
+	}
+
+	private onChipClick = (): void => {
+		this.dispatchEvent(
+			new CustomEvent('gl-issue-pull-request-details', {
+				detail: { id: this.itemId ?? '', providerId: this.providerId },
+				bubbles: true,
+				composed: true,
+			}),
+		);
+	};
+
+	private getAccessibleLabel(): string {
+		const typeLabel =
+			this.type === 'pr' ? l10n.t('Pull request') : this.type === 'issue' ? l10n.t('Issue') : l10n.t('Autolink');
+		const layer = this.stack != null ? `, layer ${this.stack.position} of ${this.stack.size}` : '';
+
+		return this.name
+			? `${typeLabel} ${this.identifier} - ${this.name}${layer}`
+			: `${typeLabel} ${this.identifier}${layer}`;
+	}
+}

@@ -1,0 +1,1340 @@
+import * as l10n from '@vscode/l10n';
+import { html, LitElement, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { keyed } from 'lit/directives/keyed.js';
+import type {
+	AIReviewDetailResult,
+	AIReviewFinding,
+	AIReviewFocusArea,
+	AIReviewResult,
+} from '@gitlens/ai/models/results.js';
+import { redispatch } from '@gitlens/components/components/element.js';
+import {
+	boxSizingBase,
+	metadataBarVarsBase,
+	subPanelEnterStyles,
+} from '@gitlens/components/components/styles/lit/base.css.js';
+import type { GitFileChangeShape } from '@gitlens/git/models/fileChange.js';
+import { uncommitted } from '@gitlens/git/models/revision.js';
+import type { GitCommitSearchContext } from '@gitlens/git/models/search.js';
+import { shortenRevision } from '@gitlens/git/utils/revision.utils.js';
+import { formatPlural } from '@gitlens/utils/plural.js';
+import type { ViewFilesLayout } from '../../../../../config.js';
+import { getWipFileWebviewItem, serializeWebviewItemContext } from '../../../../../system/webview.js';
+import type { DetailsItemTypedContext } from '../../../../plus/graph/detailsProtocol.js';
+import { buildFolderContext } from '../../../../plus/graph/detailsProtocol.js';
+import type { ScopeFile, ScopeSelection } from '../../../../plus/graph/graphService.js';
+import type { AiModelInfo } from '../../../../rpc/services/types.js';
+import type { GlAiInput } from '../../../shared/components/ai-input.js';
+import type { TreeItemAction, TreeItemCheckedDetail } from '../../../shared/components/tree/base.js';
+import { renderOpenChangesAction } from '../../../shared/components/tree/file-tree-utils.js';
+import type { FileChangeListItemDetail } from '../../../shared/components/tree/gl-file-tree-pane.js';
+import { countIncludedFiles, prunePathsToFiles, syncAiExcluded } from './aiExclusion.js';
+import type { GlCommitsScopePane, ScopeItem } from './gl-commits-scope-pane.js';
+import {
+	panelActionInputStyles,
+	panelErrorStyles,
+	panelHostStyles,
+	panelLoadingStageStyles,
+	panelLoadingStyles,
+	panelScopeSplitStyles,
+	panelStaleBannerStyles,
+	resumeBarStyles,
+	reviewModePanelStyles,
+} from './gl-details-review-mode-panel.css.js';
+import {
+	formatFindingAsMarkdown,
+	formatFocusAreaAsMarkdown,
+	formatReviewAsMarkdown,
+	getReviewFindingTitle,
+	getReviewFocusAreaLabel,
+} from './reviewFormat.js';
+import {
+	checkAllExclusion,
+	fileCheckedExclusion,
+	scopeSplitSnap,
+	wipScopeSelectionIds,
+} from './shared-panel-helpers.js';
+import { renderErrorState, renderLoadingState } from './shared-panel-templates.js';
+import '../../../shared/components/actions/action-item.js';
+import '../../../shared/components/actions/action-nav.js';
+import '../../../shared/components/ai-input.js';
+import '../../../shared/components/button.js';
+import '@gitlens/components/components/codeIcon.js';
+import '../../../shared/components/commit-sha.js';
+import '../../../shared/components/copy-container.js';
+import '../../../shared/components/gl-ai-model-chip.js';
+import '@gitlens/components/components/overlays/tooltip.js';
+import '../../../shared/components/split-panel/split-panel.js';
+import '../../../shared/components/panes/pane-group.js';
+import '../../../shared/components/tree/gl-file-tree-pane.js';
+import './gl-categorizing-loading-animation.js';
+import './gl-commits-scope-pane.js';
+
+export interface ReviewOpenFileDetail {
+	filePath: string;
+	line?: number;
+}
+
+export interface ReviewAnalyzeAreaDetail {
+	focusAreaId: string;
+	files: string[];
+}
+
+export interface ReviewSendToChatDetail {
+	granularity: 'review' | 'focusArea' | 'finding';
+	scopeLabel: string;
+	reviewMarkdown: string;
+}
+
+export interface ReviewCopiedDetail {
+	granularity: 'review' | 'focusArea' | 'finding';
+}
+
+/** True when `next` is a same-run delta of `prev` — same focus areas (count + ids in same
+ *  order), only `findings` per area may differ. Used by `willUpdate` to skip the per-result
+ *  state reset for two-pass detail enrichment, which produces a new `result` object reference
+ *  but the same logical run. */
+function isSameRunResultDelta(prev: AIReviewResult | undefined, next: AIReviewResult | undefined): boolean {
+	if (prev == null || next == null) return false;
+	if (prev.focusAreas.length !== next.focusAreas.length) return false;
+
+	for (let i = 0; i < prev.focusAreas.length; i++) {
+		if (prev.focusAreas[i].id !== next.focusAreas[i].id) return false;
+	}
+	return true;
+}
+
+@customElement('gl-details-review-mode-panel')
+export class GlDetailsReviewModePanel extends LitElement {
+	static override styles = [
+		boxSizingBase,
+		metadataBarVarsBase,
+		subPanelEnterStyles,
+		panelHostStyles,
+		panelActionInputStyles,
+		panelLoadingStyles,
+		panelLoadingStageStyles,
+		panelErrorStyles,
+		panelStaleBannerStyles,
+		panelScopeSplitStyles,
+		resumeBarStyles,
+		reviewModePanelStyles,
+	];
+
+	@property({ type: Object })
+	scope?: ScopeSelection;
+
+	@property({ type: Object })
+	result?: AIReviewResult;
+
+	/** Persisted preference threaded through to the inner `gl-file-tree-pane`. */
+	@property({ type: Boolean, attribute: 'show-search-box' })
+	showSearchBox?: boolean;
+
+	/** Persisted preference threaded through to the inner `gl-file-tree-pane`. */
+	@property({ type: Boolean, attribute: 'search-box-filter' })
+	searchBoxFilter?: boolean;
+
+	@property({ attribute: 'status' })
+	status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+
+	@property()
+	errorMessage?: string;
+
+	@property({ type: Array })
+	scopeItems?: ScopeItem[];
+
+	/** True while branch commits are being fetched. Renders a "Loading commits…" placeholder
+	 *  in the scope picker so the picker doesn't appear empty during the cross-anchor fetch
+	 *  window (worktree switch in mode, etc.). */
+	@property({ type: Boolean })
+	scopeLoading = false;
+
+	@property({ type: Array })
+	files?: readonly ScopeFile[];
+
+	@property({ type: Array })
+	aiExcludedFiles?: readonly string[];
+
+	@property({ type: Boolean })
+	stale = false;
+
+	@property()
+	fileLayout: ViewFilesLayout = 'auto';
+
+	@property()
+	repoPath?: string;
+
+	/** Friendly name of the current repo/worktree (basename of the worktree path). Used to
+	 *  identify the scope in clipboard markdown and agent prompts. */
+	@property()
+	repoName?: string;
+
+	/** Whether the current repo is a linked worktree (true) or the primary/main worktree (false).
+	 *  Drives the "main worktree" vs "<name> worktree" phrasing in the scope context label. */
+	@property({ type: Boolean })
+	isLinkedWorktree = false;
+
+	/** Current HEAD branch name. Identifies WIP scope in markdown/agent context. */
+	@property()
+	branchName?: string;
+
+	@property({ type: Object })
+	searchContext?: GitCommitSearchContext;
+
+	@property({ type: Object })
+	aiModel?: AiModelInfo;
+
+	/** Pushed by the orchestrator from the engaged review entry's `prompt` field (set when the
+	 *  run was dispatched). Seeds the AI input on every idle re-render — both on success → Restart
+	 *  (`back()`) and on error → Go Back (`backFromError()`) — so the user can tweak rather than
+	 *  retype. Per-anchor: each commit/WIP row remembers its own run's prompt across mode toggles
+	 *  and anchor switches because it rides on the registry entry. Re-mounting `gl-ai-input` (via
+	 *  the `keyed` directive in `renderIdleState`) is what triggers the seed: `gl-ai-input.value`
+	 *  is one-shot in `firstUpdated`. */
+	@property()
+	lastPrompt?: string;
+
+	@property() idleDraft?: string;
+	@property({ attribute: false }) refineMode?: boolean;
+	@property() refineDraft?: string;
+
+	get idleDraftLive(): string | undefined {
+		if (this.status !== 'idle') return undefined;
+		return this.renderRoot.querySelector<GlAiInput>('gl-ai-input.review-action-input')?.currentValue;
+	}
+
+	get refineModeLive(): boolean {
+		return this.status === 'ready' && this.refineOpen;
+	}
+
+	get refineDraftLive(): string {
+		return this.status === 'ready'
+			? (this.renderRoot.querySelector<GlAiInput>('#review-refine-input')?.currentValue ?? '')
+			: '';
+	}
+
+	/** Live file exclusions, seeded by the host from the engaged entry. Lit re-commits object
+	 *  bindings on every parent render, so a re-push of the same seed is ignored — otherwise any
+	 *  unrelated host render would restore the seed (usually the shared empty set) and re-check
+	 *  every file the user just unchecked. Local edits write `_excludedFiles` directly. */
+	get excludedFiles(): ReadonlySet<string> {
+		return this._excludedFiles;
+	}
+	set excludedFiles(value: ReadonlySet<string>) {
+		if (value === this._excludedFilesSeed) return;
+
+		this._excludedFilesSeed = value;
+		this._excludedFiles = value;
+	}
+	private _excludedFilesSeed?: ReadonlySet<string>;
+	@state() private _excludedFiles: ReadonlySet<string> = new Set();
+
+	/** Mirrors the pane's multi-selection so the "Open Changes" chip can swap to "Open Selected". */
+	@state() private _selectedFiles: readonly { path: string }[] = [];
+
+	/**
+	 * Pushed by the orchestrator from `state.reviewForwardAvailable`. True after the user clicked
+	 * Back on a successfully-resolved review — the orchestrator owns a snapshot of that result so
+	 * the bar's click can RESTORE the previous findings (no AI re-run). The panel only renders
+	 * the bar; the orchestrator handles `review-forward` and `review-forward-invalidate`.
+	 */
+	@property({ type: Boolean, attribute: 'forward-available', reflect: true })
+	forwardAvailable = false;
+
+	/** Preview metadata pushed from `state.reviewBackPreview` — drives the count display on the
+	 * resume bar. Cleared by the orchestrator in lockstep with `forwardAvailable`. */
+	@property({ type: Object, attribute: false })
+	backPreview?: { findingCount: number; fileCount: number };
+
+	/**
+	 * Returns the scope picker's currently-selected IDs (within this panel's shadow root).
+	 * Exposed so the orchestrator can read scope state without trying to traverse shadow DOM
+	 * via `querySelector` (which doesn't pierce shadow boundaries).
+	 */
+	get selectedIds(): ReadonlySet<string> | undefined {
+		const picker = this.renderRoot.querySelector<GlCommitsScopePane>('gl-commits-scope-pane');
+		if (picker == null) return undefined;
+		return new Set(picker.selectedIds);
+	}
+
+	@state() private _expandedAreas = new Set<string>();
+	@state() private _dismissedFindings = new Set<string>();
+	@state() private _loadingAreas = new Set<string>();
+	@state() private _errorAreas = new Set<string>();
+	@state() private _aiExcludedSet: ReadonlySet<string> | undefined;
+
+	/** Explicit user toggle of the follow-up input; `undefined` = no override (see `refineOpen`). */
+	@state() private _refineExpanded?: boolean;
+
+	override willUpdate(changedProperties: Map<string, unknown>): void {
+		if (changedProperties.has('aiExcludedFiles')) {
+			const result = syncAiExcluded(this.aiExcludedFiles, this._aiExcludedSet, this.excludedFiles);
+			if (result != null) {
+				this._aiExcludedSet = result.aiExcludedSet;
+				if (result.excludedFiles != null) {
+					this._excludedFiles = result.excludedFiles;
+				}
+			}
+		}
+
+		if (changedProperties.has('files')) {
+			const pruned = prunePathsToFiles(this.excludedFiles, this.files);
+			if (pruned != null) {
+				this._excludedFiles = pruned;
+			}
+			this._selectedFiles = [];
+		}
+
+		// Per-result derived state (expand/dismiss/load/error sets) is keyed by area + finding
+		// ids that the AI emits. Different review results (anchor switch, restart, refine re-run,
+		// Forward-restore, backFromError mutate) can produce colliding ids, so we must clear these
+		// when the result genuinely changes — but NOT when it's a same-run delta from
+		// `updateFocusAreaFindings` or the orchestrator's parallel resource-mutation (two-pass
+		// per-area details). Discriminator: a delta keeps all of the prior result's area ids
+		// (same areas, same order, only `findings` enriched per area). A fresh run produces a
+		// different set of area ids. We rely on the AI emitting deterministic-ish area ids within
+		// a run; cross-run collisions on those ids are tolerated because cross-run = different
+		// id set => fresh.
+		if (changedProperties.has('result') && changedProperties.get('result') !== this.result) {
+			const prev = changedProperties.get('result') as AIReviewResult | undefined;
+			const next = this.result;
+			const isSameRunDelta = isSameRunResultDelta(prev, next);
+
+			if (!isSameRunDelta) {
+				this._expandedAreas = new Set();
+				this._dismissedFindings = new Set();
+				this._loadingAreas = new Set();
+				this._errorAreas = new Set();
+				// Drop any explicit follow-up toggle; a fresh result falls back to the default
+				// (open when this run has a prompt to recall — see `refineOpen`).
+				this._refineExpanded = undefined;
+
+				// Auto-expand when there's only a single focus area on a freshly-set result.
+				// Runs against the just-cleared expanded set so a Forward/anchor-switch with a
+				// single-area result lands fully visible.
+				if (this.result?.focusAreas.length === 1) {
+					this._expandedAreas = new Set([this.result.focusAreas[0].id]);
+				}
+			}
+		}
+	}
+
+	private getEffectiveFileCount(): number {
+		return countIncludedFiles(this.files, this.excludedFiles, this._aiExcludedSet);
+	}
+
+	override connectedCallback(): void {
+		super.connectedCallback?.();
+		this.setAttribute('role', 'region');
+		this.setAttribute('aria-label', l10n.t('AI Code Review'));
+	}
+
+	override render() {
+		return html` <div class="review-panel">${this.renderContent()}</div> `;
+	}
+
+	private renderContent() {
+		if (this.status === 'idle') {
+			return this.renderIdleState();
+		}
+
+		if (this.status === 'loading') {
+			return this.renderLoadingWithCancel();
+		}
+
+		if (this.status === 'error') {
+			return renderErrorState(
+				this.errorMessage,
+				l10n.t('An error occurred during review.'),
+				'review-error-retry',
+				'review-error-back',
+			);
+		}
+
+		if (this.status !== 'ready' || !this.result) return nothing;
+
+		// The dedicated `renderReadyHeader()` used to live here — back arrow, title, counts,
+		// Copy + Send-to-chat actions. Title and counts duplicated the main details header's
+		// new verb-led title + mode-status snippet; the back arrow is now the main header's
+		// close button when in this results sub-state (see `gl-details-header.inResultsView`).
+		// The Copy + Send-to-chat actions live in an always-visible footer beneath the
+		// scrollable results so they stay reachable regardless of scroll position.
+		return html`<div class="review-results scrollable">
+				${this.stale ? this.renderStaleBanner() : nothing} ${this.renderOverview()} ${this.renderFocusAreas()}
+			</div>
+			${this.renderReadyFooter()}${this.renderRefineInput()}`;
+	}
+
+	/** Disclosure state for the follow-up input: `undefined` follows the default (open once a
+	 *  refine has run — `lastPrompt` is set), `true`/`false` is an explicit user toggle that
+	 *  overrides the default until the next fresh result. */
+	get refineOpen(): boolean {
+		return this._refineExpanded ?? this.refineMode ?? this.lastPrompt != null;
+	}
+
+	private renderRefineInput() {
+		if (!this.refineOpen) return nothing;
+
+		return html`<gl-ai-input
+			id="review-refine-input"
+			class="review-action-input"
+			multiline
+			active
+			rows="2"
+			button-label=${l10n.t('Follow Up')}
+			busy-label=${l10n.t('Updating review…')}
+			event-name="review-refine"
+			placeholder=${l10n.t('Follow up — e.g. "Also check for error handling"')}
+			.recall=${this.lastPrompt}
+			.value=${this.refineDraft}
+		>
+			<gl-ai-model-chip slot="footer" .model=${this.aiModel}></gl-ai-model-chip>
+		</gl-ai-input>`;
+	}
+
+	private async handleToggleRefine() {
+		const open = !this.refineOpen;
+		this._refineExpanded = open;
+		if (open) {
+			await this.updateComplete;
+			this.renderRoot.querySelector<HTMLElement>('#review-refine-input')?.focus();
+		}
+	}
+
+	private renderReadyFooter() {
+		if (!this.result) return nothing;
+
+		const reviewMarkdown = formatReviewAsMarkdown(this.result, this.formatOptions());
+		return html`<div class="review-footer">
+			<gl-button class="review-footer__primary" @click=${() => this.handleSendToChat('review')}>
+				<code-icon icon="comment-discussion-sparkle" slot="prefix"></code-icon>
+				${l10n.t('Send Review to Agent')}
+			</gl-button>
+			<gl-copy-container
+				class="review-footer__copy"
+				.content=${reviewMarkdown}
+				copyLabel=${l10n.t('Copy Review Findings')}
+				copiedLabel=${l10n.t('Copied!')}
+				placement="top"
+				timeout=${2500}
+				@click=${() => this.dispatchCopied('review')}
+			>
+				<gl-button appearance="secondary" aria-label=${l10n.t('Copy Review Findings')}>
+					<code-icon icon="copy"></code-icon>
+				</gl-button>
+			</gl-copy-container>
+			<gl-button
+				class="review-footer__followup"
+				appearance="secondary"
+				aria-expanded=${this.refineOpen ? 'true' : 'false'}
+				@click=${this.handleToggleRefine}
+			>
+				<code-icon icon="sparkle" slot="prefix"></code-icon>
+				${l10n.t('Follow-Up')}
+				<code-icon class="review-footer__followup-chevron" icon="chevron-down" slot="suffix"></code-icon>
+			</gl-button>
+			<gl-button appearance="secondary" @click=${this.handleDiscard}>${l10n.t('Discard')}</gl-button>
+		</div>`;
+	}
+
+	private renderLoadingWithCancel() {
+		// Animation sits behind the spinner/cancel as decoration; uses the review color triplet
+		// (green/yellow/red) and self-disables under prefers-reduced-motion.
+		return html`<div class="panel-loading-stage">
+			<gl-categorizing-loading-animation
+				class="panel-loading-stage__anim"
+				variant="review"
+			></gl-categorizing-loading-animation>
+			<div class="panel-loading-stage__foreground review-loading-wrap">
+				${renderLoadingState(l10n.t('Analyzing changes...'))}
+				<gl-button class="review-cancel" appearance="secondary" @click=${this.handleCancel}
+					>${l10n.t('Cancel')}</gl-button
+				>
+			</div>
+		</div>`;
+	}
+
+	private formatOptions(): { scopeLabel: string; dismissed: ReadonlySet<string> } {
+		return { scopeLabel: this.scopeContextLabel(), dismissed: this._dismissedFindings };
+	}
+
+	private buildReviewMarkdown(
+		granularity: 'review' | 'focusArea' | 'finding',
+		opts: { area?: AIReviewFocusArea; finding?: AIReviewFinding },
+	): string {
+		if (granularity === 'review') {
+			return this.result ? formatReviewAsMarkdown(this.result, this.formatOptions()) : '';
+		}
+		if (granularity === 'focusArea' && opts.area) {
+			return formatFocusAreaAsMarkdown(opts.area, this._dismissedFindings);
+		}
+		if (granularity === 'finding' && opts.finding) {
+			const enclosing = opts.area
+				? {
+						label: opts.area.label,
+						labelIsFallback: opts.area.labelIsFallback,
+						rationale: opts.area.rationale,
+					}
+				: undefined;
+			return formatFindingAsMarkdown(opts.finding, enclosing);
+		}
+		return '';
+	}
+
+	private handleSendToChat(
+		granularity: 'review' | 'focusArea' | 'finding',
+		opts: { area?: AIReviewFocusArea; finding?: AIReviewFinding } = {},
+	): void {
+		const reviewMarkdown = this.buildReviewMarkdown(granularity, opts);
+		if (!reviewMarkdown) return;
+
+		this.dispatchEvent(
+			new CustomEvent<ReviewSendToChatDetail>('review-send-to-chat', {
+				detail: {
+					granularity: granularity,
+					scopeLabel: this.scopeContextLabel(),
+					reviewMarkdown: reviewMarkdown,
+				},
+				bubbles: true,
+				composed: true,
+			}),
+		);
+	}
+
+	private dispatchCopied(granularity: 'review' | 'focusArea' | 'finding'): void {
+		this.dispatchEvent(
+			new CustomEvent<ReviewCopiedDetail>('review-copied', {
+				detail: { granularity: granularity },
+				bubbles: true,
+				composed: true,
+			}),
+		);
+	}
+
+	private scopeSummary(): string {
+		const scope = this.scope;
+		if (!scope) return l10n.t('changes');
+		if (scope.type === 'commit') return l10n.t('commit');
+		if (scope.type === 'compare') {
+			const count = scope.includeShas?.length;
+			return count
+				? formatPlural(l10n.t('{count, plural, one{{count} commit} other{{count} commits}}'), { count: count })
+				: l10n.t('comparison');
+		}
+
+		// wip
+		const hasWorkingChanges = scope.includeStaged || scope.includeUnstaged;
+		const shaCount = scope.includeShas?.length ?? 0;
+		if (hasWorkingChanges && shaCount > 0) {
+			return formatPlural(
+				l10n.t(
+					'{count, plural, one{working changes + {count} commit} other{working changes + {count} commits}}',
+				),
+				{ count: shaCount },
+			);
+		}
+		if (hasWorkingChanges) return l10n.t('working changes');
+		if (shaCount > 0) {
+			return formatPlural(l10n.t('{count, plural, one{{count} commit} other{{count} commits}}'), {
+				count: shaCount,
+			});
+		}
+		return l10n.t('changes');
+	}
+
+	/**
+	 * Richer scope label intended for clipboard markdown and AI agent prompts — gives the agent
+	 * the actual identifiers (worktree name, branch, SHAs) so it can locate the changes the
+	 * findings refer to. {@link scopeSummary} is intentionally terse for the visible header.
+	 */
+	private scopeContextLabel(): string {
+		const scope = this.scope;
+		let label: string;
+		if (!scope) {
+			label = l10n.t('changes');
+			return this.withWorktreeContext(label);
+		}
+
+		if (scope.type === 'commit') {
+			label = l10n.t('commit `{revision}`', { revision: shortenRevision(scope.sha) });
+			return this.withWorktreeContext(label);
+		}
+
+		if (scope.type === 'compare') {
+			const count = scope.includeShas?.length;
+			label = count
+				? formatPlural(
+						l10n.t(
+							'{count, plural, one{{count} commit in comparison `{from}` … `{to}`} other{{count} commits in comparison `{from}` … `{to}`}}',
+						),
+						{
+							count: count,
+							from: shortenRevision(scope.fromSha),
+							to: shortenRevision(scope.toSha),
+						},
+					)
+				: l10n.t('comparison between `{from}` … `{to}`', {
+						from: shortenRevision(scope.fromSha),
+						to: shortenRevision(scope.toSha),
+					});
+			return this.withWorktreeContext(label);
+		}
+
+		// WIP
+		const hasWorkingChanges = scope.includeStaged || scope.includeUnstaged;
+		const shaCount = scope.includeShas?.length ?? 0;
+		if (hasWorkingChanges && shaCount > 0) {
+			if (this.branchName) {
+				label = formatPlural(
+					l10n.t(
+						'{count, plural, one{WIP changes on `{branch}` + {count} commit} other{WIP changes on `{branch}` + {count} commits}}',
+					),
+					{ branch: this.branchName, count: shaCount },
+				);
+			} else {
+				label = formatPlural(
+					l10n.t('{count, plural, one{WIP changes + {count} commit} other{WIP changes + {count} commits}}'),
+					{ count: shaCount },
+				);
+			}
+		} else if (hasWorkingChanges) {
+			label = this.branchName
+				? l10n.t('WIP changes on `{branch}`', { branch: this.branchName })
+				: l10n.t('WIP changes');
+		} else if (shaCount > 0) {
+			label = formatPlural(l10n.t('{count, plural, one{{count} commit} other{{count} commits}}'), {
+				count: shaCount,
+			});
+		} else {
+			label = l10n.t('changes');
+		}
+		return this.withWorktreeContext(label);
+	}
+
+	private withWorktreeContext(scopeLabel: string): string {
+		if (!this.repoName) return scopeLabel;
+
+		return this.isLinkedWorktree
+			? l10n.t('{scope} in the `{worktree}` worktree', { scope: scopeLabel, worktree: this.repoName })
+			: l10n.t('{scope} in the `{repository}` repository (main worktree)', {
+					scope: scopeLabel,
+					repository: this.repoName,
+				});
+	}
+
+	private renderStaleBanner() {
+		return html`<div class="stale-banner" role="status">
+			<code-icon icon="warning"></code-icon>
+			<span>${l10n.t('Working changes have changed since this review was generated.')}</span>
+		</div>`;
+	}
+
+	private renderIdleState() {
+		// Fallback: compute scope from files if not provided
+		const scope = this.scope ?? (this.files?.length ? { type: 'commit' as const, sha: '' } : undefined);
+		if (!scope) return nothing;
+
+		// Disable Start Review when there are no effectively-included files (after both user
+		// exclusions and AI-ignored exclusions). Stale exclusions are pruned in willUpdate.
+		const hasSelectedFiles = this.getEffectiveFileCount() > 0;
+
+		return html`
+			${
+				scope.type === 'wip'
+					? html`<gl-split-panel
+							orientation="vertical"
+							primary="start"
+							class="scope-split"
+							position="40"
+							.snap=${this._scopeSplitSnap}
+						>
+							<div slot="start" class="scope-split__picker">
+								<gl-commits-scope-pane
+									.items=${this.scopeItems}
+									.selection=${this.scopeSelectionIds()}
+									?loading=${this.scopeLoading}
+									mode="review"
+								></gl-commits-scope-pane>
+							</div>
+							<div slot="end" class="scope-split__files">
+								<div class="scope-files">${this.renderFileCuration()}</div>
+							</div>
+						</gl-split-panel>`
+					: html`<div class="scope-files">${this.renderFileCuration()}</div>`
+			}
+			<div class="review-input-row">
+				${keyed(
+					this.idleDraft ?? this.lastPrompt,
+					html`<gl-ai-input
+						class="review-action-input"
+						multiline
+						active
+						rows="2"
+						button-label=${l10n.t('Start Review')}
+						busy-label=${l10n.t('Reviewing changes…')}
+						event-name="review-run"
+						placeholder=${l10n.t('Instructions — e.g. "Focus on security and error handling"')}
+						.value=${this.idleDraft ?? this.lastPrompt}
+						?disabled=${!hasSelectedFiles}
+						@input=${this.onAiInputType}
+					>
+						<gl-ai-model-chip slot="footer" .model=${this.aiModel}></gl-ai-model-chip>
+					</gl-ai-input>`,
+				)}
+			</div>
+		`;
+	}
+
+	private handleCancel = (): void => {
+		this.dispatchEvent(new CustomEvent('review-cancel', { bubbles: true, composed: true }));
+	};
+
+	private handleDiscard = (): void => {
+		this.dispatchEvent(new CustomEvent('review-discard', { bubbles: true, composed: true }));
+	};
+
+	private handleForward = (): void => {
+		// Orchestrator owns the snapshot — it'll mutate the resource back to the prior value
+		// without firing a new AI request.
+		this.dispatchEvent(new CustomEvent('review-forward', { bubbles: true, composed: true }));
+	};
+
+	private onAiInputType = (): void => {
+		// User started typing a new prompt — invalidate the forward chip.
+		if (this.forwardAvailable) {
+			this.dispatchEvent(new CustomEvent('review-forward-invalidate', { bubbles: true, composed: true }));
+		}
+	};
+
+	/** Memoized `.filesLayout` payload for the inner pane — a fresh literal per render would trip
+	 * the pane's tree-model rebuild via Lit's reference-equality dirty check. */
+	private _paneFilesLayout?: { layout: ViewFilesLayout };
+	private get paneFilesLayout(): { layout: ViewFilesLayout } {
+		let cached = this._paneFilesLayout;
+		if (cached?.layout !== this.fileLayout) {
+			cached = { layout: this.fileLayout };
+			this._paneFilesLayout = cached;
+		}
+		return cached;
+	}
+
+	/** Cache key for the baked-in row contexts: `getFileContext` reads both `scope` and `repoPath`,
+	 * so both must key the revision — keying on either alone leaves rows on a stale context when
+	 * the other changes. Memoized on identity so the stringify runs only when the scope actually
+	 * changes rather than on every parent render. */
+	private _contextRevision?: { scope: ScopeSelection | undefined; repoPath: string | undefined; value: string };
+	private get contextRevision(): string {
+		const cached = this._contextRevision;
+		if (cached != null && cached.scope === this.scope && cached.repoPath === this.repoPath) {
+			return cached.value;
+		}
+
+		const value = `${this.repoPath ?? ''}|${this.scope ? JSON.stringify(this.scope) : ''}`;
+		this._contextRevision = { scope: this.scope, repoPath: this.repoPath, value: value };
+		return value;
+	}
+
+	private renderFileCuration(files?: readonly ScopeFile[]) {
+		// Always render the section — when there are no files, gl-file-tree-pane shows the
+		// `empty-text` message inside its body so the section header / scope context stays
+		// visible (consistent with the compare empty-state pattern).
+		const renderFiles = files ?? this.files ?? [];
+
+		const aiExcluded = this._aiExcludedSet;
+
+		// Build checkableStates from exclusion/disabled sets. AI-excluded files are forced to
+		// the unchecked + disabled visual: willUpdate adds them to `_excludedFiles` so `checked`
+		// resolves false, leaving `state: undefined` and `disabled: true` (the file-tree-pane
+		// then renders the checkbox as unchecked + non-interactive).
+		const checkableStates = new Map<string, { state?: 'checked'; disabled?: boolean; disabledReason?: string }>();
+		for (const file of renderFiles) {
+			const aiDisabled = aiExcluded?.has(file.path) ?? false;
+			const checked = !this.excludedFiles.has(file.path);
+			if (checked || aiDisabled) {
+				checkableStates.set(file.path, {
+					...(checked ? { state: 'checked' as const } : {}),
+					...(aiDisabled ? { disabled: true, disabledReason: l10n.t('Excluded by AI ignore rules') } : {}),
+				});
+			}
+		}
+
+		return html`<div class="scope-files__tree">
+			<webview-pane-group flexible>
+				<gl-file-tree-pane
+					.files=${renderFiles}
+					?checkable=${true}
+					?multi-selectable=${true}
+					?show-file-icons=${true}
+					.collapsable=${false}
+					.filesLayout=${this.paneFilesLayout}
+					.checkableStates=${checkableStates}
+					.fileActions=${this.fileActionsForFile}
+					.fileContext=${this.getFileContext}
+					.contextRevision=${this.contextRevision}
+					.folderContext=${(folder: { relativePath: string }) => buildFolderContext(this.repoPath, folder)}
+					selection-action="file-compare-range"
+					@file-compare-range=${(e: CustomEvent<FileChangeListItemDetail>) =>
+						this.handleOpenFile(e.detail.path)}
+					.searchContext=${this.searchContext}
+					.showSearchBox=${this.showSearchBox}
+					.searchBoxFilter=${this.searchBoxFilter}
+					check-action="include"
+					empty-text=${l10n.t('No files changed')}
+					@file-checked=${this.onFileChecked}
+					@gl-check-all=${this.onToggleCheckAll}
+					@file-open=${this.redispatch}
+					@file-stage=${this.redispatch}
+					@file-unstage=${this.redispatch}
+					@file-compare-working=${this.redispatch}
+					@file-open-on-remote=${this.redispatch}
+					@file-selection-changed=${(e: CustomEvent<{ files: readonly { path: string }[] }>) =>
+						(this._selectedFiles = e.detail?.files ?? [])}
+					@change-files-layout=${(e: CustomEvent<{ layout: ViewFilesLayout }>) => {
+						this.fileLayout = e.detail.layout;
+					}}
+				>
+					${
+						renderFiles.length > 0
+							? renderOpenChangesAction({
+									selectedCount: this._selectedFiles.length,
+									slot: 'leading-actions',
+									onOpenAll: () => this.onOpenScopeMultiDiff(renderFiles),
+									onOpenSelected: () => {
+										const selectedPaths = new Set(this._selectedFiles.map(f => f.path));
+										this.onOpenScopeMultiDiff(renderFiles.filter(f => selectedPaths.has(f.path)));
+									},
+								})
+							: nothing
+					}
+				</gl-file-tree-pane>
+			</webview-pane-group>
+		</div>`;
+	}
+
+	private fileActionsForFile = (_file: GitFileChangeShape): TreeItemAction[] => {
+		return [{ icon: 'go-to-file', label: l10n.t('Open File'), action: 'file-open' }];
+	};
+
+	private getFileContext = (file: ScopeFile): string | undefined => {
+		const scope = this.scope;
+		if (!scope || !this.repoPath) return undefined;
+
+		let context: DetailsItemTypedContext | undefined;
+		switch (scope.type) {
+			case 'wip':
+				if (file.anchor === 'committed' && file.anchorSha != null) {
+					// Committed-range file reviewed under a wip scope: anchor to the range, not working tree
+					context =
+						file.anchorBaseSha != null
+							? {
+									webviewItem: 'gitlens:file:comparison',
+									webviewItemValue: {
+										type: 'file',
+										path: file.path,
+										repoPath: this.repoPath,
+										sha: file.anchorSha,
+										comparisonSha: file.anchorBaseSha,
+										status: file.status,
+										originalPath: file.originalPath,
+									},
+								}
+							: {
+									webviewItem: 'gitlens:file+committed',
+									webviewItemValue: {
+										type: 'file',
+										path: file.path,
+										repoPath: this.repoPath,
+										sha: file.anchorSha,
+										status: file.status,
+									},
+								};
+					break;
+				}
+
+				context = {
+					webviewItem: getWipFileWebviewItem(file),
+					webviewItemValue: {
+						type: 'file',
+						path: file.path,
+						repoPath: this.repoPath,
+						sha: uncommitted,
+						staged: file.staged,
+						status: file.status,
+					},
+				};
+				break;
+			case 'commit': {
+				const submodule = file.submodule != null ? '+submodule' : '';
+				context = {
+					webviewItem: `gitlens:file+committed${submodule}`,
+					webviewItemValue: {
+						type: 'file',
+						path: file.path,
+						repoPath: this.repoPath,
+						sha: scope.sha,
+						status: file.status,
+					},
+				};
+				break;
+			}
+			case 'compare':
+				context = {
+					webviewItem: 'gitlens:file:comparison',
+					webviewItemValue: {
+						type: 'file',
+						path: file.path,
+						repoPath: this.repoPath,
+						sha: scope.toSha,
+						comparisonSha: scope.fromSha,
+						status: file.status,
+						originalPath: file.originalPath,
+					},
+				};
+				break;
+		}
+
+		return context ? serializeWebviewItemContext(context) : undefined;
+	};
+
+	private redispatch = redispatch.bind(this);
+
+	private onFileChecked(e: CustomEvent<TreeItemCheckedDetail>): void {
+		const next = fileCheckedExclusion(e, this.excludedFiles);
+		if (next == null) return;
+
+		this._excludedFiles = next;
+		this.invalidateForward();
+	}
+
+	private onToggleCheckAll(e: CustomEvent<{ checked: boolean; paths: readonly string[] }>): void {
+		const next = checkAllExclusion(e, this.excludedFiles);
+		if (next == null) return;
+
+		this._excludedFiles = next;
+		this.invalidateForward();
+	}
+
+	private invalidateForward(): void {
+		if (this.forwardAvailable) {
+			this.dispatchEvent(new CustomEvent('review-forward-invalidate', { bubbles: true, composed: true }));
+		}
+	}
+
+	/** Opens the idle curation scope's change set as a multi-diff (via `scope-open-multi-diff`). */
+	private onOpenScopeMultiDiff = (files: readonly GitFileChangeShape[]): void => {
+		if (!files.length) return;
+
+		this.dispatchEvent(
+			new CustomEvent('scope-open-multi-diff', {
+				detail: { files: files },
+				bubbles: true,
+				composed: true,
+			}),
+		);
+	};
+
+	private _scopeSplitSnap = ({ pos, size }: { pos: number; size: number }): number => {
+		return scopeSplitSnap(this.renderRoot.querySelector<GlCommitsScopePane>('gl-commits-scope-pane'), pos, size);
+	};
+
+	private scopeSelectionIds(): readonly string[] | undefined {
+		return wipScopeSelectionIds(this.scope);
+	}
+
+	private renderOverview() {
+		if (!this.result?.overview) return nothing;
+
+		return html`<div class="review-overview">
+			<div class="review-overview__text">${this.result.overview}</div>
+			${
+				this.result.mode === 'two-pass'
+					? html`<span class="review-overview__hint"
+							>${l10n.t('Select a focus area below to get detailed findings.')}</span
+						>`
+					: nothing
+			}
+		</div>`;
+	}
+
+	private renderFocusAreas() {
+		if (!this.result?.focusAreas.length) {
+			return html`<div class="review-clean">
+				<code-icon icon="pass"></code-icon>
+				<span>${l10n.t('No issues found. The changes look good!')}</span>
+			</div>`;
+		}
+
+		const areas = this.result.focusAreas;
+		const allExpanded = areas.every(a => this._expandedAreas.has(a.id));
+		const noneExpanded = areas.every(a => !this._expandedAreas.has(a.id));
+
+		return html`<div class="review-areas">
+			<div class="review-areas__header-row">
+				<div class="review-areas__header">${l10n.t('Focus Areas')}</div>
+				<div class="review-areas__actions">
+					<gl-button
+						appearance="toolbar"
+						density="compact"
+						tooltip=${l10n.t('Expand All')}
+						?disabled=${allExpanded}
+						@click=${this.handleExpandAllAreas}
+					>
+						<code-icon icon="expand-all"></code-icon>
+					</gl-button>
+					<gl-button
+						appearance="toolbar"
+						density="compact"
+						tooltip=${l10n.t('Collapse All')}
+						?disabled=${noneExpanded}
+						@click=${this.handleCollapseAllAreas}
+					>
+						<code-icon icon="collapse-all"></code-icon>
+					</gl-button>
+				</div>
+			</div>
+			${areas.map(area => this.renderFocusArea(area))}
+		</div>`;
+	}
+
+	private handleExpandAllAreas = (): void => {
+		const areas = this.result?.focusAreas;
+		if (!areas?.length) return;
+
+		this._expandedAreas = new Set(areas.map(a => a.id));
+	};
+
+	private handleCollapseAllAreas = (): void => {
+		this._expandedAreas = new Set();
+	};
+
+	private renderFocusArea(area: AIReviewFocusArea) {
+		const isExpanded = this._expandedAreas.has(area.id);
+		const isLoading = this._loadingAreas.has(area.id);
+		const hasError = this._errorAreas.has(area.id);
+		// `findings == null` means the area hasn't been analyzed yet (two-pass pass 2 not run);
+		// `findings.length === 0` means it was analyzed and the AI found no issues here.
+		const isAnalyzed = area.findings != null;
+		const hasFindings = isAnalyzed && area.findings.length > 0;
+		const isTwoPass = this.result?.mode === 'two-pass';
+		const needsAnalyze = isTwoPass && !isAnalyzed && !isLoading && !hasError;
+
+		return html`<div class="review-area ${isExpanded ? 'review-area--expanded' : ''}">
+			<div class="review-area__header-row">
+				<button
+					class="review-area__header"
+					@click=${() => this.handleToggleArea(area.id)}
+					aria-expanded=${isExpanded}
+				>
+					<code-icon
+						icon=${isExpanded ? 'chevron-down' : 'chevron-right'}
+						class="review-area__chevron"
+					></code-icon>
+					<gl-tooltip
+						content=${
+							area.severity === 'critical'
+								? l10n.t('Critical Issue')
+								: area.severity === 'warning'
+									? l10n.t('Warning (Non-Critical)')
+									: l10n.t('Suggestion')
+						}
+						placement="bottom-start"
+					>
+						<span class="review-area__severity review-area__severity--${area.severity}">
+							<code-icon
+								icon=${
+									area.severity === 'critical'
+										? 'error'
+										: area.severity === 'warning'
+											? 'warning'
+											: 'info'
+								}
+							></code-icon>
+						</span>
+					</gl-tooltip>
+					<span class="review-area__label">${getReviewFocusAreaLabel(area)}</span>
+					<span class="review-area__file-count"
+						>${formatPlural(l10n.t('{count, plural, one{{count} file} other{{count} files}}'), {
+							count: area.files.length,
+						})}</span
+					>
+				</button>
+				${this.renderFocusAreaActions(area, { isAnalyzed: isAnalyzed })}
+			</div>
+			${
+				isExpanded
+					? html`<div class="review-area__body">
+							<div class="review-area__rationale">${area.rationale}</div>
+							<div class="review-area__files">
+								${area.files.map(f => {
+									// Split off a trailing `:line` or `:start-end` so the line range gets a
+									// muted color (it's a locator, not part of the path).
+									const match = f.match(/^(.+?)(:\d+(?:-\d+)?)?$/);
+									const path = match?.[1] ?? f;
+									const lineRange = match?.[2] ?? '';
+									return html`<button
+										class="review-area__file-link"
+										@click=${() => this.handleOpenFile(f)}
+									>
+										<code-icon class="review-area__file-link-icon" icon="go-to-file"></code-icon>
+										<span class="review-area__file-link-text">${path}</span>
+										${
+											lineRange
+												? html`<span class="review-area__file-link-lines">${lineRange}</span>`
+												: nothing
+										}
+									</button>`;
+								})}
+							</div>
+							${
+								needsAnalyze
+									? html`<button
+											class="review-area__analyze-btn"
+											@click=${() => this.handleAnalyzeArea(area)}
+										>
+											<code-icon icon="search"></code-icon>
+											${l10n.t('Review Files')}
+										</button>`
+									: nothing
+							}
+							${
+								isLoading
+									? html`<div class="review-area__loading" aria-live="polite">
+											<code-icon icon="loading" modifier="spin"></code-icon>
+											${l10n.t('Reviewing files...')}
+										</div>`
+									: nothing
+							}
+							${
+								hasError
+									? html`<div class="review-area__error" role="alert">
+											<code-icon icon="error"></code-icon>
+											${l10n.t('Failed to review files.')}
+											<button
+												class="review-area__retry-btn"
+												@click=${() => this.handleAnalyzeArea(area)}
+											>
+												${l10n.t('Retry')}
+											</button>
+										</div>`
+									: nothing
+							}
+							${
+								hasFindings
+									? this.renderFindings(area.findings, area)
+									: isAnalyzed && !isLoading && !hasError
+										? html`<div class="review-area__clean" aria-live="polite">
+												<code-icon icon="pass"></code-icon>
+												${l10n.t('No issues found in these files.')}
+											</div>`
+										: nothing
+							}
+						</div>`
+					: nothing
+			}
+		</div>`;
+	}
+
+	private renderFocusAreaActions(area: AIReviewFocusArea, state: { isAnalyzed: boolean }) {
+		const areaMarkdown = state.isAnalyzed ? formatFocusAreaAsMarkdown(area, this._dismissedFindings) : '';
+		const disabled = !state.isAnalyzed;
+
+		// The inner `?disabled` on the buttons applies `pointer-events: none`, which suppresses
+		// their own tooltips on hover — so wrap the group in an outer `gl-tooltip` that explains
+		// what's needed. Outer is gated to disabled-only; inner labels are cleared while disabled
+		// so they don't double-up if the outer doesn't catch focus.
+		return html`<gl-tooltip content=${l10n.t("Run 'Review Files' first")} ?disabled=${!disabled} placement="bottom">
+			<span class="review-area__actions" @click=${(e: Event) => e.stopPropagation()}>
+				<gl-copy-container
+					appearance="toolbar"
+					.content=${areaMarkdown}
+					copyLabel=${disabled ? '' : l10n.t('Copy Focus Area Findings')}
+					copiedLabel=${l10n.t('Copied!')}
+					placement="bottom"
+					timeout=${2500}
+					?disabled=${disabled}
+					@click=${() => !disabled && this.dispatchCopied('focusArea')}
+				>
+					<code-icon icon="copy"></code-icon>
+				</gl-copy-container>
+				<gl-button
+					appearance="toolbar"
+					density="compact"
+					tooltip=${disabled ? '' : l10n.t('Send Focus Area to Agent')}
+					?disabled=${disabled}
+					@click=${() => !disabled && this.handleSendToChat('focusArea', { area: area })}
+				>
+					<code-icon icon="comment-discussion-sparkle"></code-icon>
+				</gl-button>
+			</span>
+		</gl-tooltip>`;
+	}
+
+	private renderFindings(findings: readonly AIReviewFinding[], area?: AIReviewFocusArea) {
+		const visible = findings.filter(f => !this._dismissedFindings.has(f.id));
+		const dismissedCount = findings.length - visible.length;
+		const dismissedLabel = formatPlural(
+			l10n.t('{count, plural, one{{count} dismissed finding} other{{count} dismissed findings}}'),
+			{ count: dismissedCount },
+		);
+
+		return html`<div class="review-findings">
+			${visible.map(f => this.renderFinding(f, area))}
+			${
+				dismissedCount > 0
+					? html`<button class="review-findings__dismissed" @click=${this.handleShowDismissed}>
+							${dismissedLabel}
+						</button>`
+					: nothing
+			}
+		</div>`;
+	}
+
+	private renderFinding(finding: AIReviewFinding, area?: AIReviewFocusArea) {
+		const findingMarkdown = formatFindingAsMarkdown(
+			finding,
+			area ? { label: area.label, labelIsFallback: area.labelIsFallback, rationale: area.rationale } : undefined,
+		);
+		const severityLabel =
+			finding.severity === 'critical'
+				? l10n.t('CRITICAL')
+				: finding.severity === 'warning'
+					? l10n.t('WARNING')
+					: l10n.t('SUGGESTION');
+
+		return html`<div class="review-finding" data-severity=${finding.severity}>
+			<div class="review-finding__header">
+				<span class="review-finding__severity review-finding__severity--${finding.severity}">
+					${severityLabel}
+				</span>
+				<span class="review-finding__title">${getReviewFindingTitle(finding)}</span>
+				<span class="review-finding__actions">
+					<gl-copy-container
+						appearance="toolbar"
+						.content=${findingMarkdown}
+						copyLabel=${l10n.t('Copy Finding')}
+						copiedLabel=${l10n.t('Copied!')}
+						placement="bottom"
+						timeout=${2500}
+						@click=${() => this.dispatchCopied('finding')}
+					>
+						<code-icon icon="copy"></code-icon>
+					</gl-copy-container>
+					<gl-button
+						appearance="toolbar"
+						density="compact"
+						tooltip=${l10n.t('Send to Agent')}
+						@click=${() => this.handleSendToChat('finding', { area: area, finding: finding })}
+					>
+						<code-icon icon="comment-discussion-sparkle"></code-icon>
+					</gl-button>
+					<gl-button
+						appearance="toolbar"
+						density="compact"
+						tooltip=${l10n.t('Dismiss')}
+						@click=${() => this.handleDismissFinding(finding.id)}
+					>
+						<code-icon icon="close"></code-icon>
+					</gl-button>
+				</span>
+			</div>
+			<div class="review-finding__description">${finding.description}</div>
+			${
+				finding.filePath
+					? html`<button
+							class="review-finding__location"
+							@click=${() => this.handleOpenFile(finding.filePath!, finding.lineRange?.start)}
+						>
+							<code-icon class="review-finding__location-icon" icon="go-to-file"></code-icon>
+							<span class="review-finding__location-text">${finding.filePath}</span>
+							${
+								finding.lineRange
+									? html`<span class="review-finding__location-lines"
+											>:${finding.lineRange.start}${
+												finding.lineRange.end !== finding.lineRange.start
+													? `-${finding.lineRange.end}`
+													: ''
+											}</span
+										>`
+									: nothing
+							}
+						</button>`
+					: nothing
+			}
+		</div>`;
+	}
+
+	updateFocusAreaFindings(focusAreaId: string, result: AIReviewDetailResult): void {
+		if (!this.result) return;
+
+		// Two-pass delta: enrich just this area's `findings`. The willUpdate area-id-equality
+		// check treats this as a same-run delta and preserves `_loadingAreas` for OTHER areas
+		// still mid-analysis. The orchestrator also mutates the resource in parallel, which
+		// produces a sibling identity change; that change also passes the same-run check.
+		const areas = this.result.focusAreas.map(area => {
+			if (area.id !== focusAreaId) return area;
+			return { ...area, findings: result.findings };
+		});
+		this.result = { ...this.result, focusAreas: areas };
+		const nextLoading = new Set(this._loadingAreas);
+		nextLoading.delete(focusAreaId);
+		this._loadingAreas = nextLoading;
+		const nextError = new Set(this._errorAreas);
+		nextError.delete(focusAreaId);
+		this._errorAreas = nextError;
+	}
+
+	setFocusAreaLoading(focusAreaId: string): void {
+		this._loadingAreas = new Set([...this._loadingAreas, focusAreaId]);
+		const nextError = new Set(this._errorAreas);
+		nextError.delete(focusAreaId);
+		this._errorAreas = nextError;
+	}
+
+	setFocusAreaError(focusAreaId: string): void {
+		const nextLoading = new Set(this._loadingAreas);
+		nextLoading.delete(focusAreaId);
+		this._loadingAreas = nextLoading;
+		this._errorAreas = new Set([...this._errorAreas, focusAreaId]);
+	}
+
+	private handleToggleArea(areaId: string): void {
+		const next = new Set(this._expandedAreas);
+		if (next.has(areaId)) {
+			next.delete(areaId);
+		} else {
+			next.add(areaId);
+		}
+		this._expandedAreas = next;
+	}
+
+	private handleAnalyzeArea(area: AIReviewFocusArea): void {
+		this._expandedAreas = new Set([...this._expandedAreas, area.id]);
+		this.dispatchEvent(
+			new CustomEvent<ReviewAnalyzeAreaDetail>('review-analyze-area', {
+				detail: { focusAreaId: area.id, files: [...area.files] },
+				bubbles: true,
+				composed: true,
+			}),
+		);
+	}
+
+	private handleOpenFile(filePath: string, line?: number): void {
+		this.dispatchEvent(
+			new CustomEvent<ReviewOpenFileDetail>('review-open-file', {
+				detail: { filePath: filePath, line: line },
+				bubbles: true,
+				composed: true,
+			}),
+		);
+	}
+
+	private handleDismissFinding(findingId: string): void {
+		this._dismissedFindings = new Set([...this._dismissedFindings, findingId]);
+	}
+
+	private handleShowDismissed(): void {
+		this._dismissedFindings = new Set();
+	}
+}

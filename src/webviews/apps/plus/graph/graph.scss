@@ -1,0 +1,885 @@
+@use 'sass:meta';
+@use '../../shared/styles/theme';
+@use '../../shared/styles/utils';
+@use '../../shared/base';
+
+// Commit-graph engine (@gitkraken/commit-graph) — theme token fallbacks consumed by the
+// `gl-graph__*` rules below. VS Code → HSL token conversion is wired at runtime in `graph.ts`
+// (onThemeUpdated); this stylesheet provides the defaults before the bridge runs.
+@include meta.load-css('../../../../../node_modules/@gitkraken/commit-graph/src/theme.css');
+
+// The commit graph (gl-commit-graph) renders into the light DOM, so these are plain descendant rules.
+@include meta.load-css('../../../../../packages/plus/commit-graph-ui/src/graph');
+@include meta.load-css('../../../../../packages/plus/commit-graph-ui/src/extensions/stickyTimeline');
+@include meta.load-css('../../../../../packages/plus/commit-graph-ui/src/extensions/scrollMarkers');
+
+// The `--gl-graph-*` ← `--vscode-*` map, scoped to `gl-commit-graph` (the only place those tokens are
+// read). The single source of truth: `graph-theme-bridge.ts` used to write the same 40 pairs into
+// `documentElement.style` on every theme change.
+@include meta.load-css('../../../../../packages/plus/commit-graph-ui/src/themes/vscode.css');
+
+// GitLens-only row-action chrome the kernel deliberately doesn't own: the agent indicator's phase color
+// and its `<gl-agent-mark>` status badge. The surface renders into light DOM, so these plain descendant
+// rules reach its buttons; every selector here is compound and outranks the kernel's
+// `.gl-graph__row-action` / `.gl-graph__row-action-status` rules on specificity, so source order relative
+// to graph.scss (the package's own stylesheet) doesn't matter.
+gl-commit-graph {
+	// Agent indicator phase color. Tokens come from theme.scss, keeping this aligned with the tree
+	// decoration and status pill.
+	.gl-graph__row-action.agent-indicator--needs-input {
+		color: var(--gl-agent-waiting-color);
+	}
+
+	.gl-graph__row-action.agent-indicator--working {
+		color: var(--gl-agent-working-color);
+	}
+
+	.gl-graph__row-action.agent-indicator--idle {
+		color: var(--gl-agent-idle-color);
+	}
+
+	.gl-graph__row-action.agent-indicator--ended {
+		color: var(--gl-agent-ended-color);
+	}
+
+	// The mark IS the phase signal on an agent button, so it takes the phase color from the button
+	// instead of the neutral foreground the chip class sets. Scoped to the agent button: the
+	// compose/review/resolve badges sharing that class encode operation state and must not read as
+	// an agent phase. The mark itself — shape, tempo, the always-present static ring — is the shared
+	// `<gl-agent-mark>` custom element (`shared/components/agents/gl-agentMark.ts`), which draws
+	// into light DOM the same way it does into shadow DOM, so this is the ONLY copy of the geometry
+	// (no hand-synced SCSS duplicate to keep in lock-step anymore).
+	.gl-graph__row-action--agent .gl-graph__row-action-status {
+		color: inherit;
+	}
+
+	// The chip's job is to cut the robot's corner, so it has to be the size of the mark's RING, not
+	// of the mark's core box. `gl-agent-mark` sizes itself to the core (the ring overflows it,
+	// centred on the same point), so left alone the opaque backing would be half the width it needs
+	// and the robot would show straight through behind the ring.
+	// The mark draws its own opaque backing in its own silhouette — see gl-agent-mark. All this has
+	// to supply is the colour to cut with: the row's effective surface, same recipe the other
+	// row-action chips use.
+	.gl-graph__row-action--agent {
+		position: relative;
+
+		> code-icon {
+			position: relative;
+			z-index: 0;
+		}
+	}
+
+	gl-agent-mark.gl-graph__row-action-status {
+		// The row colour can be translucent, so hand over the same composite the other row-action
+		// chips use rather than a bare var — a semi-transparent chip hides nothing.
+		--gl-agent-mark-chip: linear-gradient(var(--row-background), var(--row-background)), var(--color-background);
+
+		right: 0.05em;
+		bottom: 0.05em;
+		z-index: 2;
+		background: none;
+		border-radius: 0;
+	}
+}
+
+@mixin focusStyles() {
+	outline: var(--gl-border-width) solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
+@include utils.dark-theme {
+	--popover-bg: var(--color-background--lighten-15);
+
+	// --titlebar-bg: var(--color-background--lighten-075);
+	--titlebar-bg: var(--color-background);
+}
+
+@include utils.light-theme {
+	--popover-bg: var(--color-background--darken-15);
+
+	// --titlebar-bg: var(--color-background--darken-075);
+	--titlebar-bg: var(--color-background);
+}
+
+:root {
+	--titlebar-fg: var(--color-foreground--65);
+	--color-graph-contrast-border: var(--vscode-list-focusOutline);
+	--color-graph-text-selected: var(--vscode-editor-foreground, var(--vscode-foreground));
+	--color-graph-actionbar-selectedBackground: var(--vscode-toolbar-hoverBackground);
+
+	--color-graph-text-disabled: color-mix(in srgb, transparent 50%, var(--color-graph-text-selected));
+
+	--color-graph-stats-added: var(--vscode-gitlens-graphChangesColumnAddedColor);
+	--color-graph-stats-deleted: var(--vscode-gitlens-graphChangesColumnDeletedColor);
+
+	// Neutral "empty track" fill behind the Changes bars / bipolar axis / unfilled squares. Derived from
+	// the editor foreground (which flips with the theme) at low alpha, matching the `--color-graph-text-*`
+	// neutrals above so it reads as a subtle recess in both light + dark themes.
+	--color-graph-stats-track: color-mix(in srgb, transparent 82%, var(--color-graph-text-selected));
+
+	// ROW-MARKER role palette — the one place the "where am I" vocabulary's colors are defined, so the rail,
+	// the ref-pill emphasis, and the overview bar's legs can never drift. Inherited custom properties pierce
+	// shadow DOM, so the overview-bar component reads these too.
+	// HEAD and its UPSTREAM are one branch in two places, so they're one hue FAMILY — a synced branch (where
+	// they collapse onto the same row) then reads as a single coherent unit instead of two unrelated colors
+	// jammed together. They separate on LIGHTNESS at equal chroma: upstream is the DEEPER green, not a
+	// desaturated one. That axis matters — the first pass separated them on chroma at equal lightness, which
+	// is exactly what "dimmed/disabled" looks like, and left the pair only ~0.07 apart in OKLab (every other
+	// marker here sits 0.24–0.40 from HEAD). Lightness is also the one channel every kind of color blindness
+	// preserves, so the split survives deuter-/prot-/tritanopia where a hue shift into blue/teal would not.
+	// Upstream's depth is capped by the knockout: the ref pill and the expanded rail segment fill with this
+	// color and knock their text out in `--vscode-editor-background`, so the DARK-theme value has to stay
+	// light enough to clear 4.5:1 against both the editor (#1f1f1f) and panel (#181818) backgrounds — which
+	// also keeps the minimap tick and scroll marker legible as marks. Going deeper lands in a dead zone where
+	// neither a dark nor a light knockout passes; deeper still would need a per-role knockout and would dim
+	// those markers to ~3:1. Light themes have no such ceiling (deeper only helps white text), so the light
+	// value goes further down than the dark one.
+	// All three alias the SCROLL-MARKER tokens rather than the charts palette, so the graph says the same thing
+	// in one color everywhere: the marker on the scroll rail, the minimap tick, the row's rail, and the ref pill
+	// are all one row-marker. Those tokens are also user-themeable (`gitlens.graphScrollMarkerHeadColor` /
+	// `…UpstreamColor` / `…MergeTargetColor`), so a customized theme carries through here for free — which a
+	// `--vscode-charts-*` derivation could not do, and a color-mix against `charts-blue` would actively drift
+	// away from. Focus aliases the scope chip's yellow for the same reason; base keeps its own muted hue.
+	// `wip` has no token here on purpose — the rail takes the ROW's lane color (`--row-lane-color`) so
+	// stacked peer-worktree rows stay distinguishable from each other. The scroll rail and minimap still
+	// use `gitlens.graphScrollMarkerWipColor` / `…MinimapMarkerWorktreeColor`, which can't be per-lane.
+	--gl-row-marker-head: var(--color-graph-scroll-marker-head);
+	--gl-row-marker-upstream: var(--color-graph-scroll-marker-upstream);
+	--gl-row-marker-target: var(--color-graph-scroll-marker-merge-target);
+	--gl-row-marker-focal: var(--gl-chip-scoped-color);
+	--gl-row-marker-base: var(--vscode-descriptionForeground, #8b949e);
+
+	--color-graph-minimap-line0: var(--vscode-progressBar-background);
+	--color-graph-minimap-focusLine: var(--vscode-foreground);
+
+	--color-graph-minimap-marker-head: var(--vscode-gitlens-graphMinimapMarkerHeadColor);
+	--color-graph-scroll-marker-head: var(--vscode-gitlens-graphScrollMarkerHeadColor);
+	--color-graph-minimap-marker-upstream: var(--vscode-gitlens-graphMinimapMarkerUpstreamColor);
+	--color-graph-scroll-marker-upstream: var(--vscode-gitlens-graphScrollMarkerUpstreamColor);
+	--color-graph-scroll-marker-merge-target: var(--vscode-gitlens-graphScrollMarkerMergeTargetColor);
+
+	// Shared by the rail marker AND the pinned waypoint segment, the same way the head colour above serves
+	// both the head marker and the HEAD waypoint — one pin identity everywhere.
+	--color-graph-scroll-marker-pinned: var(--vscode-gitlens-graphScrollMarkerPinnedColor);
+	--color-graph-minimap-marker-worktree: var(--vscode-gitlens-graphMinimapMarkerWorktreeColor);
+	--color-graph-minimap-marker-highlights: var(--vscode-gitlens-graphMinimapMarkerHighlightsColor);
+	--color-graph-scroll-marker-highlights: var(--vscode-gitlens-graphScrollMarkerHighlightsColor);
+	--color-graph-minimap-marker-local-branches: var(--vscode-gitlens-graphMinimapMarkerLocalBranchesColor);
+	--color-graph-scroll-marker-local-branches: var(--vscode-gitlens-graphScrollMarkerLocalBranchesColor);
+	--color-graph-minimap-marker-pull-requests: var(--vscode-gitlens-graphMinimapMarkerPullRequestsColor);
+	--color-graph-scroll-marker-pull-requests: var(--vscode-gitlens-graphScrollMarkerPullRequestsColor);
+	--color-graph-minimap-marker-remote-branches: var(--vscode-gitlens-graphMinimapMarkerRemoteBranchesColor);
+	--color-graph-scroll-marker-remote-branches: var(--vscode-gitlens-graphScrollMarkerRemoteBranchesColor);
+	--color-graph-minimap-marker-stashes: var(--vscode-gitlens-graphMinimapMarkerStashesColor);
+	--color-graph-scroll-marker-stashes: var(--vscode-gitlens-graphScrollMarkerStashesColor);
+	--color-graph-minimap-marker-tags: var(--vscode-gitlens-graphMinimapMarkerTagsColor);
+	--color-graph-scroll-marker-tags: var(--vscode-gitlens-graphScrollMarkerTagsColor);
+	--color-graph-scroll-marker-wip: var(--vscode-gitlens-graphScrollMarkerWipColor);
+	--color-graph-minimap-marker-scope: var(--vscode-statusBarItem-prominentBackground, var(--vscode-foreground));
+	--color-graph-minimap-marker-scope-highlight: color-mix(
+		in srgb,
+		var(--vscode-statusBarItem-prominentBackground) 18%,
+		transparent
+	);
+
+	--color-graph-minimap-tip-headBackground: var(--color-graph-scroll-marker-head);
+	--color-graph-minimap-tip-headBorder: var(--color-graph-scroll-marker-head);
+	--color-graph-minimap-tip-headForeground: var(--vscode-editor-foreground, var(--vscode-foreground));
+
+	--color-graph-minimap-tip-highlightBackground: var(--color-graph-scroll-marker-highlights);
+	--color-graph-minimap-tip-highlightBorder: var(--color-graph-scroll-marker-highlights);
+	--color-graph-minimap-tip-highlightForeground: var(--vscode-editor-foreground, var(--vscode-foreground));
+
+	--color-graph-minimap-tip-branchBackground: var(--color-graph-scroll-marker-local-branches);
+	--color-graph-minimap-tip-branchBorder: var(--color-graph-scroll-marker-local-branches);
+	--color-graph-minimap-tip-branchForeground: var(--vscode-editor-foreground, var(--vscode-foreground));
+
+	--color-graph-minimap-tip-remoteBackground: var(--color-graph-scroll-marker-remote-branches);
+	--color-graph-minimap-tip-remoteBorder: var(--color-graph-scroll-marker-remote-branches);
+	--color-graph-minimap-tip-remoteForeground: var(--vscode-editor-foreground, var(--vscode-foreground));
+
+	--color-graph-scroll-marker-selection: var(--vscode-editorCursor-foreground);
+	--color-graph-minimap-marker-selection: var(--color-graph-scroll-marker-selection);
+
+	--color-graph-minimap-tip-stashBackground: var(--color-graph-scroll-marker-stashes);
+	--color-graph-minimap-tip-stashBorder: var(--color-graph-scroll-marker-stashes);
+	--color-graph-minimap-tip-stashForeground: var(--vscode-editor-foreground, var(--vscode-foreground));
+
+	--color-graph-minimap-pullRequestBackground: var(--color-graph-scroll-marker-pull-requests);
+	--color-graph-minimap-pullRequestBorder: var(--color-graph-scroll-marker-pull-requests);
+	--color-graph-minimap-pullRequestForeground: var(--vscode-editor-foreground, var(--vscode-foreground));
+
+	--color-graph-minimap-tip-tagBackground: var(--color-graph-scroll-marker-tags);
+	--color-graph-minimap-tip-tagBorder: var(--color-graph-scroll-marker-tags);
+	--color-graph-minimap-tip-tagForeground: var(--vscode-editor-foreground, var(--vscode-foreground));
+
+	--color-graph-minimap-tip-upstreamBackground: var(--color-graph-scroll-marker-upstream);
+	--color-graph-minimap-tip-upstreamBorder: var(--color-graph-scroll-marker-upstream);
+	--color-graph-minimap-tip-upstreamForeground: var(--vscode-editor-foreground, var(--vscode-foreground));
+
+	--color-graph-minimap-tip-worktreeBackground: var(--color-graph-minimap-marker-worktree);
+	--color-graph-minimap-tip-worktreeBorder: var(--color-graph-minimap-marker-worktree);
+
+	/* Violet bg is luminance-extreme in opposite directions per theme — using editor-background as
+	   the foreground inverts correctly in both. */
+	--color-graph-minimap-tip-worktreeForeground: var(--vscode-editor-background, var(--vscode-foreground));
+
+	--branch-status-ahead-foreground: var(--vscode-gitlens-decorations\.branchAheadForegroundColor);
+	--branch-status-behind-foreground: var(--vscode-gitlens-decorations\.branchBehindForegroundColor);
+	--branch-status-both-foreground: var(--vscode-gitlens-decorations\.branchDivergedForegroundColor);
+
+	--graph-column-scrollbar-thickness: 14px;
+
+	--color-graph-background: var(--vscode-editor-background, var(--color-background));
+}
+
+@include utils.dark-theme($selectorPrefix: ':root:has(', $selectorPostfix: ')') {
+	--graph-theme-opacity-factor: '1';
+
+	--color-graph-actionbar-background: color-mix(in srgb, #fff 5%, var(--color-background));
+	--color-graph-background1: color-mix(in srgb, #fff 5%, var(--color-background));
+	--color-graph-background2: color-mix(in srgb, #fff 10%, var(--color-background));
+}
+
+@include utils.light-theme($selectorPrefix: ':root:has(', $selectorPostfix: ')') {
+	--graph-theme-opacity-factor: '0.5';
+
+	--color-graph-actionbar-background: color-mix(in srgb, #000 5%, var(--color-background));
+	--color-graph-background1: color-mix(in srgb, #000 5%, var(--color-background));
+	--color-graph-background2: color-mix(in srgb, #000 10%, var(--color-background));
+}
+
+// Light DOM
+body {
+	// formerly .graph-app
+	--fs-1: 1.1rem;
+	--fs-2: 1.3rem;
+
+	padding: 0;
+	overflow: hidden;
+}
+
+:focus,
+:focus-within,
+:focus-visible {
+	outline-color: var(--vscode-focusBorder);
+}
+
+::-webkit-scrollbar {
+	width: var(--graph-column-scrollbar-thickness);
+	height: var(--graph-column-scrollbar-thickness);
+}
+
+::-webkit-scrollbar-corner {
+	background-color: transparent !important;
+}
+
+::-webkit-scrollbar-thumb {
+	background-color: transparent;
+	border-color: inherit;
+	border-right-style: inset;
+	border-right-width: calc(100vw + 100vh);
+	border-radius: unset !important;
+
+	&:hover {
+		border-color: var(--vscode-scrollbarSlider-hoverBackground);
+	}
+
+	&:active {
+		border-color: var(--vscode-scrollbarSlider-activeBackground);
+	}
+}
+
+a {
+	text-decoration: none;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+a,
+button:not([disabled]),
+[tabindex]:not([tabindex='-1']) {
+	// Keyboard-only: a mouse click must not flash a focus ring (`:focus-visible` is keyboard/programmatic-
+	// keyboard only). This is the shared default; individual controls re-scope or suppress it below.
+	&:focus-visible {
+		@include focusStyles;
+	}
+}
+
+.popover::part(body) {
+	padding: 0;
+	font-size: var(--vscode-font-size);
+	background-color: var(--vscode-menu-background);
+}
+
+gl-graph-app {
+	display: contents;
+}
+
+// light DOM
+.graph {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
+	overflow: hidden;
+
+	// Account + integrations bar (issue #5411): sits above the graph header so account/integrations
+	// state is available when the Graph is the main GitLens panel. When the view is vertically
+	// constrained, the row is dropped and compact chips render inline in the graph header instead —
+	// see `headerInlineEnterPx`/`_headerInlineMode` in graph-app.ts (issue #5449).
+	&__account-bar {
+		position: relative;
+		z-index: var(--gl-z-sticky);
+		flex: none;
+		min-width: 0;
+		padding: var(--gl-space-4) var(--gl-space-6);
+		border-bottom: var(--gl-border-width) solid var(--vscode-sideBarSectionHeader-border, transparent);
+	}
+
+	&__header {
+		position: relative;
+		z-index: var(--gl-z-sticky);
+		flex: none;
+	}
+
+	&__workspace {
+		position: relative;
+		flex: 1;
+		overflow: hidden;
+		border-color: var(--vscode-sideBarSectionHeader-border, transparent);
+		border-top: var(--gl-border-width) solid transparent;
+		isolation: isolate;
+	}
+
+	&__panes {
+		height: 100%;
+	}
+
+	&__graph-pane {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		overflow: hidden;
+	}
+
+	&__graph-pane-body {
+		display: flex;
+		flex: 1;
+		min-height: 0;
+		overflow: hidden;
+
+		gl-graph-sidebar {
+			flex: none;
+		}
+
+		.graph__sidebar-split,
+		.graph__graph-content {
+			flex: 1;
+			min-width: 0;
+		}
+
+		// Outer-document override of `:host { display: grid }` / `display: flex` —
+		// guarantees the graph subtree hides when timeline mode mounts a sibling.
+		.graph__sidebar-split[hidden],
+		.graph__graph-content[hidden] {
+			display: none !important;
+		}
+	}
+
+	&__graph-content {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		isolation: isolate;
+
+		// display: flex overrides the UA [hidden] rule; re-assert it.
+		&[hidden] {
+			display: none;
+		}
+
+		gl-graph-minimap-container {
+			position: relative;
+
+			// Ensures the minimap's Billboard.js tooltips and settings popover render over the graph.
+			z-index: var(--gl-z-sticky);
+		}
+
+		.graph__minimap-split {
+			flex: 1;
+			min-height: 0;
+		}
+
+		.graph__graph-column {
+			position: relative;
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			height: 100%;
+			min-height: 0;
+			overflow: hidden;
+		}
+
+		// Light DOM custom elements default to display:inline — force block for flex sizing
+		gl-graph-wrapper {
+			display: block;
+			flex: 1;
+			height: 100%;
+			min-height: 0;
+			overflow: hidden;
+		}
+
+		// gl-commit-graph must stay flex, not block — block collapses the viewport (a flex child) to
+		// 0 height since the search-results footer is a flex sibling below it (see host rule above).
+		gl-graph-wrapper > gl-commit-graph {
+			display: flex;
+			flex-direction: column;
+			height: 100%;
+			min-height: 0;
+		}
+	}
+
+	&__details-pane {
+		// Provide the CSS variables that details-base.scss normally sets on :root
+		--gitlens-scrollbar-gutter-width: 10px;
+		--gitlens-tree-foreground: var(--vscode-sideBar-foreground, var(--vscode-foreground));
+
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		overflow: hidden;
+		font-size: var(--font-size);
+		color: var(--vscode-sideBar-foreground, var(--color-foreground));
+		background-color: var(--vscode-sideBar-background, var(--color-background));
+
+		.graph__details-split[orientation='horizontal'] & {
+			border-left: var(--gl-border-width) solid var(--vscode-sideBar-border);
+		}
+
+		.graph__details-split[orientation='vertical'] & {
+			border-top: var(--gl-border-width) solid var(--vscode-sideBar-border);
+		}
+
+		gl-graph-details-panel {
+			position: relative;
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			min-height: 0;
+			overflow: hidden;
+		}
+
+		// Single accent for both modes — the title verb ("Composing Changes" / "Reviewing
+		// Changes"), the chip icon (wand / checklist), and the active-state chip together
+		// carry mode identity, so color is redundant. Using one accent unifies the visual
+		// vocabulary. `--color-highlight` is GitLens's brand accent (wraps the VS Code button
+		// background), with `--vscode-focusBorder` as a safety fallback.
+		gl-graph-details-panel[data-mode='compose'],
+		gl-graph-details-panel[data-mode='review'],
+		gl-graph-details-panel[data-mode='resolve'] {
+			--mode-accent: var(--color-highlight, var(--vscode-focusBorder));
+		}
+
+		// Override graph-column scrollbar thickness for the details pane
+		--graph-column-scrollbar-thickness: 10px;
+
+		// Non-scrolling wrapper that anchors the compare sheet's positioning to the visible
+		// viewport — `.details-content` itself scrolls, so an absolutely-positioned sheet inside
+		// it would scroll along with the content. Hosting the sheet as a sibling of
+		// `.details-content` keeps the sheet header pinned to the top of the panel.
+		.details-host {
+			position: relative;
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			min-height: 0;
+			overflow: hidden;
+		}
+
+		.details-content {
+			position: relative;
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			min-height: 0;
+			overflow-y: auto;
+			scrollbar-gutter: auto;
+			border-color: transparent;
+			transition: border-color 1s linear;
+		}
+
+		// Commit box pinned to the bottom of the scrolling area so it stays visible while the
+		// file list scrolls behind it. The host has no background of its own — supply one here
+		// to obscure files scrolling past. Matches both the no-agents case (commit-box is a
+		// direct child of .details-content) and the agents case (commit-box sits inside
+		// .agent-status-split__bottom, which is itself inside .details-content).
+		.details-content gl-commit-box {
+			position: sticky;
+			bottom: 0;
+			z-index: var(--gl-z-raised);
+			background-color: var(--vscode-sideBar-background, var(--vscode-editor-background));
+		}
+
+		&:hover .details-content,
+		&:focus-within .details-content {
+			border-color: var(--vscode-scrollbarSlider-background);
+			transition: none;
+		}
+
+		gl-details-commit-panel,
+		gl-details-wip-panel,
+		gl-details-multicommit-panel,
+		gl-details-review-mode-panel,
+		gl-details-compose-mode-panel {
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			min-height: 0;
+			overflow: visible;
+		}
+
+		// Pinned-compare nested split layout. The host details-content lives in the start slot
+		// and the compare panel lives in the end slot — both sides are siblings of a horizontal
+		// or vertical split, share the panel area, and stay independently scrollable.
+		// `display` is intentionally NOT overridden here — gl-split-panel's shadow CSS sets
+		// `:host { display: grid }` to power position-driven sizing. Override that and the
+		// position attribute silently does nothing and you fall back to 50/50.
+		.compare-pinned-split {
+			flex: 1;
+			min-height: 0;
+		}
+
+		.compare-pinned-split__start,
+		.compare-pinned-split__end {
+			// Positioned containing block so the top sheet of the stack (gl-detail-sheet,
+			// position: absolute; inset: 0) anchors to this non-scrolling host — same role
+			// .details-host plays in the non-panel layout.
+			position: relative;
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			min-width: 0;
+			min-height: 0;
+			overflow: hidden;
+		}
+
+		.commit-panel {
+			&__files {
+				display: flex;
+				flex: 1;
+				flex-direction: column;
+
+				// Floor = the files region's own chrome (pane header bar + filter input, ~56px) + one
+				// file row, so a short pane still shows at least one row instead of collapsing to nothing.
+				min-height: 8rem;
+				overflow: visible;
+			}
+
+			// Placeholder while preferences (the file layout) load; matches `&__files` sizing to avoid a jump.
+			&__files-loading {
+				display: flex;
+				flex: 1;
+				gap: var(--gl-space-6);
+				align-items: center;
+				justify-content: center;
+				min-height: 8rem;
+				color: var(--vscode-descriptionForeground, var(--color-foreground--50));
+			}
+		}
+
+		.agent-status-split {
+			flex: 1;
+			min-height: 0;
+
+			// Auto-size mode (collapsed / partial) caps the agents pane at 80%, and never past the
+			// end-reserve (the commit box + file-list floor, set inline by the panel) — content in
+			// these modes (heading bar or a handful of needs-input cards) almost always lands well
+			// below the caps, so `fit-content` resolves to the natural content height. Without the
+			// reserve term, a populated agents section takes its content height first and the grid
+			// lets the 1fr bottom slot overflow — crushing the commit box out of view entirely.
+			// The 80% is kept in sync with `AGENT_STATUS_MAX_PCT` in gl-graph-details-panel.ts.
+			&--auto-size:not([dragging]) {
+				--gl-split-panel-start-size: fit-content(
+					min(
+						80%,
+						calc(100% - var(--gl-split-panel-divider-width, 4px) - var(--gl-split-panel-end-reserve, 0px))
+					)
+				);
+			}
+
+			// When the agent-status section is showing no cards (collapsed — bar only — or
+			// partial with no needs-input sessions present), force the heading row to its
+			// content height regardless of any previously-dragged position. Without this,
+			// dragging the splitter while cards are visible and then collapsing back to no-cards
+			// leaves the heading floating in a large empty area the size of the user's drag.
+			// The split-panel still preserves `position` internally so the dragged height is
+			// restored when cards reappear. `fit-content` (not `max-content`) so the end-reserve
+			// still caps the heading in pathologically short panes.
+			&--no-cards:not([dragging]) {
+				--gl-split-panel-start-size: fit-content(
+					calc(100% - var(--gl-split-panel-divider-width, 4px) - var(--gl-split-panel-end-reserve, 0px))
+				);
+			}
+
+			// Disabled splitter — drop the divider entirely so collapsed/partial states (where
+			// the agents pane is auto-sized and non-draggable) don't show a hover-affordance
+			// line implying it can be grabbed. `visibility: hidden` (not `display: none`) is
+			// load-bearing — removing the divider from the grid item flow causes auto-placement
+			// to shove the bottom slot into the 0px middle track instead of the 1fr end track,
+			// collapsing the WIP panel.
+			&[disabled]:not([dragging]) {
+				--gl-split-panel-divider-width: 0px;
+			}
+
+			&[disabled]:not([dragging])::part(divider) {
+				visibility: hidden;
+			}
+
+			// Sash gets a 1px line at rest, grows to fill on hover/drag (cf. rebase .conflict-split).
+			&:not([disabled])::part(divider) {
+				background-image: linear-gradient(
+					var(--vscode-sideBarSectionHeader-border, var(--vscode-widget-border)),
+					var(--vscode-sideBarSectionHeader-border, var(--vscode-widget-border))
+				);
+				background-repeat: no-repeat;
+				background-position: center;
+				background-size: 100% 1px;
+				transition: background-color var(--gl-duration-x-fast) var(--gl-ease-out);
+			}
+
+			&:not([disabled])::part(divider):hover,
+			&:not([disabled])[dragging]::part(divider) {
+				background-image: linear-gradient(
+					var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)),
+					var(--vscode-sash-hoverBorder, var(--vscode-focusBorder))
+				);
+				background-size: 100% 100%;
+				transition: background-color var(--gl-duration-x-fast) var(--gl-ease-out) 0.2s;
+			}
+
+			&__top {
+				display: flex;
+				flex-direction: column;
+				overflow-y: auto;
+			}
+
+			// Bottom slot scrolls only as a fallback. With changes, the file panel
+			// (.commit-panel__files) fills the available height and scrolls internally via
+			// webview-pane's `.content`, while `gl-commit-box` sits flex-pinned at the bottom —
+			// outside that scroll — so files never disappear "behind" the commit box. Without
+			// changes, `gl-details-wip-empty-pane` has no internal scroller of its own, and the
+			// split panel fills `.details-content` exactly (so its scrollbar never engages), so
+			// `overflow-y: auto` here is the only thing keeping the empty hub reachable. Keep
+			// `overflow-x: hidden` — leaving it `visible` computes to `auto` and yields a phantom
+			// horizontal scrollbar.
+			// `min-height: min-content` (not 0) restores this slot's participation in the grid's
+			// track minimums — split-panel's `::slotted(*) { min-height: 0 }` jank fix would
+			// otherwise let the start track's size crush the file-list floor and commit box below
+			// their content minimum whenever the agents section has content.
+			&__bottom {
+				display: flex;
+				flex-direction: column;
+				min-height: min-content;
+				overflow: hidden auto;
+			}
+
+			// The empty hub has no rigid floor to protect (no file-list floor, no commit box), so
+			// `min-content` would size the track to the hub's full height — overflowing past
+			// gl-split-panel's `overflow: clip` while this slot's own scroller never engages,
+			// leaving everything past the fold unreachable. Let the track shrink so the
+			// `overflow-y: auto` above can do its job.
+			&__bottom:has(gl-details-wip-empty-pane) {
+				min-height: 0;
+			}
+
+			// Do NOT set `min-height: 0` here — the base `.commit-panel__files` floor above must
+			// still apply inside the agent-status split, or the file list collapses to zero rows in
+			// short panes.
+			&__bottom .commit-panel__files {
+				display: flex;
+				flex: 1;
+				flex-direction: column;
+				overflow: hidden;
+			}
+		}
+	}
+}
+
+.graph__details-split {
+	--gl-split-panel-divider-hit-area: var(--vscode-sash-hoverSize, 8px);
+
+	// Keep divider width stable (4px) when disabled so the graph pane width
+	// doesn't shift when selection toggles (e.g. applying a scope clears the
+	// current selection, which disables the split). Suppress interactive
+	// visuals instead of collapsing the track.
+	&[disabled]::part(divider) {
+		pointer-events: none;
+		cursor: default;
+	}
+
+	// While maximized, the pane overlays the whole container as a floating layer — its
+	// inner-edge border would draw along the viewport edge, so drop it. The overlay must also
+	// out-stack the graph sidebar rail's pinned chrome (--gl-z-sticky), which otherwise paints
+	// over the pane's left edge and clips compose/review/compare content — the split panel's
+	// generic maximize z is a low in-context raise, not a region takeover.
+	&[maximized] .graph__details-pane {
+		z-index: var(--gl-z-cover);
+		border: none;
+	}
+}
+
+@keyframes details-fade-in {
+	from {
+		opacity: 0;
+		transform: translateX(8px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateX(0);
+	}
+}
+
+@keyframes details-fade-in-vertical {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.details-opening {
+	overflow: hidden;
+	animation: details-fade-in var(--gl-duration-medium) var(--gl-ease-out);
+
+	&.-vertical {
+		animation-name: details-fade-in-vertical;
+	}
+}
+
+@keyframes skeleton-pulse {
+	0%,
+	100% {
+		opacity: 0.15;
+	}
+
+	50% {
+		opacity: 0.25;
+	}
+}
+
+.details-skeleton {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gl-space-12);
+	padding: var(--gl-space-12);
+
+	&__header {
+		display: flex;
+		gap: var(--gl-space-8);
+		align-items: center;
+	}
+
+	&__avatar {
+		width: 32px;
+		height: 32px;
+		background: var(--color-foreground);
+		border-radius: 50%;
+		animation: skeleton-pulse 1.5s var(--gl-ease-in-out) infinite;
+	}
+
+	&__lines {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	&__line {
+		height: 10px;
+		background: var(--color-foreground);
+		border-radius: var(--gl-radius-sm);
+		animation: skeleton-pulse 1.5s var(--gl-ease-in-out) infinite;
+	}
+
+	&__line--short {
+		height: 8px;
+	}
+
+	&__lines > &__line:nth-child(1) {
+		width: 60%;
+	}
+
+	&__lines > &__line:nth-child(2) {
+		width: 40%;
+	}
+
+	&__body > &__line:nth-child(1) {
+		width: 90%;
+	}
+
+	&__body > &__line:nth-child(2) {
+		width: 70%;
+	}
+
+	&__body > &__line:nth-child(3) {
+		width: 50%;
+	}
+
+	&__bar {
+		height: 28px;
+		background: var(--color-foreground);
+		border-radius: var(--gl-radius-sm);
+		animation: skeleton-pulse 1.5s var(--gl-ease-in-out) infinite;
+	}
+
+	&__body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+}
+
+.details-loading {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--gl-space-20) var(--gl-space-12);
+	font-size: var(--gl-font-md);
+	color: var(--vscode-descriptionForeground, var(--color-foreground--50));
+}
+
+.details-stale {
+	// Passive "refreshing" dim while the current selection's own data streams in — the panel stays
+	// interactive (Explain input, file-tree search, file rows) so a background load never locks it.
+	opacity: 0.85;
+	transition: opacity 0.5s var(--gl-ease-out) 0.5s;
+}
+
+// Interaction guard, only while the shown content belongs to the OUTGOING selection (a different one
+// is loading) — block input so a click can't act on the wrong commit/worktree. Always co-occurs with
+// `.details-stale` (set together in gl-graph-details-panel render).
+.details-replacing {
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+}
+
+@include meta.load-css('../../shared/codicons');

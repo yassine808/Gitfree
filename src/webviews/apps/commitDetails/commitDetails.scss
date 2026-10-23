@@ -1,0 +1,31 @@
+@use '../shared/styles/details-base';
+
+.commit-detail-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	height: 100vh;
+	overflow: auto;
+}
+
+main {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+gl-details-commit-panel {
+	display: contents;
+}
+
+:root {
+	--gl-avatar-size: 1.6rem;
+	--gl-patch-ghost-color: var(--color-foreground--50);
+}
+
+// ── Embedded details styles: CSS moved to component Shadow DOM (.css.ts files) ──
