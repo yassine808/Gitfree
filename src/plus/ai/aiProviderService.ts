@@ -1223,14 +1223,26 @@ export class AIProviderService implements AIService, Disposable {
 	}
 
 	private async ensureProviderConfigured(provider: AIProviderDescriptorWithType, silent: boolean): Promise<boolean> {
-		if (provider.id === this._provider?.id) return this._provider.configured(silent);
+		if (provider.id === this._provider?.id) {
+			const configured = await this._provider.configured(silent);
+			if (configured && !silent) {
+				// A key entered during configuration can change the provider's available model list
+				this._providerModelsCache.delete(provider.id);
+			}
+			return configured;
+		}
 
 		const type = await provider.type.value;
 		if (type == null) return false;
 
 		const p = new type(this.createAIProviderContext(provider.id));
 		try {
-			return await p.configured(silent);
+			const configured = await p.configured(silent);
+			if (configured && !silent) {
+				// A key entered during configuration can change the provider's available model list
+				this._providerModelsCache.delete(provider.id);
+			}
+			return configured;
 		} finally {
 			p.dispose();
 		}

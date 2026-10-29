@@ -231,6 +231,58 @@ const retiredModelAliases: Record<string, string> = {
 	'gemini-3.5-flash': 'gemini-3.6-flash',
 };
 
+interface GeminiApiModel {
+	name?: string;
+	displayName?: string;
+	inputTokenLimit?: number;
+	outputTokenLimit?: number;
+	supportedGenerationMethods?: string[];
+	supportedActions?: string[];
+}
+
+/** Text-chat models worth showing in the picker; media, audio, and embedding models are not. */
+const excludedModelPattern =
+	/embedding|aqa|imagen|veo|lyria|tts|image|live|native-audio|robotics|computer-use|deep-research|antigravity|omni|banana|transcribe/i;
+
+const preferredModelOrder = [
+	'gemini-3.8-flash',
+	'gemini-3.6-flash',
+	'gemini-3.5-flash-lite',
+	'gemini-3.1-flash-lite',
+	'gemini-3.1-pro-preview',
+	'gemini-3-flash-preview',
+	'gemini-4-argon',
+];
+
+function getModelRank(id: string): number {
+	const index = preferredModelOrder.indexOf(id);
+	return index === -1 ? preferredModelOrder.length : index;
+}
+
+function fromApiModel(apiModel: GeminiApiModel): GeminiModel | undefined {
+	if (apiModel.name == null) return undefined;
+
+	const id = apiModel.name.startsWith('models/') ? apiModel.name.slice(7) : apiModel.name;
+	if (excludedModelPattern.test(id)) return undefined;
+
+	const methods = apiModel.supportedGenerationMethods ?? apiModel.supportedActions;
+	if (methods != null && !methods.some(method => method.toLowerCase() === 'generatecontent')) {
+		return undefined;
+	}
+
+	return {
+		id: id,
+		name: apiModel.displayName ?? id,
+		maxTokens: {
+			input: apiModel.inputTokenLimit ?? 1048576,
+			output: apiModel.outputTokenLimit ?? 65536,
+		},
+		provider: provider,
+		...(id === 'gemini-3.8-flash' ? { default: true } : undefined),
+		...(id.startsWith('gemini-3') || id.startsWith('gemini-4') ? { temperature: null } : undefined),
+	};
+}
+
 export class GeminiProvider extends OpenAICompatibleProviderBase<typeof provider.id> {
 	readonly id = provider.id;
 	readonly name = provider.name;
@@ -240,8 +292,35 @@ export class GeminiProvider extends OpenAICompatibleProviderBase<typeof provider
 		keyUrl: 'https://aistudio.google.com/app/apikey',
 	};
 
-	getModels(): Promise<readonly AIModel<typeof provider.id>[]> {
-		return Promise.resolve(models);
+	async getModels(): Promise<readonly AIModel<typeof provider.id>[]> {
+		const apiKey = await this.getApiKey(true).catch(() => undefined);
+		if (!apiKey) return models;
+
+		try {
+			const rsp = await this.context.fetch(
+				'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
+				{ headers: { Accept: 'application/json', 'x-goog-api-key': apiKey } },
+			);
+			if (!rsp.ok) return models;
+
+			const data = (await rsp.json()) as { models?: GeminiApiModel[] } | undefined;
+			const available =
+				data?.models
+					?.map(fromApiModel)
+					.filter((model): model is GeminiModel => model != null)
+					.sort((a, b) => getModelRank(a.id) - getModelRank(b.id)) ?? [];
+			if (!available.length) return models;
+
+			// Keep the static catalog for models the key can't see (e.g. a stored selection that isn't
+			// returned by the API) but hide them from the picker.
+			const availableIds = new Set(available.map(model => model.id));
+			return [
+				...available,
+				...models.filter(model => !availableIds.has(model.id)).map(model => ({ ...model, hidden: true })),
+			];
+		} catch {
+			return models;
+		}
 	}
 
 	protected getUrl(_model: AIModel<typeof provider.id>): string {
