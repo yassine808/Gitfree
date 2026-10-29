@@ -1002,6 +1002,13 @@ export class GitProviderService implements UnifiedDisposable {
 	async access(feature?: PlusFeatures, repoPath?: string | Uri): Promise<FeatureAccess | RepoFeatureAccess>;
 	@trace({ exit: r => `returned allowed=${r.allowed}, plan=${r.subscription.current.plan.effective.id}` })
 	async access(feature?: PlusFeatures, repoPath?: string | Uri): Promise<FeatureAccess | RepoFeatureAccess> {
+		// Gitfree: the Commit Graph is always available — no sign-in, plan, or private-repo wall. Other Pro
+		// features keep their normal gating. Bypasses the caches too, since they're keyed by repo only and
+		// may hold a denial computed for a different feature.
+		if (feature === 'graph') {
+			return { allowed: true, subscription: { current: await this.getSubscription() } };
+		}
+
 		if (repoPath == null) {
 			let access = this._accessCache.get(feature);
 			if (access == null) {
