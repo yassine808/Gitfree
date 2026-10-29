@@ -5,10 +5,19 @@ import { OpenAICompatibleProviderBase } from './openAICompatibleProviderBase.js'
 type GeminiModel = AIModel<typeof provider.id>;
 const models: GeminiModel[] = [
 	{
-		id: 'gemini-3.7-flash',
-		name: 'Gemini 3.7 Flash',
+		id: 'gemini-3.8-flash',
+		name: 'Gemini 3.8 Flash',
 		maxTokens: { input: 1048576, output: 65536 },
 		provider: provider,
+		default: true,
+		temperature: null, // Gemini 3.x reasoning is tuned for its default temperature; don't override
+	},
+	{
+		id: 'gemini-3.7-flash',
+		name: 'Gemini 3.7 Flash (deprecated)',
+		maxTokens: { input: 1048576, output: 65536 },
+		provider: provider,
+		hidden: true,
 		temperature: null, // Gemini 3.x reasoning is tuned for its default temperature; don't override
 	},
 	{
@@ -20,9 +29,10 @@ const models: GeminiModel[] = [
 	},
 	{
 		id: 'gemini-3.5-flash',
-		name: 'Gemini 3.5 Flash',
+		name: 'Gemini 3.5 Flash (deprecated)',
 		maxTokens: { input: 1048576, output: 65536 },
 		provider: provider,
+		hidden: true,
 		temperature: null, // Gemini 3.x reasoning is tuned for its default temperature; don't override
 	},
 	{
@@ -51,7 +61,6 @@ const models: GeminiModel[] = [
 		name: 'Gemini 3 Flash Preview',
 		maxTokens: { input: 1048576, output: 65536 },
 		provider: provider,
-		default: true,
 		temperature: null, // Gemini 3.x reasoning is tuned for its default temperature; don't override
 	},
 	{
@@ -212,6 +221,16 @@ const models: GeminiModel[] = [
 	},
 ];
 
+/**
+ * Retired Gemini model ids can remain in a stored selection (e.g. `gitlens.ai.model`) after Google
+ * removes them from the Chat Completions endpoint, which then returns a misleading 404/"not
+ * authorized" error. Route those selections to their documented replacements.
+ */
+const retiredModelAliases: Record<string, string> = {
+	'gemini-3.7-flash': 'gemini-3.8-flash',
+	'gemini-3.5-flash': 'gemini-3.6-flash',
+};
+
 export class GeminiProvider extends OpenAICompatibleProviderBase<typeof provider.id> {
 	readonly id = provider.id;
 	readonly name = provider.name;
@@ -236,6 +255,13 @@ export class GeminiProvider extends OpenAICompatibleProviderBase<typeof provider
 		request: object,
 		signal: AbortSignal | undefined,
 	): Promise<Response> {
+		const requestWithModel = request as { model?: string };
+		const alias =
+			requestWithModel.model != null ? retiredModelAliases[requestWithModel.model] : undefined;
+		if (alias != null) {
+			requestWithModel.model = alias;
+		}
+
 		if ('max_completion_tokens' in request) {
 			const { max_completion_tokens: max, ...rest } = request;
 			request = max ? { max_tokens: max, ...rest } : rest;
