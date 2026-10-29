@@ -70,7 +70,6 @@ import {
 	getPresentableErrorMessage,
 } from '../../errors.js';
 import type { AIFeatures } from '../../features.js';
-import { isAdvancedFeature } from '../../features.js';
 import type { GlRepository } from '../../git/models/repository.js';
 import { showAIModelPicker, showAIProviderPicker } from '../../quickpicks/aiModelPicker.js';
 import { Directive, isDirective } from '../../quickpicks/items/directive.js';
@@ -80,7 +79,6 @@ import { loadChunk } from '../../system/-webview/loadChunk.js';
 import { openUrl } from '../../system/-webview/vscode/uris.js';
 import type { Serialized } from '../../system/serialize.js';
 import type { ServerConnection } from '../gk/serverConnection.js';
-import { ensureFeatureAccess } from '../gk/utils/-webview/acount.utils.js';
 import { isAiAllAccessPromotionActive } from '../gk/utils/-webview/promo.utils.js';
 import {
 	canPurchaseAiCredits,
@@ -1395,28 +1393,10 @@ export class AIProviderService implements AIService, Disposable {
 		return { provider: provider, dispose: () => provider.dispose() };
 	}
 
-	private async ensureFeatureAccess(feature: AIFeatures, source: Source): Promise<boolean> {
-		if (!(await ensureAccess(this.container, undefined, source))) return false;
-
-		let label;
-		switch (feature) {
-			case 'generate-searchQuery':
-				label = isAdvancedFeature(feature)
-					? l10n.t('AI-powered search requires GitLens Advanced or a trial')
-					: l10n.t('AI-powered search requires GitLens Pro or a trial');
-				break;
-
-			default:
-				label = isAdvancedFeature(feature)
-					? l10n.t('This AI preview feature requires GitLens Advanced or a trial')
-					: l10n.t('This AI feature requires GitLens Pro or a trial');
-		}
-
-		if (!(await ensureFeatureAccess(this.container, label, feature, source))) {
-			return false;
-		}
-
-		return true;
+	private async ensureFeatureAccess(_feature: AIFeatures, source: Source): Promise<boolean> {
+		// Gitfree: AI features no longer require a GitKraken account or paid plan. A BYOK provider
+		// (e.g. Gemini with your own API key) is enough; only the user/org AI toggles still gate.
+		return ensureAccess(this.container, undefined, source);
 	}
 
 	@debug({

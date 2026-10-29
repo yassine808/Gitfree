@@ -55,10 +55,7 @@ export async function getOrPromptApiKey(
 	if (apiKey) return apiKey;
 	if (silent) return undefined;
 
-	if (provider.requiresAccount) {
-		const result = await ensureAccount(container, false);
-		if (!result) return undefined;
-	}
+	// Gitfree: don't require a GitKraken account before accepting a BYOK API key — prompt for the key directly.
 
 	const input = window.createInputBox();
 	input.ignoreFocusOut = true;
@@ -238,15 +235,9 @@ export async function ensureAccess(
 		return false;
 	}
 
-	// Every AI feature requires a verified account, so require one to select a provider/model too — otherwise
-	// you can pick a model you won't be able to use until you sign in. Scoped to the PICKER flows: callers that
-	// opted out gate the account themselves right after (`ensureFeatureAccess` → `ensureAccount`), so gating
-	// here too put a quick pick in front of their modal and cost a second uncached subscription read on the
-	// request path. `ensureAccountQuickPick` rather than `ensureAccount` because the latter throws on cancel,
-	// and our callers expect a boolean.
-	if (!showPicker) return true;
-
-	return ensureAccountQuickPick(container, createAIAccountDescriptionItem(), source ?? { source: 'ai' }, false);
+	// Gitfree: AI no longer requires a GitKraken account — BYOK providers (e.g. Gemini with your own
+	// API key) work signed out, so don't put a sign-in prompt in front of the provider/model picker.
+	return true;
 }
 
 /**
