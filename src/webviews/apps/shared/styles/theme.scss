@@ -276,14 +276,18 @@ body[data-placement='panel'] {
 // Gitfree: paint the app on our near-black (#0c0c0c8a) instead of the theme's grey. This partial is
 // `@use`d by every webview, so overriding the mapped token here reaches all of them; the raw
 // `--vscode-*` vars are pinned too, because some components read them directly instead of the token.
+// `!important` because VS Code injects its own `--vscode-*` palette as a root-level stylesheet at
+// runtime; the flag keeps these values regardless of which sheet the webview loads last. They must sit
+// on `:root` (not just `body`): `computeThemeColors`/`applyGraphThemeVariables` read
+// `getComputedStyle(document.documentElement)`, so the graph canvas would otherwise stay theme grey.
 :root {
-	--color-background: #0c0c0c8a;
+	--color-background: #0c0c0c8a !important;
+	--vscode-editor-background: #0c0c0c8a !important;
+	--vscode-sideBar-background: #0c0c0c8a !important;
+	--vscode-panel-background: #0c0c0c8a !important;
+	--vscode-editorGroupHeader-tabsBackground: #0c0c0c8a !important;
 }
 
 body {
-	background-color: #0c0c0c8a;
-	--vscode-editor-background: #0c0c0c8a;
-	--vscode-sideBar-background: #0c0c0c8a;
-	--vscode-panel-background: #0c0c0c8a;
-	--vscode-editorGroupHeader-tabsBackground: #0c0c0c8a;
+	background-color: #0c0c0c8a !important;
 }

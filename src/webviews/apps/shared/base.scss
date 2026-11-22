@@ -19,16 +19,19 @@ body {
 // its `--vscode-*` palette on the root and `theme.scss` maps `--color-background` onto
 // `--vscode-editor-background` (#1e1e1e in the default dark theme), so both layers are replaced:
 // the mapped token for token-driven surfaces, and the raw vars for components that read them directly.
+// They are pinned on `:root` (not just `body`) because the graph reads them via
+// `getComputedStyle(document.documentElement)`, and flagged `!important` so VS Code's runtime-injected
+// palette cannot win by load order.
 :root {
-	--color-background: #0c0c0c8a;
+	--color-background: #0c0c0c8a !important;
+	--vscode-editor-background: #0c0c0c8a !important;
+	--vscode-sideBar-background: #0c0c0c8a !important;
+	--vscode-panel-background: #0c0c0c8a !important;
+	--vscode-editorGroupHeader-tabsBackground: #0c0c0c8a !important;
 }
 
 body {
-	background-color: #0c0c0c8a;
-	--vscode-editor-background: #0c0c0c8a;
-	--vscode-sideBar-background: #0c0c0c8a;
-	--vscode-panel-background: #0c0c0c8a;
-	--vscode-editorGroupHeader-tabsBackground: #0c0c0c8a;
+	background-color: #0c0c0c8a !important;
 }
 
 @include scrollbars.scrollableBase;
