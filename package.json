@@ -30933,7 +30933,6 @@
 		"lint:css:fix": "stylelint \"src/webviews/apps/**/*.{scss,ts}\" --cache --fix",
 		"pack:core": "pnpm --filter @gitkraken/core-gitlens pack",
 		"package": "vsce package --no-dependencies",
-		"install:local": "node ./scripts/build-and-install.mjs",
 		"package-pre": "pnpm run patch-pre && pnpm run package --pre-release",
 		"// Packages a second vsix with a fork-neutral README for Open VSX": "//",
 		"package-forks": "node ./scripts/packageForks.mjs",

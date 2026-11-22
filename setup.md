@@ -6,25 +6,30 @@ How to build this extension (GitLens, modified as "Gitfree") and install the res
 
 - **Node.js** >= 24 (`node -v`)
 - **pnpm** >= 11 (`pnpm -v`)
+- **Python** >= 3.8 (`python --version`, or `python3`)
 - **VS Code** with its CLI on `PATH` (`code --version`). On Windows, enable *Shell Command: Install 'code' command in PATH* from the Command Palette if `code` is not found.
 
 ## One-step build + install (recommended)
 
 ```bash
 pnpm install
-pnpm run install:local
+python install.py
 ```
 
-`install:local` runs `scripts/build-and-install.mjs`, which:
+`install.py` (in the project root) asks:
 
-1. asks **Build the latest version before installing? (Y/n)** — answering `n` skips the build and packages the existing `dist`;
-2. builds the extension in production mode (`pnpm run bundle`) when you answer `y`,
-3. packages it into `gitlens-<version>.vsix` in the project root (`vsce package --no-dependencies`),
-4. installs that VSIX into VS Code (`code --install-extension ... --force`).
+```
+Create the latest build before installing? (Y/n)
+```
 
-When there is no interactive terminal (CI, piped input) it builds by default.
+- `Y` (default) rebuilds the extension in production mode (`pnpm run bundle`).
+- `n` skips the build and packages the existing `dist`.
+
+It then packages `gitlens-<version>.vsix` into the project root (`vsce package --no-dependencies`) and force-installs that VSIX into VS Code (`code --install-extension ... --force`), aborting with the failing command if any step fails. With no interactive input available it builds by default.
 
 When it finishes, reload VS Code: **Ctrl+Shift+P → Developer: Reload Window**.
+
+You can run it from any directory, and on Windows either `python install.py` or `py install.py` works.
 
 ## Manual equivalent
 
