@@ -15,6 +15,22 @@ body {
 	background-color: var(--color-background);
 }
 
+// Gitfree: paint the app on pure black instead of the theme's grey. VS Code injects its
+// `--vscode-*` palette on the root and `theme.scss` maps `--color-background` onto
+// `--vscode-editor-background` (#1e1e1e in the default dark theme), so both layers are replaced:
+// the mapped token for token-driven surfaces, and the raw vars for components that read them directly.
+:root {
+	--color-background: #000;
+}
+
+body {
+	background-color: #000;
+	--vscode-editor-background: #000;
+	--vscode-sideBar-background: #000;
+	--vscode-panel-background: #000;
+	--vscode-editorGroupHeader-tabsBackground: #000;
+}
+
 @include scrollbars.scrollableBase;
 
 a {
