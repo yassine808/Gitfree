@@ -1,0 +1,14 @@
+{
+	// Code Runner's default Python command is `/usr/bin/env python3`, which does not exist when it
+	// shells out on Windows (and `python3` is not on PATH there — only `python`/`py`). Point it at
+	// `python` instead so the root `install.py` can be started with the Run button.
+	"code-runner.executorMap": {
+		"python": "python -u"
+	},
+	// Code Runner prefers a file's shebang over the executor map; a `#!/usr/bin/env python3` line
+	// would be handed to cmd/PowerShell as-is and fail, so the executor map wins here.
+	"code-runner.respectShebang": false,
+	// Run in the terminal rather than the Output panel, because install.py prompts with input().
+	"code-runner.runInTerminal": true,
+	"code-runner.fileDirectoryAsCwd": true
+}

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build this extension, package it as a VSIX, and install it into VS Code.
 
 Run from anywhere:

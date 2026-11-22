@@ -7,7 +7,7 @@ How to build this extension (GitLens, modified as "Gitfree") and install the res
 - **Node.js** >= 24 (`node -v`)
 - **pnpm** >= 11 (`pnpm -v`)
 - **Python** >= 3.8 (`python --version`, or `python3`)
-- **VS Code** with its CLI on `PATH` (`code --version`). On Windows, enable *Shell Command: Install 'code' command in PATH* from the Command Palette if `code` is not found.
+- **VS Code** with its CLI on `PATH` (`code --version`). On Windows, enable _Shell Command: Install 'code' command in PATH_ from the Command Palette if `code` is not found.
 
 ## One-step build + install (recommended)
 
@@ -44,5 +44,5 @@ code --install-extension gitlens-<version>.vsix --force
 
 - A full build takes a few minutes; the VSIX lands in the project root and is git-ignored.
 - Installing with `--force` replaces an already installed copy of the extension.
-- During development you can skip packaging and run the extension from source with `pnpm run dev:launch` (or press <kbd>F5</kbd> in the *Run and Debug* view).
+- During development you can skip packaging and run the extension from source with `pnpm run dev:launch` (or press <kbd>F5</kbd> in the _Run and Debug_ view).
 - To remove the locally installed copy: `code --uninstall-extension gitkraken.gitlens`.
