@@ -273,17 +273,17 @@ body[data-placement='panel'] {
 	--gl-chip-tint-hover: 32%;
 }
 
-// Gitfree: paint the app on pure black instead of the theme's grey. This partial is `@use`d by every
-// webview, so overriding the mapped token here reaches all of them; the raw `--vscode-*` vars are
-// pinned too, because some components read them directly instead of the token.
+// Gitfree: paint the app on our near-black (#0c0c0c8a) instead of the theme's grey. This partial is
+// `@use`d by every webview, so overriding the mapped token here reaches all of them; the raw
+// `--vscode-*` vars are pinned too, because some components read them directly instead of the token.
 :root {
-	--color-background: #000;
+	--color-background: #0c0c0c8a;
 }
 
 body {
-	background-color: #000;
-	--vscode-editor-background: #000;
-	--vscode-sideBar-background: #000;
-	--vscode-panel-background: #000;
-	--vscode-editorGroupHeader-tabsBackground: #000;
+	background-color: #0c0c0c8a;
+	--vscode-editor-background: #0c0c0c8a;
+	--vscode-sideBar-background: #0c0c0c8a;
+	--vscode-panel-background: #0c0c0c8a;
+	--vscode-editorGroupHeader-tabsBackground: #0c0c0c8a;
 }
