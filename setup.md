@@ -29,7 +29,7 @@ It then packages `gitlens-<version>.vsix` into the project root (`vsce package -
 
 When it finishes, reload VS Code: **Ctrl+Shift+P → Developer: Reload Window**.
 
-You can run it from any directory, and on Windows either `python install.py` or `py install.py` works.
+You can run it from any directory, and on Windows either `python install.py` or `py install.py` works. The workspace's `.vscode/settings.json` also configures Code Runner to launch it with `python` in an interactive terminal, so the Run button works there too (its default `/usr/bin/env python3` does not exist on Windows).
 
 ## Manual equivalent
 
