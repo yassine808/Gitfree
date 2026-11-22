@@ -3268,6 +3268,7 @@ export class GlGraphDetailsPanel extends SignalWatcher(LitElement) {
 										@message-change=${this.handleCommitMessageChange}
 										@amend-change=${this.handleAmendChange}
 										@commit=${this.handleCommit}
+										@commit-and-push=${this.handleCommitAndPush}
 										@commit-squash=${this.handleCommitSquash}
 										@generate-message=${this.handleGenerateMessage}
 										@add-coauthors=${this.handleAddCoauthors}
@@ -4570,6 +4571,16 @@ export class GlGraphDetailsPanel extends SignalWatcher(LitElement) {
 	};
 
 	private handleCommit = () => void this._actions.commit(this.effectiveRepoPath, this.sha);
+
+	private handleCommitAndPush = async (): Promise<void> => {
+		const repoPath = this.effectiveRepoPath;
+		if (repoPath == null) return;
+
+		if (!(await this._actions.commit(repoPath, this.sha))) return;
+
+		this.trackWipAction('push');
+		void this._actions.services.repository.push(repoPath);
+	};
 
 	/** The commit the current WIP message resolves to as a `fixup!` target, or undefined when the
 	 *  message isn't a fixup, amend is active, or no rewriteable-from-HEAD row matches its subject.

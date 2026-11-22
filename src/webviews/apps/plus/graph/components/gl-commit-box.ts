@@ -233,34 +233,68 @@ export class GlCommitBox extends LitElement {
 		}
 
 		return html`
+			<div class="action-bar">
+				<gl-tooltip
+					content=${disabledTooltip}
+					?disabled=${this.canCommit || this.committing || !disabledTooltip}
+					placement="bottom"
+				>
+					<span class="commit-btn-wrapper">
+						<gl-button
+							class="commit-btn"
+							full
+							?disabled=${!this.canCommit || this.committing}
+							aria-busy=${this.committing ? 'true' : 'false'}
+							variant=${this.amend ? 'warning' : nothing}
+							tooltip=${this.canCommit && !this.committing ? enabledTooltip : ''}
+							@click=${this.onCommit}
+						>
+							${
+								this.committing
+									? html`<code-icon icon="loading" modifier="spin" slot="prefix"></code-icon
+											>${l10n.t('Committing…')}`
+									: html`${localizedContent(
+											this.amend
+												? l10n.t('Amend Commit on\u00a0{branch}')
+												: l10n.t('Commit to\u00a0{branch}'),
+											{ branch: html`<gl-branch-name .name=${branch}></gl-branch-name>` },
+										)}`
+							}
+						</gl-button>
+					</span>
+				</gl-tooltip>
+				${this.amend ? nothing : this.renderCommitAndPushButton()}
+			</div>
+		`;
+	}
+
+	/** Secondary action paired with Commit: commits the staged changes, then pushes the branch. */
+	private renderCommitAndPushButton() {
+		const branch = this.branchName;
+		const enabledTooltip = l10n.t('Commit and push to {branch}', { branch: branch });
+		const disabledTooltip =
+			this.disabledReason === 'no-message'
+				? l10n.t('Enter a commit message to commit and push to {branch}', { branch: branch })
+				: this.disabledReason === 'no-staged'
+					? l10n.t('Stage changes above to commit and push to {branch}', { branch: branch })
+					: '';
+
+		return html`
 			<gl-tooltip
 				content=${disabledTooltip}
 				?disabled=${this.canCommit || this.committing || !disabledTooltip}
 				placement="bottom"
 			>
-				<span class="commit-btn-wrapper">
-					<gl-button
-						class="commit-btn"
-						full
-						?disabled=${!this.canCommit || this.committing}
-						aria-busy=${this.committing ? 'true' : 'false'}
-						variant=${this.amend ? 'warning' : nothing}
-						tooltip=${this.canCommit && !this.committing ? enabledTooltip : ''}
-						@click=${this.onCommit}
-					>
-						${
-							this.committing
-								? html`<code-icon icon="loading" modifier="spin" slot="prefix"></code-icon
-										>${l10n.t('Committing…')}`
-								: html`${localizedContent(
-										this.amend
-											? l10n.t('Amend Commit on\u00a0{branch}')
-											: l10n.t('Commit to\u00a0{branch}'),
-										{ branch: html`<gl-branch-name .name=${branch}></gl-branch-name>` },
-									)}`
-						}
-					</gl-button>
-				</span>
+				<gl-button
+					class="commit-push-btn"
+					appearance="secondary"
+					?disabled=${!this.canCommit || this.committing}
+					tooltip=${this.canCommit && !this.committing ? enabledTooltip : ''}
+					@click=${this.onCommitAndPush}
+				>
+					<code-icon icon="cloud-upload" slot="prefix"></code-icon>
+					${l10n.t('Commit & Push')}
+				</gl-button>
 			</gl-tooltip>
 		`;
 	}
@@ -348,6 +382,12 @@ export class GlCommitBox extends LitElement {
 		if (this.committing) return;
 
 		this.dispatchEvent(new CustomEvent('commit', { bubbles: true, composed: true }));
+	}
+
+	private onCommitAndPush() {
+		if (this.committing) return;
+
+		this.dispatchEvent(new CustomEvent('commit-and-push', { bubbles: true, composed: true }));
 	}
 
 	private onCommitSquashSelect(e: CustomEvent<{ value: string }>) {

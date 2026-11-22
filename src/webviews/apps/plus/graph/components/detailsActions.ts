@@ -3529,9 +3529,11 @@ export class DetailsActions {
 		return this.canCommitReason() == null;
 	}
 
-	async commit(repoPath: string | undefined, sha: string | undefined): Promise<void> {
+	/** Commits the current message. Returns whether a commit was actually created, so callers can
+	 *  chain follow-up work (e.g. Commit & Push) only on success. */
+	async commit(repoPath: string | undefined, sha: string | undefined): Promise<boolean> {
 		// Guard against double-submit while a commit RPC is already in flight.
-		if (!repoPath || !this.canCommit() || this.state.committing.get()) return;
+		if (!repoPath || !this.canCommit() || this.state.committing.get()) return false;
 
 		const message = this.state.commitMessage.get();
 		const isAmend = this.state.amend.get();
@@ -3570,7 +3572,7 @@ export class DetailsActions {
 			// classifies the error and presents the modal/full-output document itself.
 			const result = await this.services.repository.commit(repoPath, message, { amend: isAmend, all: all });
 			// Cancelled: the user backed out of a host confirmation — leave the box untouched.
-			if (result.status === 'cancelled') return;
+			if (result.status === 'cancelled') return false;
 
 			if (result.status === 'committed') {
 				this.state.commitMessage.set('');
@@ -3582,15 +3584,17 @@ export class DetailsActions {
 				this.refreshWip();
 				void this.fetchDetails(sha, repoPath);
 				this.sendTelemetryEvent('graph/wip/commit/succeeded', composition);
-			} else {
-				// Message + amend are intentionally preserved so the user can fix and retry.
-				this.state.commitError.set(result.summary);
-				this.sendTelemetryEvent('graph/wip/commit/failed', {
-					...composition,
-					reason: result.reason,
-					hasOutput: result.hasOutput,
-				});
+				return true;
 			}
+
+			// Message + amend are intentionally preserved so the user can fix and retry.
+			this.state.commitError.set(result.summary);
+			this.sendTelemetryEvent('graph/wip/commit/failed', {
+				...composition,
+				reason: result.reason,
+				hasOutput: result.hasOutput,
+			});
+			return false;
 		} finally {
 			this.state.committing.set(false);
 			this._committingRepoPath = undefined;

@@ -244,8 +244,22 @@ export const commitBoxStyles = css`
 		color: var(--vscode-foreground);
 	}
 
+	/* Commit and the paired Commit & Push share one row; the primary button takes the slack. */
+	.action-bar {
+		display: flex;
+		gap: var(--gl-space-4);
+		align-items: stretch;
+	}
+
 	.commit-btn-wrapper {
 		display: block;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.commit-push-btn {
+		flex: none;
+		white-space: nowrap;
 	}
 
 	.commit-btn {
