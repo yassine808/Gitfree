@@ -75,11 +75,9 @@ import type { Container } from '../container.js';
 import { AccessDeniedError, ProviderNotFoundError, ProviderNotSupportedError } from '../errors.js';
 import { isUriScopedGitCacheReset } from '../eventBus.js';
 import type { FeatureAccess, PlusFeatures, RepoFeatureAccess } from '../features.js';
-import { isAdvancedFeature, isProFeatureOnAllRepos } from '../features.js';
 import { showBlameInvalidIgnoreRevsFileWarningMessage } from '../messages.js';
 import type { Subscription } from '../plus/gk/models/subscription.js';
 import type { SubscriptionChangeEvent } from '../plus/gk/subscriptionService.js';
-import { isSubscriptionPaidPlan } from '../plus/gk/utils/subscription.utils.js';
 import type { RepoComparisonKey } from '../repositories.js';
 import { asRepoComparisonKey, Repositories } from '../repositories.js';
 import { registerCommand } from '../system/-webview/command.js';
@@ -1030,100 +1028,14 @@ export class GitProviderService implements UnifiedDisposable {
 		return access;
 	}
 
-	private async accessCore(feature: PlusFeatures | undefined, repoPath: string | Uri): Promise<RepoFeatureAccess>;
+	private async accessCore(feature?: PlusFeatures, repoPath?: string | Uri): Promise<RepoFeatureAccess>;
 	private async accessCore(
-		feature?: PlusFeatures,
-		repoPath?: string | Uri,
-	): Promise<FeatureAccess | RepoFeatureAccess>;
-	@trace({ exit: r => `returned allowed=${r.allowed}, plan=${r.subscription.current.plan.effective.id}` })
-	private async accessCore(
-		feature?: PlusFeatures,
-		repoPath?: string | Uri,
+		_feature?: PlusFeatures,
+		_repoPath?: string | Uri,
 	): Promise<FeatureAccess | RepoFeatureAccess> {
-		const subscription = await this.getSubscription();
-
-		if (this.container.telemetry.enabled) {
-			queueMicrotask(() => void this.visibility());
-		}
-
-		const plan = subscription.plan.effective.id;
-		if (isSubscriptionPaidPlan(plan)) {
-			return { allowed: subscription.account?.verified !== false, subscription: { current: subscription } };
-		}
-
-		if (feature != null && (isProFeatureOnAllRepos(feature) || isAdvancedFeature(feature))) {
-			return { allowed: false, subscription: { current: subscription, required: 'pro' } };
-		}
-
-		function getRepoAccess(
-			this: GitProviderService,
-			repoPath: string | Uri,
-			force: boolean = false,
-		): Promise<RepoFeatureAccess> {
-			const { path: cacheKey } = this.getProvider(repoPath);
-
-			let access = force ? undefined : this._accessCacheByRepo.get(cacheKey);
-			if (access == null) {
-				access = this.visibility(repoPath).then(
-					visibility => {
-						if (visibility === 'private') {
-							return {
-								allowed: false,
-								subscription: { current: subscription, required: 'pro' },
-								visibility: visibility,
-							};
-						}
-
-						return {
-							allowed: true,
-							subscription: { current: subscription },
-							visibility: visibility,
-						};
-					},
-					// If there is a failure assume access is allowed
-					() => ({ allowed: true, subscription: { current: subscription } }),
-				);
-
-				this._accessCacheByRepo.set(cacheKey, access);
-			}
-
-			return access;
-		}
-
-		if (repoPath == null) {
-			const repositories = this.openRepositories;
-			if (repositories.length === 0) {
-				return { allowed: false, subscription: { current: subscription } };
-			}
-
-			if (repositories.length === 1) {
-				return getRepoAccess.call(this, repositories[0].path);
-			}
-
-			const visibility = await this.visibility();
-			switch (visibility) {
-				case 'private':
-					return {
-						allowed: false,
-						subscription: { current: subscription, required: 'pro' },
-						visibility: 'private',
-					};
-				case 'mixed':
-					return {
-						allowed: 'mixed',
-						subscription: { current: subscription, required: 'pro' },
-					};
-				default:
-					return {
-						allowed: true,
-						subscription: { current: subscription },
-						visibility: 'public',
-					};
-			}
-		}
-
-		// Pass force = true to bypass the cache and avoid a promise loop (where we used the cached promise we just created to try to resolve itself 🤦)
-		return getRepoAccess.call(this, repoPath, true);
+		// Gitfree: nothing is gated any more — no plan check, no sign-in requirement, and no
+		// private-repo wall. Every Pro feature resolves as allowed for every repository.
+		return { allowed: true, subscription: { current: await this.getSubscription() } };
 	}
 
 	async ensureAccess(feature: PlusFeatures, repoPath?: string): Promise<void> {

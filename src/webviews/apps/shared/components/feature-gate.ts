@@ -6,7 +6,6 @@ import { focusableBaseStyles } from '@gitlens/components/components/styles/lit/a
 import { boxSizingBase, scrollableBase } from '@gitlens/components/components/styles/lit/base.css.js';
 import type { SubscriptionState } from '../../../../constants.subscription.js';
 import type { Source } from '../../../../constants.telemetry.js';
-import { isSubscriptionTrialOrPaidFromState } from '../../../../plus/gk/utils/subscription.utils.js';
 import { linkStyles } from '../../plus/shared/components/vscode.css.js';
 import { featureGateBaseStyles } from './feature-gate.css.js';
 import './button.js';
@@ -77,34 +76,8 @@ export class GlFeatureGate extends LitElement {
 	}
 
 	override render(): unknown {
-		if (isSubscriptionTrialOrPaidFromState(this.state)) return undefined;
-
-		const appearance =
-			(this.appearance ?? (document.body.getAttribute('data-placement') ?? 'editor') === 'editor')
-				? 'alert'
-				: 'default';
-
-		const inner = html`
-			<div class="content scrollable">
-				<slot></slot>
-				<gl-feature-gate-plus-state
-					appearance=${appearance}
-					.featureRestriction=${this.featureRestriction}
-					.featureWithArticleIfNeeded=${this.featureWithArticleIfNeeded}
-					.source=${this.source}
-					.state=${this.state}
-				>
-					<slot name="feature" slot="feature"></slot>
-				</gl-feature-gate-plus-state>
-			</div>
-			${this.renderSwitchActions()}
-		`;
-
-		if (this.variant === 'sheet') {
-			return html`<div part="section" class="sheet">${inner}</div>`;
-		}
-
-		return html` <dialog part="section" @cancel=${this.onCancel} @keydown=${this.onKeydown}>${inner}</dialog> `;
+		// Gitfree: every feature is unlocked, so the blocking gate never renders.
+		return undefined;
 	}
 
 	private renderSwitchActions() {

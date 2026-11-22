@@ -1,14 +1,8 @@
 import { consume } from '@lit/context';
-import * as l10n from '@vscode/l10n';
 import { css, html, LitElement } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { localizedContent } from '@gitlens/components/localizedContent.js';
-import { getNumericFormat } from '@gitlens/utils/date.js';
-import { urls } from '../../../../../constants.js';
-import { proTrialLengthInDays, SubscriptionState } from '../../../../../constants.subscription.js';
+import type { SubscriptionState } from '../../../../../constants.subscription.js';
 import type { Source } from '../../../../../constants.telemetry.js';
-import type { SubscriptionUpgradeCommandArgs } from '../../../../../plus/gk/models/subscription.js';
-import { createCommandLink } from '../../../../../system/commands.js';
 import type { GlButton } from '../../../shared/components/button.js';
 import type { PromosContext } from '../../../shared/contexts/promos.js';
 import { promosContext } from '../../../shared/contexts/promos.js';
@@ -164,99 +158,7 @@ export class GlFeatureGatePlusState extends LitElement {
 	}
 
 	override render(): unknown {
-		const hidden = this.state == null;
-		// oxlint-disable-next-line lit/no-this-assign-in-render
-		this.hidden = hidden;
-		if (hidden) return undefined;
-
-		switch (this.state) {
-			case SubscriptionState.VerificationRequired:
-				return html`
-					<slot name="feature"></slot>
-					<p class="actions-row-center">
-						<gl-button
-							class="inline"
-							href="${createCommandLink<Source>('gitlens.plus.resendVerification', this.source)}"
-							>${l10n.t('Resend Email')}</gl-button
-						>
-						<gl-button
-							class="inline"
-							href="${createCommandLink<Source>('gitlens.plus.validate', this.source)}"
-							><code-icon icon="refresh"></code-icon
-						></gl-button>
-					</p>
-					<hr />
-					<p class="centered">
-						${l10n.t("Check your inbox for a verification link, then refresh once you've verified.")}
-					</p>
-				`;
-
-			case SubscriptionState.Community:
-				return html`<slot name="feature"></slot>
-					<p class="centered">
-						${localizedContent(this.featureRestriction === 'private-repos' ? l10n.t('Unlock this feature for privately hosted repos with {pro}.') : l10n.t('Unlock this feature with {pro}.'), { pro: html`<a href=${urls.communityVsPro}>GitLens Pro</a>` })}
-					</p>
-					<p class="actions-row">
-						<gl-button
-							class="inline"
-							href="${createCommandLink<Source>('gitlens.plus.signUp', this.source)}"
-							>&nbsp;${l10n.t('Try GitLens Pro')}&nbsp;</gl-button
-						><span
-							>${localizedContent(l10n.t('or {signIn}'), {
-								signIn: html`<a
-									href="${createCommandLink<Source>('gitlens.plus.login', this.source)}"
-									title=${l10n.t('Sign In')}
-									>${l10n.t('sign in')}</a
-								>`,
-							})}</span
-						>
-					</p>
-					<hr />
-					<p class="centered">
-						<a href="${urls.communityVsPro}"
-							>${l10n.t('Get {0} days of GitLens Pro free', getNumericFormat()(proTrialLengthInDays))}</a
-						>
-						${l10n.t('— no credit card required.')}
-					</p>`;
-
-			case SubscriptionState.TrialExpired:
-				return html`<slot name="feature"></slot>
-					<p class="centered">
-						${localizedContent(this.featureRestriction === 'private-repos' ? l10n.t('Unlock this feature for privately hosted repos with {pro}.') : l10n.t('Unlock this feature with {pro}.'), { pro: html`<a href=${urls.communityVsPro}>GitLens Pro</a>` })}
-					</p>
-					<p class="actions-row">
-						<gl-button
-							class="inline"
-							href="${createCommandLink<SubscriptionUpgradeCommandArgs>('gitlens.plus.upgrade', {
-								plan: 'pro',
-								...(this.source ?? { source: 'feature-gate' }),
-							})}"
-							>${l10n.t('Upgrade to Pro')}</gl-button
-						>
-					</p>
-					<hr />
-					<div class="trial">
-						<p>
-							${this.featureWithArticleIfNeeded ? l10n.t('Your trial has ended — upgrade to keep {feature} unlocked.', { feature: this.featureWithArticleIfNeeded }) : l10n.t('Your trial has ended — upgrade to keep all Pro features unlocked.')}
-						</p>
-						<p>${this.renderPromo()}</p>
-					</div>`;
-
-			case SubscriptionState.TrialReactivationEligible:
-				return html`<slot name="feature"></slot>
-					<p class="actions-row">
-						<gl-button
-							class="inline"
-							href="${createCommandLink<Source>('gitlens.plus.reactivateProTrial', this.source)}"
-							>${l10n.t('Continue')}</gl-button
-						>
-					</p>
-					<hr />
-					<p class="centered">
-						${this.featureWithArticleIfNeeded ? l10n.t('Reactivate your Pro trial to experience {feature} and all the new Pro features — free for another {days} days.', { feature: this.featureWithArticleIfNeeded, days: getNumericFormat()(proTrialLengthInDays) }) : l10n.t('Reactivate your Pro trial to experience all the new Pro features — free for another {0} days.', getNumericFormat()(proTrialLengthInDays))}
-					</p> `;
-		}
-
+		// Gitfree: no upgrade, trial, or reactivation pane is ever shown.
 		return undefined;
 	}
 

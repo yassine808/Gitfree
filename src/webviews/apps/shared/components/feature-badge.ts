@@ -11,7 +11,7 @@ import { getNumericFormat } from '@gitlens/utils/date.js';
 import { formatPlural } from '@gitlens/utils/plural.js';
 import { proTrialLengthInDays, SubscriptionState } from '../../../../constants.subscription.js';
 import type { Source } from '../../../../constants.telemetry.js';
-import type { Subscription, SubscriptionUpgradeCommandArgs } from '../../../../plus/gk/models/subscription.js';
+import type { Subscription } from '../../../../plus/gk/models/subscription.js';
 import {
 	getSubscriptionProductPlanName,
 	getSubscriptionTimeRemaining,
@@ -312,37 +312,14 @@ export class GlFeatureBadge extends LitElement {
 		return html`<div class="popup-content">${content}</div>`;
 	}
 
-	private renderStartTrialActions() {
-		return html`<div class="actions">
-			<p>${l10n.t('For access to all Pro features:')}</p>
-			${localizedContent(l10n.t('{startTrial} or {signIn}'), {
-				startTrial: html`<gl-button
-					density="tight"
-					href="${createCommandLink<Source>('gitlens.plus.signUp', this.source)}"
-					>${l10n.t('Start {0}-day Pro Trial', proTrialLengthInDays)}</gl-button
-				>`,
-				signIn: html`<a
-					href="${createCommandLink<Source>('gitlens.plus.login', this.source)}"
-					title=${l10n.t('Sign In')}
-					>${l10n.t('sign in')}</a
-				>`,
-			})}
-		</div>`;
+	private renderStartTrialActions(): unknown {
+		// Gitfree: no Pro trial CTA.
+		return nothing;
 	}
 
-	private renderUpgradeActions(leadin?: TemplateResult) {
-		return html`<div class="actions">
-			${leadin ?? nothing}
-			<gl-button
-				density="tight"
-				href="${createCommandLink<SubscriptionUpgradeCommandArgs>('gitlens.plus.upgrade', {
-					plan: 'pro',
-					...(this.source ?? { source: 'feature-badge' }),
-				})}"
-				>${l10n.t('Upgrade to Pro')}</gl-button
-			>
-			${this.renderPromo()}
-		</div>`;
+	private renderUpgradeActions(_leadin?: TemplateResult): unknown {
+		// Gitfree: no upgrade CTA.
+		return nothing;
 	}
 
 	private renderPromo() {

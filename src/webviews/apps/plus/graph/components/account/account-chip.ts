@@ -3,32 +3,22 @@ import { consume } from '@lit/context';
 import * as l10n from '@vscode/l10n';
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import { when } from 'lit/directives/when.js';
 import type { GlPopover } from '@gitlens/components/components/overlays/popover.js';
 import { focusableBaseStyles } from '@gitlens/components/components/styles/lit/a11y.css.js';
 import { boxSizingBase, linkBase } from '@gitlens/components/components/styles/lit/base.css.js';
-import { localizedContent } from '@gitlens/components/localizedContent.js';
-import { getNumericFormat } from '@gitlens/utils/date.js';
 import { formatPlural } from '@gitlens/utils/plural.js';
-import { urls } from '../../../../../../constants.js';
-import { proTrialLengthInDays, SubscriptionState } from '../../../../../../constants.subscription.js';
+import { SubscriptionState } from '../../../../../../constants.subscription.js';
 import type { Source } from '../../../../../../constants.telemetry.js';
 import type { PlansContent } from '../../../../../../plus/gk/models/plans.js';
 import { defaultPlansContent } from '../../../../../../plus/gk/models/plans.js';
 import type { PromoPlans } from '../../../../../../plus/gk/models/promo.js';
-import type { SubscriptionUpgradeCommandArgs } from '../../../../../../plus/gk/models/subscription.js';
 import {
-	compareSubscriptionPlans,
 	getSubscriptionEntitlement,
-	getSubscriptionNextPaidPlanId,
-	getSubscriptionPlanAiCredits,
 	getSubscriptionPlanName,
-	getSubscriptionPlanUpgradeFeatures,
 	getSubscriptionProductPlanName,
 	getSubscriptionProductPlanNameFromState,
 	getSubscriptionTimeRemaining,
-	isSubscriptionPaid,
 	isSubscriptionTrial,
 } from '../../../../../../plus/gk/utils/subscription.utils.js';
 import { createCommandLink } from '../../../../../../system/commands.js';
@@ -731,297 +721,23 @@ background-color: var(--gl-rollup-raised); */
 	 *  row of its own — the plan is already named in the panel's header, so a row restating it was redundant.
 	 *  The target is the NEXT paid tier up, not Advanced flat: Student sits below Pro, so pitching Advanced
 	 *  there would skip a tier. Matches the plan `gitlens.plus.upgrade` resolves to on its own. */
-	private renderUpgradeButton(organizationId: string | undefined) {
-		const sub = this.subscription;
-		if (sub == null || !isSubscriptionPaid(sub) || compareSubscriptionPlans(this.planId, 'advanced') >= 0) {
-			return nothing;
-		}
-
-		const plan = getSubscriptionNextPaidPlanId(sub);
-		const pitch =
-			plan === 'advanced'
-				? l10n.t(
-						'Upgrade to the Advanced plan for access to self-hosted integrations, advanced AI features @ {0} credits/week, and more',
-						getSubscriptionPlanAiCredits(this.plans, 'advanced', false),
-					)
-				: l10n.t(
-						'Upgrade to the Pro plan for AI features @ {0} credits/week, and more',
-						getSubscriptionPlanAiCredits(this.plans, 'pro', false),
-					);
-
-		return html`<div class="details__button">
-			<gl-button
-				appearance="secondary"
-				href="${createCommandLink<SubscriptionUpgradeCommandArgs>('gitlens.plus.upgrade', {
-					plan: plan,
-					source: 'account',
-					detail: {
-						location: 'plan-section:upgrade-button',
-						organization: organizationId,
-						plan: plan,
-					},
-				})}"
-				aria-label=${l10n.t('Upgrade to {0}', getSubscriptionPlanName(plan))}
-				><span class="upgrade-button">${l10n.t('Upgrade')}</span>${this.renderPromo(plan, 'icon', 'suffix')}
-				<span slot="tooltip">${pitch} ${this.renderPromo(plan, 'info')}</span>
-			</gl-button>
-		</div>`;
+	private renderUpgradeButton(_organizationId: string | undefined): unknown {
+		// Gitfree: no upgrade CTA.
+		return nothing;
 	}
 
-	/**
-	 * The panel's attention zone — whatever the account needs from the user right now, and nothing else. Zero
-	 * or one occupant: a verification prompt, a trial countdown, an expiry, a reactivation offer, or the
-	 * Community pitch, each with its own CTA cluster.
-	 *
-	 * A healthy paid account needs nothing, so this renders NOTHING rather than an empty `.account-status` —
-	 * the wrapper is a flex item of `.content`, so an empty one would still spend a gap and leave a phantom
-	 * band between the account row and the rule below it. The blank zone is the intended outcome, not a hole
-	 * waiting to be filled: refer-a-friend used to live here and now sits in the rollup's footer, out of the
-	 * path a reader has to walk from "who am I" to "what is set up".
-	 */
-	private renderAccountState() {
-		const sub = this._subscription.subscription.get();
-
-		switch (this.subscriptionState) {
-			case SubscriptionState.Paid:
-				return nothing;
-
-			case SubscriptionState.VerificationRequired:
-				return html`<div class="account-status">
-					<p>${l10n.t('You must verify your email before you can access Pro features.')}</p>
-					<button-container layout="editor">
-						<gl-button
-							full
-							href="${createCommandLink<Source>('gitlens.plus.resendVerification', {
-								source: 'account',
-							})}"
-							>${l10n.t('Resend Email')}</gl-button
-						>
-						<gl-button
-							appearance="secondary"
-							href="${createCommandLink<Source>('gitlens.plus.validate', {
-								source: 'account',
-							})}"
-							tooltip=${l10n.t('Refresh Account Status')}
-							aria-label=${l10n.t('Refresh Account Status')}
-							><code-icon size="20" icon="refresh"></code-icon>
-						</gl-button>
-					</button-container>
-				</div>`;
-
-			case SubscriptionState.Trial: {
-				const days = this.trialDaysRemaining;
-				const studentTrial = this.effectivePlanId === 'student';
-				let message: unknown[];
-				if (days < 1) {
-					const lessThanOneDayRemaining = html`<strong>${l10n.t('<1 day left')}</strong>`;
-					message = studentTrial
-						? localizedContent(
-								l10n.t(
-									'You have {lessThanOneDayRemaining} in your Student trial. Once your trial ends, you will only be able to use Pro features on publicly-hosted repos.',
-								),
-								{ lessThanOneDayRemaining: lessThanOneDayRemaining },
-							)
-						: localizedContent(
-								l10n.t(
-									'You have {lessThanOneDayRemaining} in your Pro trial. Once your trial ends, you will only be able to use Pro features on publicly-hosted repos.',
-								),
-								{ lessThanOneDayRemaining: lessThanOneDayRemaining },
-							);
-				} else {
-					const daysRemainingText = formatPlural(
-						l10n.t('{0, plural, one{{0} more day left} other{{0} more days left}}'),
-						[days],
-					);
-					const daysRemaining = html`<strong>${daysRemainingText}</strong>`;
-					message = studentTrial
-						? localizedContent(
-								l10n.t(
-									'You have {daysRemaining} in your Student trial. Once your trial ends, you will only be able to use Pro features on publicly-hosted repos.',
-								),
-								{ daysRemaining: daysRemaining },
-							)
-						: localizedContent(
-								l10n.t(
-									'You have {daysRemaining} in your Pro trial. Once your trial ends, you will only be able to use Pro features on publicly-hosted repos.',
-								),
-								{ daysRemaining: daysRemaining },
-							);
-				}
-
-				return html`<div class="account-status">
-					<p>${message}</p>
-					<button-container layout="editor">
-						<gl-button
-							full
-							href="${createCommandLink<SubscriptionUpgradeCommandArgs>('gitlens.plus.upgrade', {
-								plan: 'pro',
-								source: 'account',
-								detail: {
-									location: 'upgrade-button',
-									organization: sub?.activeOrganization?.id,
-									plan: 'pro',
-								},
-							})}"
-							>${l10n.t('Upgrade to Pro')}</gl-button
-						>
-					</button-container>
-					${this.renderPromo('pro')}
-				</div>`;
-			}
-
-			case SubscriptionState.TrialExpired:
-				return html`<div class="account-status">
-					<p>
-						${localizedContent(l10n.t('Thank you for trying {product}.'), { product: html`<a href="${urls.communityVsPro}">GitLens Pro</a>` })}
-					</p>
-					<p>
-						${l10n.t('Continue leveraging Pro features and workflows for privately hosted repos by upgrading today.')}
-					</p>
-					<button-container layout="editor">
-						<gl-button
-							full
-							href="${createCommandLink<SubscriptionUpgradeCommandArgs>('gitlens.plus.upgrade', {
-								plan: 'pro',
-								source: 'account',
-								detail: {
-									location: 'upgrade-button',
-									organization: sub?.activeOrganization?.id,
-									plan: 'pro',
-								},
-							})}"
-							>${l10n.t('Upgrade to Pro')}</gl-button
-						>
-					</button-container>
-					${this.renderPromo('pro')}
-				</div>`;
-
-			case SubscriptionState.TrialReactivationEligible: {
-				const trialLength = getNumericFormat()(proTrialLengthInDays);
-				return html`<div class="account-status">
-					<p>
-						${l10n.t(
-							'Reactivate your GitLens Pro trial and experience all the new Pro features — free for another {0} days.',
-							trialLength,
-						)}
-					</p>
-					<button-container layout="editor">
-						<gl-button
-							full
-							href="${createCommandLink<Source>('gitlens.plus.reactivateProTrial', {
-								source: 'account',
-							})}"
-							tooltip=${l10n.t('Reactivate your Pro trial for another {0} days', trialLength)}
-							>${l10n.t('Reactivate GitLens Pro Trial')}</gl-button
-						>
-					</button-container>
-				</div>`;
-			}
-
-			default:
-				return html`<div class="account-status">
-					<p>
-						${localizedContent(l10n.t('Unlock advanced features and workflows for private repos, accelerate reviews, and streamline collaboration with {product}.'), { product: html`<a href="${urls.communityVsPro}">GitLens Pro</a>` })}
-					</p>
-					<button-container layout="editor">
-						<gl-button
-							full
-							href="${createCommandLink<Source>('gitlens.plus.signUp', {
-								source: 'account',
-							})}"
-							>${l10n.t('Try GitLens Pro')}</gl-button
-						>
-						<span class="button-suffix"
-							>${l10n.t('or')}
-							<a
-								href="${createCommandLink<Source>('gitlens.plus.login', {
-									source: 'account',
-								})}"
-								>${l10n.t('sign in')}</a
-							></span
-						>
-					</button-container>
-					<p>
-						${l10n.t('Get {0} days of GitLens Pro for free — no credit card required.', proTrialLengthInDays)}
-					</p>
-				</div>`;
-		}
+	private renderAccountState(): unknown {
+		// Gitfree: no trial countdown, expired-trial, or reactivation pane.
+		return nothing;
 	}
 
-	private renderUpgradeContent() {
-		const sub = this._subscription.subscription.get();
-
-		if (sub != null && isSubscriptionPaid(sub)) {
-			this.showUpgrade = false;
-			return nothing;
-		}
-
-		this.showUpgrade = true;
-
-		return html`<gl-popover placement="bottom" trigger="hover focus click">
-			<button type="button" slot="anchor" class="chip chip--outlined">
-				<span>${l10n.t('Upgrade')}</span>
-			</button>
-			<div slot="content" class="content" tabindex="-1">
-				<div class="header">
-					<span class="header__title">${l10n.t('Advantages of GitLens Pro')}</span>
-				</div>
-				<div class="upgrade">
-					<button-container layout="editor">
-						<gl-button
-							full
-							href="${createCommandLink<SubscriptionUpgradeCommandArgs>('gitlens.plus.upgrade', {
-								plan: 'pro',
-								source: 'account',
-								detail: {
-									location: 'upgrade-chip:upgrade-button',
-									organization: sub?.activeOrganization?.id,
-									plan: 'pro',
-								},
-							})}"
-							>${l10n.t('Upgrade to Pro')}</gl-button
-						>
-					</button-container>
-					${this.renderPromo('pro')}
-
-					<ul>
-						${getSubscriptionPlanUpgradeFeatures(this.plans, 'pro').map(feature => html`<li>${feature}</li>`)}
-					</ul>
-
-					<br />
-					<button-container>
-						<gl-button
-							full
-							href="${createCommandLink<SubscriptionUpgradeCommandArgs>('gitlens.plus.upgrade', {
-								plan: 'advanced',
-								source: 'account',
-								detail: {
-									location: 'upgrade-chip:upgrade-button',
-									organization: sub?.activeOrganization?.id,
-									plan: 'advanced',
-								},
-							})}"
-							>${l10n.t('Upgrade to Advanced')}</gl-button
-						>
-					</button-container>
-					${this.renderPromo('advanced')}
-
-					<ul>
-						${getSubscriptionPlanUpgradeFeatures(this.plans, 'advanced').map(
-							feature => html`<li>${feature}</li>`,
-						)}
-					</ul>
-				</div>
-			</div>
-		</gl-popover>`;
+	private renderUpgradeContent(): unknown {
+		// Gitfree: no "Advantages of GitLens Pro" upsell popover.
+		return nothing;
 	}
 
-	private renderPromo(plan: PromoPlans, type: GlPromo['type'] = 'info', slot?: string): unknown {
-		return html`<gl-promo
-			slot=${ifDefined(slot)}
-			.promoPromise=${this.promos.getApplicablePromo(plan, 'account')}
-			.type=${type}
-			.source="${{ source: 'account' } as const}"
-		></gl-promo>`;
+	private renderPromo(_plan: PromoPlans, _type: GlPromo['type'] = 'info', _slot?: string): unknown {
+		// Gitfree: no promotional banners.
+		return nothing;
 	}
 }

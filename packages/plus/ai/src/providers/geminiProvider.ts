@@ -9,7 +9,6 @@ const models: GeminiModel[] = [
 		name: 'Gemini 3.8 Flash',
 		maxTokens: { input: 1048576, output: 65536 },
 		provider: provider,
-		default: true,
 		temperature: null, // Gemini 3.x reasoning is tuned for its default temperature; don't override
 	},
 	{
@@ -25,6 +24,7 @@ const models: GeminiModel[] = [
 		name: 'Gemini 3.6 Flash',
 		maxTokens: { input: 1048576, output: 65536 },
 		provider: provider,
+		default: true,
 		temperature: null, // Gemini 3.x reasoning is tuned for its default temperature; don't override
 	},
 	{
@@ -221,15 +221,11 @@ const models: GeminiModel[] = [
 	},
 ];
 
-/**
- * Retired Gemini model ids can remain in a stored selection (e.g. `gitlens.ai.model`) after Google
- * removes them from the Chat Completions endpoint, which then returns a misleading 404/"not
- * authorized" error. Route those selections to their documented replacements.
- */
-const retiredModelAliases: Record<string, string> = {
-	'gemini-3.7-flash': 'gemini-3.8-flash',
-	'gemini-3.5-flash': 'gemini-3.6-flash',
-};
+/** Statuses that mean "not this model, but another one may work": retired/not-available-to-this-key
+ *  (404), free-tier quota exhausted on one model (429), and capacity spikes (503). */
+function isModelUnavailableStatus(status: number): boolean {
+	return status === 404 || status === 429 || status === 503;
+}
 
 interface GeminiApiModel {
 	name?: string;
@@ -245,10 +241,10 @@ const excludedModelPattern =
 	/embedding|aqa|imagen|veo|lyria|tts|image|live|native-audio|robotics|computer-use|deep-research|antigravity|omni|banana|transcribe/i;
 
 const preferredModelOrder = [
-	'gemini-3.8-flash',
 	'gemini-3.6-flash',
 	'gemini-3.5-flash-lite',
 	'gemini-3.1-flash-lite',
+	'gemini-3.8-flash',
 	'gemini-3.1-pro-preview',
 	'gemini-3-flash-preview',
 	'gemini-4-argon',
@@ -278,7 +274,7 @@ function fromApiModel(apiModel: GeminiApiModel): GeminiModel | undefined {
 			output: apiModel.outputTokenLimit ?? 65536,
 		},
 		provider: provider,
-		...(id === 'gemini-3.8-flash' ? { default: true } : undefined),
+		...(id === 'gemini-3.6-flash' ? { default: true } : undefined),
 		...(id.startsWith('gemini-3') || id.startsWith('gemini-4') ? { temperature: null } : undefined),
 	};
 }
@@ -327,7 +323,23 @@ export class GeminiProvider extends OpenAICompatibleProviderBase<typeof provider
 		return `https://generativelanguage.googleapis.com/v1beta/chat/completions`;
 	}
 
-	protected override fetchCore(
+	/**
+	 * Other Gemini models this key can reach, in preference order, for failover. Fetched only after a
+	 * request has already failed, so the happy path pays no extra round trip.
+	 */
+	private async getAlternateModelIds(tried: readonly string[]): Promise<string[]> {
+		try {
+			const models = await this.getModels();
+			return models
+				.filter(m => !m.hidden && !tried.includes(m.id))
+				.slice(0, 3)
+				.map(m => m.id);
+		} catch {
+			return [];
+		}
+	}
+
+	protected override async fetchCore(
 		action: AIActionType,
 		model: AIModel<typeof provider.id>,
 		apiKey: string,
@@ -335,16 +347,37 @@ export class GeminiProvider extends OpenAICompatibleProviderBase<typeof provider
 		signal: AbortSignal | undefined,
 	): Promise<Response> {
 		const requestWithModel = request as { model?: string };
-		const alias =
-			requestWithModel.model != null ? retiredModelAliases[requestWithModel.model] : undefined;
-		if (alias != null) {
-			requestWithModel.model = alias;
-		}
+		const requested = requestWithModel.model ?? model.id;
 
 		if ('max_completion_tokens' in request) {
 			const { max_completion_tokens: max, ...rest } = request;
 			request = max ? { max_tokens: max, ...rest } : rest;
 		}
-		return super.fetchCore(action, model, apiKey, request, signal);
+
+		const tried: string[] = [];
+		const attempt = (id: string): Promise<Response> => {
+			tried.push(id);
+			(request as { model?: string }).model = id;
+			return super.fetchCore(action, model, apiKey, request, signal);
+		};
+
+		let rsp = await attempt(requested);
+		if (rsp.ok || !isModelUnavailableStatus(rsp.status)) return rsp;
+
+		// A stored or default selection can name a model Google has retired for this key (404), one
+		// whose free-tier quota is spent (429), or one temporarily saturated (503). None of those say
+		// anything about the key, so retry on the next model that key can actually use instead of
+		// failing the whole request — the reply arrives on whichever model answers first.
+		const alternates = await this.getAlternateModelIds(tried);
+		for (const id of alternates) {
+			// Drain only the responses we're abandoning; the last one is returned with its body intact
+			// so the base class can surface Google's own message.
+			await rsp.text().catch(() => undefined);
+
+			rsp = await attempt(id);
+			if (rsp.ok || !isModelUnavailableStatus(rsp.status)) return rsp;
+		}
+
+		return rsp;
 	}
 }
