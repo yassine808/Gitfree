@@ -465,14 +465,12 @@ export interface TelemetryEvents extends WebviewShowAbortedEvents, WebviewShownE
 	/** Sent when the user types in the filter box in the sidebar tags panel */
 	'graph/tags/filtered': GraphSidebarTagsFilteredEvent;
 
-	/** Sent when the one-time Graph intro (welcome + optional layout prompt) is shown on first entry */
-	'graph/intro/shown': GraphIntroShownEvent;
+	/** Sent when the one-time Graph intro (welcome) is shown on first entry */
+	'graph/intro/shown': GraphContextEventData;
 	/** Sent when the sign-in gate is shown (once per Graph instance) — base of the intro-video A/B funnel */
 	'graph/signin/shown': GraphSignInShownEvent;
 	/** Sent when the user clicks the intro-video thumbnail on the sign-in gate (intro-video A/B variant) */
 	'graph/signin/introVideo/clicked': GraphContextEventData;
-	/** Sent when the user answers (or closes) the one-time layout-choice prompt */
-	'graph/layoutPrompt/choice': GraphLayoutPromptChoiceEvent;
 
 	/** Sent when the user switches the active visualization via the switcher, or when a virtual repo forces a fallback from the Commits Treemap to the Files Treemap */
 	'graph/visualizations/modeChanged': GraphVisualizationsModeChangedEvent;
@@ -2614,21 +2612,11 @@ interface GraphSidebarTagsFilteredEvent extends GraphContextEventData {
  *  matching the switcher's tab model. */
 export type GraphVisualizationKey = 'timeline' | 'treemap-files' | 'treemap-commits' | 'treemap-activity' | 'health';
 
-interface GraphIntroShownEvent extends GraphContextEventData {
-	/** True when the layout sub-section (Side Bar vs. Bottom Panel) was shown alongside the welcome */
-	withLayoutOptions: boolean;
-}
-
 interface GraphSignInShownEvent extends GraphContextEventData {
 	/** Which sign-in gate variant rendered — `unassigned` = no cohort, rendered as the default gate but excluded from arm comparisons */
 	variant: 'default' | 'intro-video' | 'unassigned';
 	/** The task that brought the user here (`commit`, `file-history`, `compose`, …), absent for an intentless arrival. Matches the suffix on the sign-in actions' `source.detail`, so impressions and conversions slice by the same key */
 	intent?: string;
-}
-
-interface GraphLayoutPromptChoiceEvent extends GraphContextEventData {
-	/** `dismissed` = closed the prompt without choosing (keeps the current layout, never re-asks) */
-	choice: 'sidebar' | 'panel' | 'dismissed';
 }
 
 interface GraphVisualizationsModeChangedEvent extends GraphContextEventData {

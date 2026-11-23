@@ -21986,7 +21986,7 @@
 			"icon": "$(gitlens-graph)",
 			"initialSize": 7,
 			"visibility": "visible",
-			"container": "gitlens",
+			"container": "gitlensPanel",
 			"order": 0
 		},
 		"gitlens.views.launchpad": {

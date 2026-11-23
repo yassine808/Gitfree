@@ -136,10 +136,10 @@ suite('OnboardingDismissals Test Suite', () => {
 
 		// markStale runs synchronously after dismiss, before the persist ack's microtask lands, so the
 		// key is still pending — the exact hide-right-after-click ordering
-		dismissals.dismiss('graph:layoutPrompt');
+		dismissals.dismiss('graph:coachMark:compose');
 		dismissals.markStale();
 		assert.strictEqual(
-			dismissals.get('graph:layoutPrompt'),
+			dismissals.get('graph:coachMark:compose'),
 			true,
 			'a pending local dismissal must survive markStale',
 		);

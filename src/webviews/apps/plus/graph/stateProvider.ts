@@ -784,9 +784,6 @@ export class GraphStateProvider implements Disposable {
 	@signalState()
 	accessor graphWalkthroughStarted: AppState['graphWalkthroughStarted'];
 
-	@signalState()
-	accessor layoutPromptNeeded: AppState['layoutPromptNeeded'];
-
 	/** The overview RPC sub-service, held for {@link ensureOverviewEnrichmentFetched} and
 	 *  {@link ensureEnrichmentFetchedForBranches} — set by {@link initializeServices}. */
 	private _overviewService: GraphOverviewService | undefined;

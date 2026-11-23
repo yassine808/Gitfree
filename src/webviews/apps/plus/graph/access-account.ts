@@ -316,16 +316,8 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 			:host {
 				--link-foreground: var(--vscode-textLink-foreground);
 				--link-foreground-active: var(--vscode-textLink-activeForeground);
-				--lp-frame-bg: #121212;
-				--lp-frame-stroke: #363636;
-				--lp-shell-bg: #2a2a2c;
-				--lp-dot-fill: #d9d9d9;
-				--lp-row: #808080;
-				--lp-purple: #aa5bf5;
-				--lp-green: #00a02e;
 
-				/* Pro strip vignettes: dark/light exports differing only in these colors, same as the
-   layout illustrations below. */
+				/* Pro strip vignettes: dark/light exports differing only in these colors. */
 				--strip-panel-1: #16181e;
 				--strip-panel-2: #0e1015;
 				--strip-inset: #171a21;
@@ -650,87 +642,10 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 				animation-delay: 300ms;
 			}
 
-			.layout {
-				display: flex;
-				flex-direction: column;
-				gap: var(--gl-space-8);
-				inline-size: 100%;
-				margin-block-start: var(--gl-space-16);
-				text-align: start;
-				animation: gl-fade-up var(--gl-duration-x-slow) var(--gl-ease-out) 270ms both;
-			}
-
-			.layout__question {
-				margin: 0;
-				font-size: var(--gl-font-sm);
-				font-weight: var(--gl-font-weight-semibold);
-				color: var(--vscode-foreground);
-			}
-
-			.layout__options {
-				display: flex;
-				gap: var(--gl-space-8) 0;
-				justify-content: center;
-			}
-
-			.layout__option {
-				display: flex;
-				flex-direction: column;
-				gap: var(--gl-space-8);
-				align-items: center;
-				padding: var(--gl-space-16);
-				font-family: inherit;
-				font-size: inherit;
-				color: inherit;
-				appearance: none;
-				cursor: pointer;
-				background: none;
-				border: 1px solid var(--vscode-widget-border);
-				border-radius: var(--gl-radius-sm);
-			}
-
-			.layout__option:hover,
-			.layout__option:focus-visible {
-				outline: none;
-				background-color: var(--vscode-list-hoverBackground);
-				border-color: var(--vscode-focusBorder);
-			}
-
-			.layout__option.selected {
-				background-color: var(--vscode-list-hoverBackground);
-				border-color: var(--vscode-focusBorder);
-				box-shadow: inset 0 0 0 var(--gl-border-width) var(--vscode-focusBorder);
-			}
-
-			.layout__option-text {
-				display: flex;
-				flex-direction: column;
-				gap: var(--gl-space-4);
-				align-items: center;
-			}
-
-			.layout__option-label {
-				font-weight: var(--gl-font-weight-semibold);
-			}
-
-			.layout__illustration {
-				display: block;
-				width: 11.8rem;
-				height: auto;
-			}
-
 			/* Designed illustrations ship as dark/light exports differing only in these colors — one
   markup, themed via custom properties (host body carries the vscode-* theme class). */
 			:host-context(.vscode-light),
 			:host-context(.vscode-high-contrast-light) {
-				--lp-frame-bg: #fefefe;
-				--lp-frame-stroke: #ddd;
-				--lp-shell-bg: #e3e3e3;
-				--lp-dot-fill: #9c9c9c;
-				--lp-row: #b4b4b4;
-				--lp-purple: #c180ff;
-				--lp-green: #37d865;
-
 				--strip-panel-1: #f7f7fa;
 				--strip-panel-2: #ececf1;
 				--strip-inset: #fff;
@@ -999,10 +914,6 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 					margin-block-start: var(--gl-space-10);
 				}
 
-				.layout {
-					margin-block-start: var(--gl-space-10);
-				}
-
 				/* No room for a marketing strip at this tier — the sign-in actions themselves are
    already tight against the fold. */
 				.pro-strip {
@@ -1050,27 +961,6 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 				}
 			}
 
-			@media (width <= 419px) or (height <= 419px) {
-				.layout__illustration {
-					width: 9.6rem;
-				}
-
-				.layout__options {
-					gap: 0;
-				}
-			}
-
-			@media (width <= 479px) {
-				.layout__options {
-					flex-wrap: wrap;
-					align-items: center;
-				}
-
-				.layout__option {
-					padding: var(--gl-space-12);
-				}
-			}
-
 			@media (prefers-reduced-motion: reduce) {
 				.logo,
 				.icon-accent,
@@ -1085,7 +975,6 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 				.intro-video,
 				.walkthrough,
 				.setup,
-				.layout,
 				.upgrade-banner,
 				.pro-strip,
 				.pro-strip__slide-in,
@@ -1126,11 +1015,6 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 	@property({ type: Boolean })
 	welcome = false;
 
-	/** Show the Side Bar vs Bottom Panel layout picker within the welcome (view host only; fed by the
-	 *  host's `layoutPromptNeeded`). */
-	@property({ type: Boolean, attribute: 'show-layout-options' })
-	showLayoutOptions = false;
-
 	/** Upgraded from a pre-19 version — surfaces a subtle "new home for the Commit Graph" notice atop
 	 *  the sign-in screen so returning users understand why the Graph now asks for an account. */
 	@property({ type: Boolean })
@@ -1144,9 +1028,6 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 	/** The workspace also has public or local repos — the preview-ended wall offers switching to one */
 	@property({ type: Boolean })
 	allowRepoSwitch = false;
-
-	@state()
-	private _selectedLayout?: 'sidebar' | 'panel';
 
 	@state()
 	private waiting = false;
@@ -1205,7 +1086,6 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 			this.syncing = false;
 			this.syncChecked = false;
 			this.cooldown = 0;
-			this._selectedLayout = undefined;
 
 			if (this._lastScreen === 'signin') {
 				this._slideIndex = 0;
@@ -1580,14 +1460,13 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 					<h1 class="heading">${l10n.t('Welcome to the Commit Graph')}</h1>
 					<p class="body">
 						${
-							!this.showLayoutOptions && !this.upgradedFromPreV19
+							!this.upgradedFromPreV19
 								? l10n.t(
 										'Where your development and agentic workflows come together — visualize branches and commits, manage parallel work and agents, and run your entire Git workflow from one view.',
 									)
 								: l10n.t('Where your development and agentic workflows come together.')
 						}
 					</p>
-					${this.showLayoutOptions ? this.renderLayoutOptions() : nothing}
 					<div class="setup">
 						<h2 class="setup__label">${l10n.t('Set up your workflow')}</h2>
 						<gl-card class="setup__card" href=${createCommandLink('gitlens.showSettingsPage!ai')}>
@@ -1637,116 +1516,6 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 		`;
 	}
 
-	private renderLayoutOptions(): unknown {
-		return html`
-			<div class="layout">
-				<h2 class="layout__question">${l10n.t('Would you like to change the Graph location?')}</h2>
-				<div class="layout__options">
-					<button
-						type="button"
-						class="layout__option ${this._selectedLayout === 'sidebar' ? 'selected' : ''}"
-						aria-pressed=${this._selectedLayout === 'sidebar'}
-						@click=${() => this.onSelectLayout('sidebar')}
-					>
-						${this.renderSidebarIllustration()}
-						<span class="layout__option-text">
-							<span class="layout__option-label">${l10n.t('Side Bar')}</span>
-						</span>
-					</button>
-					<button
-						type="button"
-						class="layout__option ${this._selectedLayout === 'panel' ? 'selected' : ''}"
-						aria-pressed=${this._selectedLayout === 'panel'}
-						@click=${() => this.onSelectLayout('panel')}
-					>
-						${this.renderPanelIllustration()}
-						<span class="layout__option-text">
-							<span class="layout__option-label">${l10n.t('Bottom Panel')}</span>
-						</span>
-					</button>
-				</div>
-			</div>
-		`;
-	}
-
-	/** Designed window mock: highlighted side bar hosting a vertical commit graph */
-	private renderSidebarIllustration() {
-		return svg`<svg class="layout__illustration" width="138" height="75" viewBox="0 0 138 75" fill="none" aria-hidden="true">
-			<rect x="0.336586" y="0.336586" width="137.327" height="74.0488" rx="1.00976" fill="var(--lp-frame-bg)" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<path d="M0.5 0.999999C0.5 0.447715 0.947715 0 1.5 0H37.5V74H1.5C0.947715 74 0.5 73.5523 0.5 73V0.999999Z" fill="var(--lp-shell-bg)"/>
-			<rect x="114.837" y="5.33659" width="18.3268" height="10.3268" rx="1.00976" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<rect x="101.837" y="21.3366" width="22.3268" height="33.3268" rx="1.00976" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<rect x="101.837" y="59.3366" width="31.3268" height="10.3268" rx="1.00976" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<rect x="127.566" y="63.6147" width="3.36585" height="3.36585" rx="1.68293" fill="var(--lp-dot-fill)" stroke="#D9D9D9" stroke-width="0.673171"/>
-			<path d="M37.4707 0L37.4707 74.722" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<path d="M96.1536 0L96.1536 74.722" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<path d="M9.11255 74.4023L9.11255 62.0884" stroke="var(--lp-purple)" stroke-width="0.812499"/>
-			<path d="M9.11255 45.2381L9.11255 10.8887" stroke="var(--lp-purple)" stroke-width="0.812499"/>
-			<path d="M9.11255 51.7189L9.11255 49.1265" stroke="var(--lp-purple)" stroke-width="0.812499"/>
-			<path d="M9.11255 58.1998L9.11255 55.6074" stroke="var(--lp-purple)" stroke-width="0.812499"/>
-			<path d="M15.5935 74.4025L15.5935 42.6455" stroke="var(--lp-green)" stroke-width="0.812499"/>
-			<path d="M15.5935 38.4579L15.5935 17.0706" stroke="var(--lp-green)" stroke-width="0.812499"/>
-			<path d="M22.0745 74.4026L22.0745 23.8506" stroke="#40AAA3" stroke-width="0.812499"/>
-			<path d="M28.5557 74.4023L28.5557 30.3313" stroke="#8A743A" stroke-width="0.812499"/>
-			<circle cx="28.5556" cy="28.3874" r="1.94431" stroke="#8A743A" stroke-width="0.812499"/>
-			<circle cx="22.0747" cy="21.9062" r="1.94431" stroke="#40AAA3" stroke-width="0.812499"/>
-			<circle cx="15.5937" cy="15.4253" r="1.94431" stroke="var(--lp-green)" stroke-width="0.812499"/>
-			<circle cx="15.5937" cy="40.7014" r="1.94431" stroke="var(--lp-green)" stroke-width="0.812499"/>
-			<circle cx="9.11276" cy="8.94431" r="1.94431" stroke="var(--lp-purple)" stroke-width="0.812499"/>
-			<circle cx="9.11276" cy="60.1443" r="1.94431" stroke="var(--lp-purple)" stroke-width="0.812499"/>
-			<circle cx="9.11276" cy="53.6633" r="1.94431" stroke="var(--lp-purple)" stroke-width="0.812499"/>
-			<circle cx="9.11276" cy="47.1823" r="1.94431" stroke="var(--lp-purple)" stroke-width="0.812499"/>
-			<path d="M37.3506 8.94385L11.0569 8.94385" stroke="#AA5BF5" stroke-opacity="0.3" stroke-width="2.75444"/>
-			<path d="M37.3506 47.1821H11.0569" stroke="#AA5BF5" stroke-opacity="0.3" stroke-width="2.75444"/>
-			<path d="M37.3506 53.6631H11.0569" stroke="#AA5BF5" stroke-opacity="0.3" stroke-width="2.75444"/>
-			<path d="M37.3506 15.4248L17.5379 15.4248" stroke="#00A02E" stroke-opacity="0.3" stroke-width="2.75444"/>
-			<path d="M37.3506 40.7012H17.5379" stroke="#00A02E" stroke-opacity="0.3" stroke-width="2.75444"/>
-			<path d="M37.3506 21.906H24.0189" stroke="#309FC7" stroke-opacity="0.3" stroke-width="2.75444"/>
-			<path d="M37.3506 28.3872H30.4999" stroke="#C7B830" stroke-opacity="0.3" stroke-width="2.75444"/>
-			<path d="M37.3506 60.7925H11.0569" stroke="#C7308B" stroke-opacity="0.3" stroke-width="2.75444"/>
-		</svg>`;
-	}
-
-	/** Designed window mock: highlighted bottom panel hosting the commit graph */
-	private renderPanelIllustration() {
-		return svg`<svg class="layout__illustration" width="138" height="75" viewBox="0 0 138 75" fill="none" aria-hidden="true">
-			<rect x="0.336586" y="0.336586" width="137.327" height="74.0488" rx="1.00976" fill="var(--lp-frame-bg)" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<path d="M1.5 75C0.947712 75 0.5 74.5523 0.5 74L0.499998 40L102.5 40L102.5 74C102.5 74.5523 102.052 75 101.5 75L1.5 75Z" fill="var(--lp-shell-bg)"/>
-			<rect x="118.815" y="5.04899" width="14.8098" height="10.7707" rx="1.00976" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<rect x="106.697" y="21.205" width="14.8098" height="33.6586" rx="1.00976" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<rect x="106.697" y="58.9025" width="26.9268" height="10.7707" rx="1.00976" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<rect x="127.566" y="63.6149" width="3.36585" height="3.36585" rx="1.68293" fill="var(--lp-dot-fill)" stroke="#D9D9D9" stroke-width="0.673171"/>
-			<path d="M102.5 40L0.499999 40" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<path d="M102.154 0L102.154 74.722" stroke="var(--lp-frame-stroke)" stroke-width="0.673171"/>
-			<path d="M37.3188 63.404L37.3188 63.2017" stroke="var(--lp-purple)" stroke-width="0.673171"/>
-			<g clip-path="url(#lp-panel-clip)">
-				<path d="M12.3188 76.2404L12.3188 47.7812" stroke="var(--lp-purple)" stroke-width="0.673171"/>
-				<path d="M60 46.1702H13.9299" stroke="#AA5BF5" stroke-opacity="0.3" stroke-width="2.2821"/>
-				<path d="M60 51.5398H19.2996" stroke="#00A02E" stroke-opacity="0.3" stroke-width="2.2821"/>
-				<path d="M60 72.4817H19.2996" stroke="#00A02E" stroke-opacity="0.3" stroke-width="2.2821"/>
-				<path d="M60 56.9094H24.6692" stroke="#309FC7" stroke-opacity="0.3" stroke-width="2.2821"/>
-				<path d="M60 62.2793H30.0389" stroke="#C7B830" stroke-opacity="0.3" stroke-width="2.2821"/>
-				<path d="M17.6885 70.6232L17.6885 52.9033" stroke="var(--lp-green)" stroke-width="0.673171"/>
-				<path d="M23.0581 100.404L23.0581 58.5205" stroke="#40AAA3" stroke-width="0.673171"/>
-				<path d="M28.4282 100.404L28.4282 63.8901" stroke="#8A743A" stroke-width="0.673171"/>
-				<circle cx="28.4278" cy="62.2794" r="1.6109" stroke="#8A743A" stroke-width="0.673171"/>
-				<circle cx="23.0582" cy="56.9097" r="1.6109" stroke="#40AAA3" stroke-width="0.673171"/>
-				<circle cx="17.6885" cy="51.5401" r="1.6109" stroke="var(--lp-green)" stroke-width="0.673171"/>
-				<circle cx="17.6885" cy="72.4817" r="1.6109" stroke="var(--lp-green)" stroke-width="0.673171"/>
-				<circle cx="12.3189" cy="46.1705" r="1.6109" stroke="var(--lp-purple)" stroke-width="0.673171"/>
-			</g>
-			<path d="M88.8481 47.1704H65.7586" stroke="var(--lp-row)" stroke-width="0.673171"/>
-			<path d="M80.7939 52.54H65.7589" stroke="var(--lp-row)" stroke-width="0.673171"/>
-			<path d="M88.8481 57.9097H65.7586" stroke="var(--lp-row)" stroke-width="0.673171"/>
-			<path d="M80.7939 63.2793H65.7589" stroke="var(--lp-row)" stroke-width="0.673171"/>
-			<path d="M88.8481 68.6489H65.7586" stroke="var(--lp-row)" stroke-width="0.673171"/>
-			<defs>
-				<clipPath id="lp-panel-clip">
-					<rect width="51" height="30" fill="white" transform="translate(9.5 44)"/>
-				</clipPath>
-			</defs>
-		</svg>`;
-	}
 
 	private readonly onStart = (): void => {
 		this.waiting = true;
@@ -1781,15 +1550,7 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 	};
 
 	private readonly onContinue = (): void => {
-		this.dispatchEvent(
-			new CustomEvent('gl-continue', {
-				detail: { layoutChoice: this._selectedLayout ?? 'dismissed' },
-			}),
-		);
-	};
-
-	private readonly onSelectLayout = (choice: 'sidebar' | 'panel'): void => {
-		this._selectedLayout = choice;
+		this.dispatchEvent(new CustomEvent('gl-continue'));
 	};
 
 	private readonly onStripPauseOn = (): void => {

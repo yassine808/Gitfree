@@ -565,14 +565,6 @@ export class GraphApp extends SignalWatcher(LitElement) {
 		return gs.repositories?.find(r => r.id === gs.selectedRepository)?.virtual ?? false;
 	}
 
-	/** Whether the one-time layout-choice prompt should show. Bootstrap seeds the initial value (no
-	 *  async fetch on first render — flash risk); a live dismissal of `graph:layoutPrompt` (e.g. from
-	 *  another window) flips it false via the onboarding dismissals cache, which only ever transitions
-	 *  true → false, never back. */
-	private get layoutPromptNeeded(): boolean {
-		return (this.graphState.layoutPromptNeeded ?? false) && this._dismissals?.get('graph:layoutPrompt') !== true;
-	}
-
 	// use Light DOM
 	protected override createRenderRoot(): HTMLElement | DocumentFragment {
 		return this;
@@ -1670,10 +1662,7 @@ export class GraphApp extends SignalWatcher(LitElement) {
 
 		if (this.shouldShowWelcome && !this._introShownReported) {
 			this._introShownReported = true;
-			emitTelemetrySentEvent(this, {
-				name: 'graph/intro/shown',
-				data: { withLayoutOptions: this.layoutPromptNeeded },
-			});
+			emitTelemetrySentEvent(this, { name: 'graph/intro/shown', data: {} });
 		}
 
 		// Start the Launchpad pipeline once `services` first resolves. `services` is a `@consume`d
@@ -1905,7 +1894,6 @@ export class GraphApp extends SignalWatcher(LitElement) {
 				.intent=${this._gatedIntent}
 				.welcome=${this.shouldShowWelcome}
 				.liveSignIn=${this._postSignInPending}
-				.showLayoutOptions=${this.layoutPromptNeeded}
 				.upgradedFromPreV19=${this.graphState.upgradedFromPreV19 ?? false}
 				.previewExpired=${this.graphState.previewExpired ?? false}
 				.allowRepoSwitch=${this.graphState.allowRepoSwitch ?? false}
@@ -3382,30 +3370,17 @@ export class GraphApp extends SignalWatcher(LitElement) {
 		}
 	}
 
-	private onWelcomeContinue(e: CustomEvent<{ layoutChoice?: 'sidebar' | 'panel' | 'dismissed' }>): void {
+	private onWelcomeContinue(): void {
 		this._postSignInPending = false;
 		// Optimistic dismissal — flips `graph:intro` locally so `shouldShowWelcome` goes false and the
 		// welcome unmounts without waiting for the host echo; persists via the onboarding RPC.
 		this._dismissals?.dismiss('graph:intro');
 
-		const choice = e.detail?.layoutChoice ?? 'dismissed';
-		// Preserve layout analytics: fire only when the layout section was actually shown.
-		if (this.layoutPromptNeeded) {
-			emitTelemetrySentEvent(this, {
-				name: 'graph/layoutPrompt/choice',
-				data: { choice: choice },
-			});
-		}
-
-		// One-and-done: dismisses `graph:layoutPrompt` host-side and moves the view for sidebar/panel;
-		// `dismissed` just dismisses with no move. Rides the `welcome` service, not the shared
-		// navigation plane, so the
-		// dismissal write and the view move ride the same causally-ordered RPC message (see
+		// One-and-done: dismisses `graph:intro` host-side. Rides the `welcome` service, not the shared
+		// navigation plane, so the dismissal write rides a single causally-ordered RPC message (see
 		// docs/webview-architecture.md).
 		if (this.services != null) {
-			notifyService(this.services.welcome, 'welcome/continueToGraph', svc =>
-				svc.continueToGraph({ layoutChoice: choice }),
-			);
+			notifyService(this.services.welcome, 'welcome/continueToGraph', svc => svc.continueToGraph());
 		}
 	}
 

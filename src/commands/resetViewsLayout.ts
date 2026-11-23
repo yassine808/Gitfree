@@ -17,7 +17,7 @@ export class ResetViewsLayoutCommand extends GlCommandBase {
 		// }
 
 		for (const [containerId, viewIds] of viewIdsByDefaultContainerId) {
-			// Skip emptied containers (e.g. `gitlensPanel`) — either command would pop them open while they have no views
+			// Skip containers with no views — either command would pop them open while they have no views
 			if (viewIds.length === 0) continue;
 
 			try {

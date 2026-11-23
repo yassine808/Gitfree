@@ -954,10 +954,9 @@ export interface GraphAccessService {
 }
 
 export interface GraphWelcomeService {
-	/** One message for the whole welcome-continue interaction — persists the dismissals and
-	 *  performs the layout move in one causally-ordered handler, so nothing races the webview
-	 *  teardown the move triggers. */
-	continueToGraph(options: { layoutChoice: 'sidebar' | 'panel' | 'dismissed' }): Promise<void>;
+	/** One message for the whole welcome-continue interaction — persists the dismissal in one
+	 *  causally-ordered handler, so nothing races the webview teardown it triggers. */
+	continueToGraph(): Promise<void>;
 }
 
 /** The active repo's last-fetched snapshot. `lastFetched` is epoch-ms (0 means never fetched), matching

@@ -30791,16 +30791,6 @@
 			"gitlens": [
 				{
 					"type": "webview",
-					"id": "gitlens.views.graph",
-					"name": "%view.gitlens.views.graph.name%",
-					"when": "!gitlens:plus:disabled || gitlens:plus:disabled:view:overrides =~ /(?:^|\\|)gitlens\\.views\\.graph(?:\\||$)/",
-					"contextualTitle": "%view.gitlens.views.graph.contextualTitle%",
-					"icon": "$(gitlens-graph)",
-					"initialSize": 7,
-					"visibility": "visible"
-				},
-				{
-					"type": "webview",
 					"id": "gitlens.views.welcome",
 					"name": "%view.gitlens.views.welcome.name%",
 					"when": "!gitlens:welcome:inEditor",
@@ -30835,6 +30825,18 @@
 					"icon": "$(gitlens-workspaces-view)",
 					"initialSize": 2,
 					"visibility": "hidden"
+				}
+			],
+			"gitlensPanel": [
+				{
+					"type": "webview",
+					"id": "gitlens.views.graph",
+					"name": "%view.gitlens.views.graph.name%",
+					"when": "!gitlens:plus:disabled || gitlens:plus:disabled:view:overrides =~ /(?:^|\\|)gitlens\\.views\\.graph(?:\\||$)/",
+					"contextualTitle": "%view.gitlens.views.graph.contextualTitle%",
+					"icon": "$(gitlens-graph)",
+					"initialSize": 7,
+					"visibility": "visible"
 				}
 			],
 			"gitlensPatch": [

@@ -36,11 +36,8 @@ export const onboardingDefinitions = {
 	// Graph side bar Agents panel (first-interaction callout)
 	'graph:sidebar:agents:callout': { schema: '18.5.0', scope: 'global' },
 
-	// Graph Intro (welcome to the New Commit Graph; wraps the optional layout prompt)
+	// Graph Intro (welcome to the New Commit Graph)
 	'graph:intro': { schema: '18.5.0', scope: 'global' },
-
-	// Graph Layout Prompt (one-time layout choice on first entry to the Graph view)
-	'graph:layoutPrompt': { schema: '18.4.0', scope: 'global' },
 
 	// Graph Coach Marks (contextual feature popovers, #5516)
 	// Aggregate "already shown" set; the per-mark keys below carry the permanent "Got it" dismissal.

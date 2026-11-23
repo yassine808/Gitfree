@@ -1303,7 +1303,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 				onSelectionChanged: this._selectionChangedEvent.subscribe(buffer, tracker),
 				onRevealFailed: this._revealFailedEvent.subscribe(buffer, tracker),
 			},
-			welcome: { continueToGraph: options => this.onWelcomeContinueToGraph(options) },
+			welcome: { continueToGraph: () => this.onWelcomeContinueToGraph() },
 			graphHealth: {
 				getReport: repoPath => this.container.gitHealth.getReport(repoPath),
 				getLevers: repoPath => this.container.gitHealth.getLevers(repoPath),
@@ -3048,13 +3048,6 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 		void this.fireAccessChanged();
 	}
 
-	/** One-time nudge for the #5545 move of the Graph into the side bar — assumes the side bar stays
-	 *  the Graph's default container (constants.views.ts). It only applies to the Graph *view* (side
-	 *  bar/panel host) — the editor tab has no side-vs-bottom placement to choose. */
-	private getLayoutPromptNeeded(): boolean {
-		return this.host.is('view') && !this.container.onboarding.isDismissed('graph:layoutPrompt');
-	}
-
 	/** Fires the toolbar's "open the Send Feedback dialog" push — see {@link GraphFeedbackService}. */
 	showFeedback(): void {
 		this._requestShowFeedbackEvent.fire({ source: 'toolbar' });
@@ -3117,59 +3110,18 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 	/** RPC handler for the whole welcome-continue interaction — see docs/webview-architecture.md
 	 *  ("cross-transport ordering") for why this rides one supertalk message instead of the two
 	 *  legacy IPC commands it replaces. */
-	private async onWelcomeContinueToGraph(options: { layoutChoice: 'sidebar' | 'panel' | 'dismissed' }) {
-		// Persist BOTH welcome dismissals FIRST — opening the welcome view or moving the graph churns
-		// the workbench, which can revert an in-flight global-memento write. Settled independently so
-		// one failing write can't skip the other; a failed write is logged but doesn't block the user's
-		// explicit layout choice. One-shot prompt: any answer, including closing without choosing,
-		// dismisses it for good.
-		const results = await Promise.allSettled([
-			this.container.onboarding.dismiss('graph:intro'),
-			this.container.onboarding.dismiss('graph:layoutPrompt'),
-		]);
-		for (const result of results) {
-			if (result.status === 'rejected') {
-				Logger.error(result.reason, 'GraphWebviewProvider', 'Failed to persist a welcome dismissal');
-			}
+	private async onWelcomeContinueToGraph() {
+		// Persist the welcome dismissal FIRST — opening the welcome view churns the workbench, which
+		// can revert an in-flight global-memento write. One-shot prompt: any answer dismisses it for
+		// good.
+		try {
+			await this.container.onboarding.dismiss('graph:intro');
+		} catch (ex) {
+			Logger.error(ex, 'GraphWebviewProvider', 'Failed to persist a welcome dismissal');
 		}
 
 		void this.container.usage.track('action:gitlens.graph.walkthrough.started:happened');
 		void commands.executeCommand('gitlens.showWelcomeView', { mode: 'graph' });
-
-		// Resolve before the moves — the ack means "dismissals persisted", and a response still
-		// pending when the move destroys the calling webview is dropped with a logged error.
-		void this.applyWelcomeLayoutChoice(options.layoutChoice);
-	}
-
-	private async applyWelcomeLayoutChoice(choice: 'sidebar' | 'panel' | 'dismissed'): Promise<void> {
-		if (choice === 'dismissed') return;
-
-		if (choice === 'sidebar') {
-			// An explicit move, not `resetViewLocation`: "reset to default" resolves the default from the
-			// window's live view registry, which still holds the OLD (bottom panel) default when the
-			// upgrade landed via an extension-host-only restart — the button would silently no-op until
-			// the window reloads. The GitLens container itself is never re-located: wherever the user
-			// keeps it is a real preference.
-			try {
-				await executeCoreCommand('vscode.moveViews', {
-					viewIds: [this.host.id],
-					destinationId: 'workbench.view.extension.gitlens',
-				});
-			} catch {}
-		} else {
-			try {
-				await executeCoreCommand('vscode.moveViews', {
-					viewIds: [this.host.id],
-					destinationId: 'workbench.view.extension.gitlensPanel',
-				});
-			} catch {}
-			try {
-				await executeCoreCommand('workbench.view.extension.gitlensPanel.resetViewContainerLocation');
-			} catch {}
-		}
-		// Re-reveal — the move leaves the view collapsed/unfocused. The prompt only exists on the
-		// view host (see getLayoutPromptNeeded), so the view id is the right target here.
-		void executeCoreCommand('gitlens.views.graph.focus');
 	}
 
 	private onThemeChanged(theme: ColorTheme) {
@@ -6159,7 +6111,6 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 			featurePreview: featurePreview,
 			...(overviewData != null ? { overview: overviewData } : undefined),
 			mcpCanAutoRegister: this.container.gkMcp?.isRegistrationAllowed ?? false,
-			layoutPromptNeeded: this.getLayoutPromptNeeded(),
 			upgradedFromPreV19: satisfies(this.container.previousVersion, '< 19'),
 			searchRequest: searchRequest,
 			details: {
