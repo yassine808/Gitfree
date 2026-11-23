@@ -40,13 +40,6 @@ export class UrlsProvider {
 		return Uri.joinPath(this.baseGkApiUri, ...pathSegments).toString();
 	}
 
-	getGkConfigUrl(...pathSegments: string[]): string {
-		if (this.env === 'dev' || this.env === 'staging') {
-			pathSegments = ['staging', ...pathSegments];
-		}
-		return Uri.joinPath(Uri.parse('https://configs.gitkraken.dev'), 'gitlens', ...pathSegments).toString();
-	}
-
 	async getGkDevUrl(pathSegments?: string | string[], query?: string | URLSearchParams): Promise<string> {
 		pathSegments ??= [];
 		if (typeof pathSegments === 'string') {

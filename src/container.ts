@@ -739,7 +739,7 @@ export class Container {
 
 	private _productConfig: ProductConfigProvider | undefined;
 	get productConfig(): ProductConfigProvider {
-		this._productConfig ??= new ProductConfigProvider(this, this._connection);
+		this._productConfig ??= new ProductConfigProvider();
 		return this._productConfig;
 	}
 

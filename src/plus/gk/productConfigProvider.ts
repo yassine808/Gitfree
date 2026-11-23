@@ -1,20 +1,14 @@
 import { l10n } from 'vscode';
-import type { Lazy } from '@gitlens/utils/lazy.js';
-import { lazy } from '@gitlens/utils/lazy.js';
-import { getLoggableName } from '@gitlens/utils/logger.js';
-import { maybeStartScopedLogger } from '@gitlens/utils/logger.scoped.js';
 import { encodeHtmlWeak } from '@gitlens/utils/string.js';
 import type { Validator } from '@gitlens/utils/validation.js';
 import { createValidator, Is } from '@gitlens/utils/validation.js';
 import type { GlExtensionCommands } from '../../constants.commands.js';
 import { SubscriptionState } from '../../constants.subscription.js';
-import type { Container } from '../../container.js';
 import { deviceCohortGroup } from '../../system/-webview/vscode.js';
 import type { PlansContent } from './models/plans.js';
 import { defaultPlansContent } from './models/plans.js';
 import type { Promo, PromoLocation, PromoLocationV2, PromoPlans } from './models/promo.js';
 import type { PaidSubscriptionPlanIds, SubscriptionPlanIds } from './models/subscription.js';
-import type { ServerConnection } from './serverConnection.js';
 
 export type Config = {
 	promos: Promo[];
@@ -101,78 +95,8 @@ const fallbackConfig: Config = {
 } as const;
 
 export class ProductConfigProvider {
-	private readonly _lazyConfig: Lazy<Promise<Config>>;
-
-	constructor(container: Container, connection: ServerConnection) {
-		this._lazyConfig = lazy(async () => {
-			using scope = maybeStartScopedLogger(`${getLoggableName(this)}.load`);
-
-			let data;
-			const failed = {
-				validation: false,
-				exception: undefined as Error | undefined,
-				statusCode: undefined as number | undefined,
-			};
-
-			if (DEBUG) {
-				try {
-					const data =
-						// prettier-ignore
-						(
-							// oxlint-disable-next-line typescript/ban-ts-comment -- using @ts-ignore instead of @ts-expect-error because if `product.json` is found then @ts-expect-error will complain because its not an error anymore
-							// @ts-ignore
-							await import(/* webpackChunkName: "product-config" */ '../../../product.json', {
-								with: { type: 'json' },
-							})
-						).default;
-					if (data != null && Object.keys(data).length > 0) {
-						const config = parseProductConfig(data);
-						if (config != null) return config;
-
-						debugger;
-					}
-				} catch {}
-			}
-
-			try {
-				const rsp = await connection.fetchGkConfig('product.json');
-				if (rsp.ok) {
-					data = await rsp.json();
-
-					const config = parseProductConfig(data);
-					if (config != null) return config;
-
-					failed.validation = true;
-				} else {
-					failed.statusCode = rsp.status;
-				}
-			} catch (ex) {
-				failed.exception = ex;
-				scope?.error(ex);
-				debugger;
-			}
-
-			container.telemetry.sendEvent('productConfig/failed', {
-				reason: failed.validation ? 'validation' : 'fetch',
-				json: JSON.stringify(data),
-				exception: failed.exception != null ? String(failed.exception) : undefined,
-				statusCode: failed.statusCode,
-			});
-
-			const stored = container.storage.get('product:config');
-			if (stored?.data != null) {
-				return {
-					...fallbackConfig,
-					...stored.data,
-					promos: stored.data.promos.map(p => ({ ...p, plan: p.plan ?? 'pro' }) satisfies Promo),
-				} satisfies Config;
-			}
-
-			// If all else fails, return a default set of promos
-			return fallbackConfig;
-		});
-	}
-
+	// Gitfree: product config (promos, plan copy, CLI minimums) is built locally — nothing is fetched
+	// from configs.gitkraken.dev, so the extension has no startup call to GitKraken.
 	async getApplicablePromo(
 		state: SubscriptionState | undefined,
 		plan: PromoPlans,
@@ -198,7 +122,7 @@ export class ProductConfigProvider {
 	}
 
 	private getConfig(): Promise<Config> {
-		return this._lazyConfig.value;
+		return Promise.resolve(fallbackConfig);
 	}
 
 	private async getPromos(): Promise<Promo[]> {

@@ -117,13 +117,6 @@ export class ServerConnection implements Disposable {
 		return this.gkFetch(this.urls.getGkApiUrl(path), init, options);
 	}
 
-	@trace({
-		args: (path, _, options) => ({ path: path, options: options }),
-	})
-	async fetchGkConfig(path: string, init?: RequestInit, options?: FetchOptions): Promise<Response> {
-		return this.fetch(this.urls.getGkConfigUrl(path), init, options);
-	}
-
 	async fetchGkApiGraphQL(
 		path: string,
 		request: GraphQLRequest,
