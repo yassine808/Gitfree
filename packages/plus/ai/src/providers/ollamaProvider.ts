@@ -6,6 +6,7 @@ import type { AIActionType, AIModel } from '../models/model.js';
 import type {
 	AIChatMessage,
 	AIChatMessageRole,
+	AIModelOptions,
 	AIProviderResponse,
 	AIResponseFormat,
 	JSONSchema,
@@ -155,7 +156,7 @@ export class OllamaProvider extends OpenAICompatibleProviderBase<typeof provider
 		model: AIModel<typeof provider.id>,
 		apiKey: string,
 		messages: (maxInputTokens: number, retries: number) => Promise<AIChatMessage<AIChatMessageRole>[]>,
-		modelOptions?: { outputTokens?: number; temperature?: number },
+		modelOptions?: AIModelOptions,
 		responseFormat?: AIResponseFormat,
 		signal?: AbortSignal,
 	): Promise<AIProviderResponse<void>> {

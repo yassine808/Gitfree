@@ -10,6 +10,7 @@ import type {
 	AIChatMessage,
 	AIChatMessageRole,
 	AIFinishReason,
+	AIModelOptions,
 	AIProvider,
 	AIProviderResponse,
 	AIResponseFormat,
@@ -131,7 +132,7 @@ export abstract class OpenAICompatibleProviderBase<T extends AIProviders> implem
 		getMessages: (maxInputTokens: number, retries: number) => Promise<AIChatMessage<AIChatMessageRole>[]>,
 		options: {
 			signal: AbortSignal;
-			modelOptions?: { outputTokens?: number; temperature?: number };
+			modelOptions?: AIModelOptions;
 			conversationId?: string;
 			responseFormat?: AIResponseFormat;
 			tools?: readonly AIToolDefinition[];
@@ -171,7 +172,7 @@ export abstract class OpenAICompatibleProviderBase<T extends AIProviders> implem
 		model: AIModel<T>,
 		apiKey: string,
 		messages: (maxInputTokens: number, retries: number) => Promise<AIChatMessage<AIChatMessageRole>[]>,
-		modelOptions?: { outputTokens?: number; temperature?: number },
+		modelOptions?: AIModelOptions,
 		responseFormat?: AIResponseFormat,
 		signal?: AbortSignal,
 		conversationId?: string,
@@ -182,6 +183,9 @@ export abstract class OpenAICompatibleProviderBase<T extends AIProviders> implem
 		// Latched when the provider rejects the `tools` field, so the retry drops tools entirely and
 		// the caller can stop offering them for the rest of the session.
 		let toolsRejected = false;
+		// Latched when the provider rejects `reasoning_effort`, so a model without the knob still
+		// answers instead of failing the request on it.
+		let reasoningEffort = modelOptions?.reasoningEffort;
 
 		while (true) {
 			const useTools = tools?.length && !toolsRejected ? tools : undefined;
@@ -200,6 +204,9 @@ export abstract class OpenAICompatibleProviderBase<T extends AIProviders> implem
 					modelOptions?.temperature ?? model.temperature,
 					this.context.defaultTemperature,
 				),
+				...(reasoningEffort != null && this.supportsReasoningEffort(model)
+					? { reasoning_effort: reasoningEffort }
+					: undefined),
 			};
 			if (
 				responseFormat != null &&
@@ -239,6 +246,23 @@ export abstract class OpenAICompatibleProviderBase<T extends AIProviders> implem
 					if (rsp.ok && rejected != null) {
 						this.rememberResponseFormatRejection(model, rejected);
 					}
+				}
+			}
+
+			if (!rsp.ok && request.reasoning_effort != null) {
+				errorBody ??= await rsp
+					.clone()
+					.text()
+					.catch(() => undefined);
+				if (rsp.status === 400 && /reasoning[_ ]?effort/i.test(errorBody ?? '')) {
+					Logger.warn(
+						`(${this.name}) ${model.id}: reasoning_effort was rejected (${rsp.status}); retrying without it`,
+					);
+					reasoningEffort = undefined;
+					// Count it like any other retry: the prompt build re-runs, and its first-attempt-only
+					// telemetry and warnings (large-prompt modal) must not fire a second time
+					retries++;
+					continue;
 				}
 			}
 
@@ -330,6 +354,12 @@ export abstract class OpenAICompatibleProviderBase<T extends AIProviders> implem
 	 *  {@link AIModel.supportsStructuredOutputs}; static providers override with id-based gates */
 	protected supportsResponseFormat(model: AIModel<T>): boolean {
 		return model.supportsStructuredOutputs ?? true;
+	}
+
+	/** Whether the given model accepts `reasoning_effort`. Opt-in per provider: models that predate
+	 *  reasoning controls reject the field outright, so it is never sent speculatively. */
+	protected supportsReasoningEffort(_model: AIModel<T>): boolean {
+		return false;
 	}
 
 	/**

@@ -36,6 +36,7 @@ import type {
 import type {
 	AIChatMessage,
 	AIChatMessageRole,
+	AIModelOptions,
 	AIProvider,
 	AIProviderResponse,
 	AIProviderResult,
@@ -1431,7 +1432,7 @@ export class AIProviderService implements AIService, Disposable {
 			 *  BYOK usage reporting — the caller MUST call {@link flushBYOKUsage} when the session ends. */
 			conversationId?: string;
 			generating?: Deferred<AIModel>;
-			modelOptions?: { outputTokens?: number; temperature?: number };
+			modelOptions?: AIModelOptions;
 			progress?: ProgressOptions;
 			/** Schema for native structured output on capable provider+model combos; ignored elsewhere */
 			responseFormat?: AIResponseFormat;
@@ -2141,7 +2142,7 @@ export class AIProviderService implements AIService, Disposable {
 			cancellation?: CancellationToken;
 			generating?: Deferred<AIModel>;
 			progress?: ProgressOptions;
-			modelOptions?: { outputTokens?: number; temperature?: number };
+			modelOptions?: AIModelOptions;
 			maxAttempts?: number;
 			/** Schema for native structured output on capable provider+model combos; ignored elsewhere */
 			responseFormat?: AIResponseFormat;

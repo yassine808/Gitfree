@@ -16,6 +16,7 @@ import type { AIActionType, AIModel } from '@gitlens/ai/models/model.js';
 import type {
 	AIChatMessage,
 	AIChatMessageRole,
+	AIModelOptions,
 	AIProvider,
 	AIProviderResponse,
 	AIToolCall,
@@ -95,7 +96,7 @@ export class VSCodeAIProvider implements AIProvider<typeof provider.id> {
 		getMessages: (maxInputTokens: number, retries: number) => Promise<AIChatMessage<AIChatMessageRole>[]>,
 		options: {
 			signal: AbortSignal;
-			modelOptions?: { outputTokens?: number; temperature?: number };
+			modelOptions?: AIModelOptions;
 			tools?: readonly AIToolDefinition[];
 		},
 	): Promise<AIProviderResponse<void> | undefined> {

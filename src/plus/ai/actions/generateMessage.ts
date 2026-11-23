@@ -91,7 +91,7 @@ export async function generateCommitMessage(
 			}),
 		},
 		source,
-		{ ...options, modelOptions: { outputTokens: 4096 } },
+		{ ...options, modelOptions: { outputTokens: 4096, reasoningEffort: 'low' } },
 	);
 	if (result === 'cancelled') return result;
 	if (result == null) return undefined;

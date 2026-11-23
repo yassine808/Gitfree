@@ -324,6 +324,15 @@ export class GeminiProvider extends OpenAICompatibleProviderBase<typeof provider
 	}
 
 	/**
+	 * Gemini 2.5+ exposes thinking through `reasoning_effort` on the OpenAI-compat endpoint; the
+	 * older 1.5/2.0 families reject the field. Matching on the id also covers API-discovered
+	 * models, which carry no capability flag of their own.
+	 */
+	protected override supportsReasoningEffort(model: AIModel<typeof provider.id>): boolean {
+		return /^gemini-(?:2\.5|[34]\.)/.test(model.id);
+	}
+
+	/**
 	 * Other Gemini models this key can reach, in preference order, for failover. Fetched only after a
 	 * request has already failed, so the happy path pays no extra round trip.
 	 */

@@ -91,6 +91,15 @@ export type AIProviderResult<T> = {
 	readonly promise: Promise<AIProviderResponse<T> | 'cancelled' | undefined>;
 };
 
+/** Per-request generation controls. Providers ignore the fields their models can't accept. */
+export interface AIModelOptions {
+	outputTokens?: number;
+	temperature?: number;
+	/** How much thinking/reasoning to spend. Only sent to providers/models that support it —
+	 *  lower effort is much faster for short, structured output such as commit messages. */
+	reasoningEffort?: 'low' | 'medium' | 'high';
+}
+
 export interface AIProvider<Provider extends AIProviders = AIProviders> extends UnifiedDisposable {
 	readonly id: Provider;
 	readonly name: string;
@@ -111,7 +120,7 @@ export interface AIProvider<Provider extends AIProviders = AIProviders> extends 
 		getMessages: (maxInputTokens: number, retries: number) => Promise<AIChatMessage<AIChatMessageRole>[]>,
 		options: {
 			signal: AbortSignal;
-			modelOptions?: { outputTokens?: number; temperature?: number };
+			modelOptions?: AIModelOptions;
 			/** Opaque session ID the GitKraken provider sends as `GK-Conversation-ID` so the backend
 			 *  charges its per-feature fee once per session; ignored by all other providers. */
 			conversationId?: string;

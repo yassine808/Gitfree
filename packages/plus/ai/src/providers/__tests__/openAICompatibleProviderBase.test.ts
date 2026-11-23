@@ -245,3 +245,87 @@ suite('OpenAICompatibleProviderBase tool-call parsing', () => {
 		assert.strictEqual(provider().calls({ choices: [{ message: { content: 'done' } }] }), undefined);
 	});
 });
+
+suite('OpenAICompatibleProviderBase reasoning effort', () => {
+	const model: AIModel<'openai'> = {
+		id: 'gpt-test',
+		name: 'GPT Test',
+		maxTokens: { input: 100000, output: 4096 },
+		provider: descriptor,
+	};
+
+	class ReasoningProvider extends TestProvider {
+		constructor(
+			fetchImpl: AIProviderContext['fetch'],
+			private readonly supports: boolean,
+		) {
+			super({ ...context, fetch: fetchImpl });
+		}
+
+		protected override supportsReasoningEffort(): boolean {
+			return this.supports;
+		}
+	}
+
+	function okResponse(content = 'done'): Response {
+		return new Response(
+			JSON.stringify({
+				id: 'r1',
+				model: model.id,
+				choices: [{ index: 0, message: { role: 'assistant', content: content }, finish_reason: 'stop' }],
+				usage: {},
+			}),
+		);
+	}
+
+	function send(provider: ReasoningProvider) {
+		return provider.sendRequest(
+			'generate-commitMessage',
+			model,
+			'key',
+			() => Promise.resolve([{ role: 'user', content: 'summarize this diff' }]),
+			{ signal: new AbortController().signal, modelOptions: { reasoningEffort: 'low' } },
+		);
+	}
+
+	function recordingFetch(bodies: Record<string, unknown>[], respond: () => Response): AIProviderContext['fetch'] {
+		return (_url, init) => {
+			bodies.push(JSON.parse(init?.body as string) as Record<string, unknown>);
+			return Promise.resolve(respond());
+		};
+	}
+
+	test('sends reasoning_effort for a model that opts in', async () => {
+		const bodies: Record<string, unknown>[] = [];
+		await send(new ReasoningProvider(recordingFetch(bodies, okResponse), true));
+
+		assert.strictEqual(bodies.length, 1);
+		assert.strictEqual(bodies[0].reasoning_effort, 'low');
+	});
+
+	test('never sends reasoning_effort to a model that does not support it', async () => {
+		const bodies: Record<string, unknown>[] = [];
+		await send(new ReasoningProvider(recordingFetch(bodies, okResponse), false));
+
+		assert.strictEqual('reasoning_effort' in bodies[0], false);
+	});
+
+	test('drops reasoning_effort and retries once when the provider rejects it', async () => {
+		const bodies: Record<string, unknown>[] = [];
+		const fetchImpl = recordingFetch(bodies, () =>
+			bodies.length === 1
+				? new Response(JSON.stringify({ error: { message: 'Invalid reasoning_effort value' } }), {
+						status: 400,
+						statusText: 'Bad Request',
+					})
+				: okResponse(),
+		);
+
+		const result = await send(new ReasoningProvider(fetchImpl, true));
+
+		assert.strictEqual(result?.content, 'done');
+		assert.strictEqual(bodies.length, 2);
+		assert.strictEqual(bodies[0].reasoning_effort, 'low');
+		assert.strictEqual('reasoning_effort' in bodies[1], false);
+	});
+});
