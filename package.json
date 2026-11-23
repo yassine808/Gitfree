@@ -5815,13 +5815,6 @@
 						"scope": "resource",
 						"order": 0
 					},
-					"gitlens.telemetry.enabled": {
-						"type": "boolean",
-						"default": true,
-						"markdownDescription": "%config.telemetry.enabled.markdownDescription%",
-						"scope": "window",
-						"order": 1
-					},
 					"gitlens.advanced.messages": {
 						"type": "object",
 						"default": {
@@ -30920,8 +30913,6 @@
 		"// Generates command types from contributions.json into src/constants.commands.generated.ts": "//",
 		"generate:commandTypes": "node ./scripts/generateCommandTypes.mts",
 		"generate:customElements": "cem analyze",
-		"// Generates docs/telemetry-events.md": "//",
-		"generate:docs:telemetry": "node ./scripts/generateTelemetryDocs.mjs",
 		"generate:emoji": "node ./scripts/generateEmojiShortcodeMap.mjs",
 		"// Generates ThirdPartyNotices.txt": "//",
 		"generate:licenses": "node ./scripts/generateLicenses.mjs",
@@ -30994,11 +30985,6 @@
 		"@lit-labs/signals": "0.3.0",
 		"@lit-labs/virtualizer": "catalog:",
 		"@lit/context": "1.1.6",
-		"@opentelemetry/api": "1.9.1",
-		"@opentelemetry/exporter-trace-otlp-http": "0.222.0",
-		"@opentelemetry/resources": "2.11.0",
-		"@opentelemetry/sdk-trace-base": "2.11.0",
-		"@opentelemetry/semantic-conventions": "1.43.0",
 		"@vscode/codicons": "0.0.45",
 		"@vscode/l10n": "catalog:",
 		"diff2html": "3.4.56",

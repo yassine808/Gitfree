@@ -54,7 +54,6 @@ export interface Config {
 	readonly startWork: { readonly branchNameFormat: string };
 	readonly statusBar: StatusBarConfig;
 	readonly strings: StringsConfig;
-	readonly telemetry: TelemetryConfig;
 	readonly terminal: TerminalConfig;
 	readonly terminalLinks: TerminalLinksConfig;
 	readonly views: ViewsConfig;
@@ -804,10 +803,6 @@ interface StringsConfig {
 			readonly authorsOnly: string;
 		};
 	};
-}
-
-interface TelemetryConfig {
-	readonly enabled: boolean;
 }
 
 interface TerminalConfig {

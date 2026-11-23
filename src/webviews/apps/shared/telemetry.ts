@@ -1,7 +1,9 @@
-import type { TimeInput } from '@opentelemetry/api';
 import type { Source, WebviewTelemetryEvents } from '../../../constants.telemetry.js';
 
 export const telemetryEventName = 'gl-telemetry-fired';
+
+/** Timestamp accepted by the host telemetry pipeline — plain milliseconds, a `Date`, or HrTime. */
+type TimeInput = number | Date | [number, number];
 
 /** A webview-emitted telemetry event, bridged to the host's telemetry pipeline (via RPC) by the
  *  listener in `appBase.ts`. Formerly the payload of the legacy IPC telemetry command; now it is

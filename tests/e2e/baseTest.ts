@@ -237,7 +237,6 @@ const defaultUserSettings: Record<string, unknown> = {
 	'window.menuStyle': 'custom',
 
 	'gitlens.outputLevel': 'debug',
-	'gitlens.telemetry.enabled': false,
 	// Skip onboarding/welcome screens — ephemeral test environments shouldn't show welcome views
 	'gitlens.advanced.skipOnboarding': true,
 

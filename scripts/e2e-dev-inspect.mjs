@@ -285,7 +285,6 @@ const defaultSettings = {
 	'files.simpleDialog.enable': true,
 	'window.dialogStyle': 'custom',
 	'gitlens.outputLevel': 'debug',
-	'gitlens.telemetry.enabled': false,
 };
 
 // --- Display handling for headless Linux (WSL/SSH) --------------------------

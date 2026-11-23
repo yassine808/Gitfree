@@ -1753,7 +1753,6 @@
 	"config.strings.codeLens.unsavedChanges.authorsOnly.markdownDescription": "指定有未保存更改时显示在 _authors_ CodeLens 位置的字符串",
 	"config.strings.codeLens.unsavedChanges.recentChangeAndAuthors.markdownDescription": "指定有未保存更改时显示在 _recent change_ 和 _authors_ CodeLens 两个位置的字符串",
 	"config.strings.codeLens.unsavedChanges.recentChangeOnly.markdownDescription": "指定有未保存更改时显示在 _recent change_ CodeLens 位置的字符串",
-	"config.telemetry.enabled.markdownDescription": "指定是否允许 GitLens 发送产品使用情况遥测数据。\n\n_**注意：** 要让 GitLens 发送任何遥测数据，必须同时启用此设置和 VS Code 遥测。任一被禁用则不会发送任何遥测数据。_",
 	"config.terminal.overrideGitEditor.markdownDescription": "指定在 GitLens 终端命令中是否将 VS Code 用作 Git 的 `core.editor`",
 	"config.terminalLinks.enabled.markdownDescription": "指定是否启用终端链接 &mdash; 集成终端中的自动链接，可快速跳转到提交、分支、标签等的更多详细信息",
 	"config.terminalLinks.showDetailsView.deprecationMessage": "已弃用。请改用 gitlens.terminalLinks.showIn 设置",

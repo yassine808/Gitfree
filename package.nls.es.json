@@ -1753,7 +1753,6 @@
 	"config.strings.codeLens.unsavedChanges.authorsOnly.markdownDescription": "Especifica la cadena que se mostrará en lugar del CodeLens de _autores_ cuando haya cambios sin guardar",
 	"config.strings.codeLens.unsavedChanges.recentChangeAndAuthors.markdownDescription": "Especifica la cadena que se mostrará en lugar de ambos, el CodeLens de _cambio reciente_ y el de _autores_, cuando haya cambios sin guardar",
 	"config.strings.codeLens.unsavedChanges.recentChangeOnly.markdownDescription": "Especifica la cadena que se mostrará en lugar del CodeLens de _cambio reciente_ cuando haya cambios sin guardar",
-	"config.telemetry.enabled.markdownDescription": "Especifica si se permite que GitLens envíe telemetría de uso del producto.\n\n_**Nota:** Para que GitLens envíe cualquier telemetría, deben estar habilitadas tanto esta configuración como la telemetría de VS Code. Si cualquiera de las dos está deshabilitada, no se enviará telemetría._",
 	"config.terminal.overrideGitEditor.markdownDescription": "Especifica si se usa VS Code como `core.editor` de Git para los comandos de terminal de GitLens",
 	"config.terminalLinks.enabled.markdownDescription": "Especifica si se habilitan los vínculos de terminal &mdash; autolinks en la terminal integrada para saltar rápidamente a más detalles de commits, ramas, etiquetas y más",
 	"config.terminalLinks.showDetailsView.deprecationMessage": "Obsoleto. Use en su lugar la configuración gitlens.terminalLinks.showIn",

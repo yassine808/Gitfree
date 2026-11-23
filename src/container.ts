@@ -259,7 +259,7 @@ export class Container {
 			(this._storage = storage),
 			(this._resourceUsage = new ResourceUsageRegistry()),
 			(this._onboarding = new OnboardingService(storage, version)),
-			(this._telemetry = new TelemetryService(this)),
+			(this._telemetry = new TelemetryService()),
 			(this._usage = new UsageTracker(this, storage)),
 			configuration.onDidChangeAny(this.onAnyConfigurationChanged, this),
 		];
