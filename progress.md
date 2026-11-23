@@ -11,8 +11,16 @@
 - [x] Make the production build succeed locally (the `docs/` folder it generated into was deleted)
 - [x] Document the repo in `AGENTS.md`
 - [x] Add the GradientASCII backdrop behind the Commit Graph
+- [x] Show the backdrop behind Working Changes too, darker than the graph
 
 ## Log
+
+### 2026-11-23 — Backdrop behind Working Changes, dimmed for readable text
+
+- Goal: the GradientASCII backdrop should also show behind the details pane ("Working Changes"), dimmed a bit so text stays readable, with the details pane darker than the commit graph.
+- Done: the details pane was the only surface hiding the canvas — it painted an opaque `--vscode-sideBar-background`. It now paints a 65 % scrim of `--color-background` instead, and the graph pane a 35 % scrim, so the effect reaches both panes and reads darker on the details side. `[maximized]` restores an opaque fill because the pane then floats over the graph and must not let rows show through.
+- Verified: `pnpm run build:webviews:quick` compiled; `stylelint` clean (only the pre-existing order warning at `graph.scss:330`); `oxfmt --check` clean; a Playwright/Chromium render of the component with mock graph + Working Changes panes confirmed the composite (graph veil 35 %, details 65 %, text legible) at the chosen values; `python install.py` built, packaged (4.46 MB VSIX) and installed.
+- Next: reload VS Code and confirm on the real panel; tune the two scrim percentages if it is too dark or too faint.
 
 ### 2026-11-23 — Graph default location, dead-code cleanup, faster commit messages
 

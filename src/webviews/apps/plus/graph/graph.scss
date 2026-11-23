@@ -366,10 +366,14 @@ gl-graph-app {
 	}
 
 	&__graph-pane {
+		// The ASCII backdrop spans the whole app (see `.graph` above), so this pane only dims it —
+		// enough that row text reads over the horizon without hiding the effect. The details pane
+		// below uses a heavier scrim on purpose: "Working Changes" should sit darker than the graph.
 		display: flex;
 		flex-direction: column;
 		height: 100%;
 		overflow: hidden;
+		background-color: color-mix(in srgb, var(--color-background) 35%, transparent);
 	}
 
 	&__graph-pane-body {
@@ -462,7 +466,12 @@ gl-graph-app {
 		overflow: hidden;
 		font-size: var(--font-size);
 		color: var(--vscode-sideBar-foreground, var(--color-foreground));
-		background-color: var(--vscode-sideBar-background, var(--color-background));
+
+		// Translucent on purpose: the gradient backdrop reaches this pane too, through a scrim
+		// heavier than the graph side's so the panel's text stays the most readable surface.
+		// `[maximized]` below restores an opaque fill — the pane then floats over the graph and
+		// must not let rows show through.
+		background-color: color-mix(in srgb, var(--color-background) 65%, transparent);
 
 		.graph__details-split[orientation='horizontal'] & {
 			border-left: var(--gl-border-width) solid var(--vscode-sideBar-border);
@@ -736,6 +745,7 @@ gl-graph-app {
 	// generic maximize z is a low in-context raise, not a region takeover.
 	&[maximized] .graph__details-pane {
 		z-index: var(--gl-z-cover);
+		background-color: var(--color-background);
 		border: none;
 	}
 }
