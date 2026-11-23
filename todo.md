@@ -1,0 +1,5 @@
+- [ ] make the extension always show next to Ports ![alt text](image.png)
+- [ ] minimal app, make everything simple and clean
+- [ ] delete dead code
+- [ ] optimize the app for faster start-up
+- [ ] 
