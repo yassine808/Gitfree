@@ -2,4 +2,4 @@
 - [ ] minimal app, make everything simple and clean
 - [ ] delete dead code
 - [ ] optimize the app for faster start-up
-- [ ] 
+- [ ] Make the AI generate the commit message faster
