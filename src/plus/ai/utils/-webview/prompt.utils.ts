@@ -91,6 +91,10 @@ export function getLocalPromptTemplate<T extends PromptTemplateType>(
 }
 
 export interface ResolvePromptOptions {
+	/** A ceiling, in characters, on the prompt context — independent of (and never above) the
+	 *  model's own limit. Lets a feature trade prompt completeness for latency, e.g. commit
+	 *  messages, without touching the model's real limits or any provider API. */
+	maxCharacters?: number;
 	suppressLargePromptWarning?: boolean;
 }
 
@@ -131,6 +135,7 @@ export async function resolvePrompt<T extends PromptTemplateType>(
 ): Promise<{ prompt: string; truncated: boolean }> {
 	let currentContext = templateContext;
 	let truncated = false;
+	let truncatedByProviderLimit = false;
 
 	// Only perform truncation and telemetry if model is provided
 	// (overloads ensure maxInputTokens, retries, reporting are also defined when model is defined)
@@ -140,15 +145,20 @@ export async function resolvePrompt<T extends PromptTemplateType>(
 		}
 
 		const estimatedMaxCharacters = maxInputTokens! * estimatedCharactersPerToken;
+		// A feature-level ceiling only ever tightens the model's budget
+		const maxCharacters =
+			options?.maxCharacters != null
+				? Math.min(estimatedMaxCharacters, options.maxCharacters)
+				: estimatedMaxCharacters;
 		const currentCharacters = getContextCharacters(template, currentContext);
 
 		// If over limit, try truncation handler or fail
-		if (currentCharacters > estimatedMaxCharacters) {
+		if (currentCharacters > maxCharacters) {
 			if (truncationHandler != null) {
 				const truncatedContext = await truncationHandler(
 					currentContext,
 					currentCharacters,
-					estimatedMaxCharacters,
+					maxCharacters,
 					ctx => getContextCharacters(template, ctx),
 				);
 				if (truncatedContext == null) {
@@ -162,6 +172,7 @@ export async function resolvePrompt<T extends PromptTemplateType>(
 
 				currentContext = truncatedContext;
 				truncated = true;
+				truncatedByProviderLimit = currentCharacters > estimatedMaxCharacters;
 			} else {
 				// No handler provided and over limit - fail fast
 				throw new AIError(
@@ -187,7 +198,11 @@ export async function resolvePrompt<T extends PromptTemplateType>(
 			reporting!['warning.promptTruncated'] = truncated;
 
 			if (truncated) {
-				showPromptTruncationWarning(model);
+				// Only warn when the provider's own limit forced the truncation; a feature-level cap is
+				// an intentional speed trade-off, so don't toast on every large commit message.
+				if (truncatedByProviderLimit) {
+					showPromptTruncationWarning(model);
+				}
 			}
 
 			if (estimatedTokens > warningThreshold) {

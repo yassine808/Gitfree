@@ -4,7 +4,7 @@ import type { AIModel } from '@gitlens/ai/models/model.js';
 import type { AIChatMessage } from '@gitlens/ai/models/provider.js';
 import type { AISummarizedResult } from '@gitlens/ai/models/results.js';
 import { parseSummarizeResult } from '@gitlens/ai/utils/results.utils.js';
-import { truncatePromptWithDiff } from '@gitlens/ai/utils/truncation.utils.js';
+import { commitMessagePromptCharacterLimit, truncatePromptWithDiff } from '@gitlens/ai/utils/truncation.utils.js';
 import { CancellationError } from '@gitlens/utils/cancellation.js';
 import { md5 } from '@gitlens/utils/crypto.js';
 import type { Deferred } from '@gitlens/utils/promise.js';
@@ -67,7 +67,10 @@ export async function generateCommitMessage(
 					retries,
 					reporting,
 					truncatePromptWithDiff,
-					options?.suppressLargePromptWarning ? { suppressLargePromptWarning: true } : undefined,
+					{
+						maxCharacters: commitMessagePromptCharacterLimit,
+						...(options?.suppressLargePromptWarning ? { suppressLargePromptWarning: true } : undefined),
+					},
 				);
 				if (cancellation.isCancellationRequested) throw new CancellationError();
 

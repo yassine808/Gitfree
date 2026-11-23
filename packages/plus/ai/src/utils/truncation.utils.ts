@@ -55,6 +55,14 @@ type DiffTemplateType =
 	| 'review-changes'
 	| 'review-detail';
 
+/**
+ * Character ceiling for the diff handed to commit-message generation. A commit message describes
+ * intent, not every line, so scoring and keeping the most relevant files under this budget cuts
+ * prefill time on large commits — and stays under the default large-prompt warning threshold
+ * (10,000 tokens), which would otherwise park generation behind a modal.
+ */
+export const commitMessagePromptCharacterLimit = 24_000;
+
 /** File type base scores (0-100, higher = more important) */
 const fileTypeScores: Record<string, number> = {
 	// Source code - HIGH priority (80-90)
