@@ -2820,9 +2820,8 @@ export class GraphInspectServices {
 	}
 
 	/**
-	 * Ends a compose session's conversation — sends its accumulated usage as ONE report (the reason for
-	 * accumulating it in the first place) and drops the ID so the next compose mints a fresh one. No-op
-	 * when there's no conversation, so it's safe on every terminal path (apply, abandon, dispose).
+	 * Ends a compose session's conversation and drops the ID so the next compose mints a fresh one.
+	 * No-op when there's no conversation, so it's safe on every terminal path (apply, abandon, dispose).
 	 */
 	private endComposeConversation(sessionKey: ComposeSessionKey): void {
 		const conversationId = this._composeConversationIds.get(sessionKey);
@@ -2843,13 +2842,10 @@ export class GraphInspectServices {
 	}
 
 	/**
-	 * Ends a resolve conversation's BYOK reporting — unless an automatic rebase run owns it. The panel
-	 * adopts the run's conversation when automation escalates (so retries/Refine stay in one billed
-	 * session), and the run flushes it itself on every terminal path; since each report is charged the
-	 * backend's flat per-feature fee, reporting here too would bill one run twice (once at the panel's
-	 * Apply, again when the resumed run finishes). Skipping loses nothing: a live run flushes when it
-	 * ends, and `AIProviderService.dispose` flushes whatever is still pending. Clears the ownership
-	 * mark as it goes — a re-escalation re-adopts the same conversation and marks it again.
+	 * Ends a resolve conversation — unless an automatic rebase run owns it. The panel adopts the run's
+	 * conversation when automation escalates (so retries/Refine stay in one session), and the run ends
+	 * it itself on every terminal path, so ending it here too would close one run twice. Clears the
+	 * ownership mark as it goes — a re-escalation re-adopts the same conversation and marks it again.
 	 */
 	private endResolveConversation(conversationId: string): void {
 		if (this._autoRebaseOwnedConversations.delete(conversationId)) return;

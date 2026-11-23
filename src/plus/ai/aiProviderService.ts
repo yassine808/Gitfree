@@ -104,8 +104,6 @@ import {
 } from './utils/-webview/ai.utils.js';
 import type { ResolvePromptOptions } from './utils/-webview/prompt.utils.js';
 import { getLocalPromptTemplate, resolvePrompt } from './utils/-webview/prompt.utils.js';
-import type { BYOKUsage } from './utils/byokUsage.utils.js';
-import { aggregateBYOKUsage } from './utils/byokUsage.utils.js';
 
 export interface AIResponse<T = void> extends AIProviderResponse<T> {
 	readonly type: AIActionType;
@@ -477,11 +475,6 @@ export class AIProviderService implements AIService, Disposable {
 	// subscription change, and force.
 	private readonly _providerModelsCache = new Map<AIProviders, Promise<readonly AIModel[]>>();
 
-	// BYOK token usage accumulated per conversation (keyed by conversationId, then provider/model),
-	// reported as ONE usage report — and so one backend feature fee — when `flushBYOKUsage` is
-	// called at session end.
-	private readonly _pendingBYOKUsage = new Map<string, Map<string, BYOKUsage>>();
-
 	// Cached GitKraken AI weekly usage standing (`getUsage`), keyed by `${accountId}|${orgId}` (the org id
 	// is '' when there is none). The allowance is org-scoped, but the account id has to be in the key too:
 	// keyed on the org alone, account B signing in inside the TTL is served account A's allowance — and
@@ -597,12 +590,6 @@ export class AIProviderService implements AIService, Disposable {
 	}
 
 	dispose(): void {
-		// Best-effort: report any BYOK usage still pending for unflushed conversations so it isn't
-		// silently dropped on shutdown/reload.
-		for (const conversationId of [...this._pendingBYOKUsage.keys()]) {
-			void this.flushBYOKUsage(conversationId);
-		}
-
 		this._disposable.dispose();
 		this._onDidChangeModel.dispose();
 		this._providerDisposable?.dispose();
@@ -1428,8 +1415,7 @@ export class AIProviderService implements AIService, Disposable {
 			cancellation?: CancellationToken;
 			/** Session-scoped ID sent to the GitKraken backend (as `GK-Conversation-ID`) so its flat
 			 *  per-feature fee is charged once per session instead of once per request. Multi-call
-			 *  features should pass the same ID for every request in a user-facing session. Also defers
-			 *  BYOK usage reporting — the caller MUST call {@link flushBYOKUsage} when the session ends. */
+			 *  features should pass the same ID for every request in a user-facing session. */
 			conversationId?: string;
 			generating?: Deferred<AIModel>;
 			modelOptions?: AIModelOptions;
@@ -1620,17 +1606,6 @@ export class AIProviderService implements AIService, Disposable {
 							{ ...telementry.data, duration: performance.now() - start, id: result?.id },
 							source,
 						);
-
-						if (result != null && supportedAIProviders.get(model.provider.id)?.requiresUserKey) {
-							// Within a conversation, defer reporting — each report is charged the flat
-							// per-feature fee, so the session's many calls are aggregated into ONE report
-							// sent by `flushBYOKUsage` when the session ends.
-							if (options?.conversationId != null) {
-								this.accumulateBYOKUsage(options.conversationId, action, result);
-							} else {
-								void this.reportBYOKUsage(action, result);
-							}
-						}
 
 						if (!isGkModel) {
 							void this.showAiAllAccessNotificationIfNeeded();
@@ -2015,104 +1990,12 @@ export class AIProviderService implements AIService, Disposable {
 		return { model: model, promise: promise };
 	}
 
-	private async reportBYOKUsage(action: AIActionType, response: AIProviderResponse<void>): Promise<void> {
-		const model = response.model;
-		const promptTokens = response.usage?.promptTokens;
-		const completionTokens = response.usage?.completionTokens;
-		const totalTokens = response.usage?.totalTokens ?? (promptTokens ?? 0) + (completionTokens ?? 0);
-
-		// API requires total_tokens >= 1
-		if (totalTokens < 1) return;
-
-		await this.postBYOKUsageReport(model.provider.id, model.id, action, totalTokens, promptTokens);
-	}
-
 	/**
-	 * Accumulates a BYOK response's token usage under its conversation instead of reporting it
-	 * immediately — the backend charges a flat per-feature fee per report, so a multi-call session
-	 * reports once, via {@link flushBYOKUsage}, when it ends.
+	 * Gitfree: BYOK token usage is no longer reported anywhere, so there is nothing left to send. The
+	 * method stays because session-teardown call sites mark the end of a user-facing session with it.
 	 */
-	private accumulateBYOKUsage(
-		conversationId: string,
-		action: AIActionType,
-		response: AIProviderResponse<void>,
-	): void {
-		const model = response.model;
-		const promptTokens = response.usage?.promptTokens;
-		const completionTokens = response.usage?.completionTokens;
-		const totalTokens = response.usage?.totalTokens ?? (promptTokens ?? 0) + (completionTokens ?? 0);
-		if (totalTokens < 1) return;
-
-		let buckets = this._pendingBYOKUsage.get(conversationId);
-		if (buckets == null) {
-			buckets = new Map();
-			this._pendingBYOKUsage.set(conversationId, buckets);
-		}
-
-		const key = `${model.provider.id}/${model.id}`;
-		const bucket = buckets.get(key);
-		if (bucket == null) {
-			// A conversation is one piece of work, so it reports one action: whichever opened it. The
-			// aggregate takes its action from whichever bucket holds the most tokens, so without this a
-			// session that mixes actions — a compose whose user also regenerates a commit message — could
-			// be reported as the wrong one once a model switch put the bulk of the tokens in the later
-			// bucket.
-			const openedWith = buckets.values().next().value?.action;
-			buckets.set(key, {
-				provider: model.provider.id,
-				model: model.id,
-				action: openedWith ?? action,
-				totalTokens: totalTokens,
-				inputTokens: promptTokens ?? 0,
-			});
-		} else {
-			bucket.totalTokens += totalTokens;
-			bucket.inputTokens += promptTokens ?? 0;
-		}
-	}
-
-	/**
-	 * Sends the single aggregated BYOK usage report for a conversation started via `sendRequest`'s
-	 * `conversationId` option. Call when the user-facing session ends (applied/discarded/disposed).
-	 * No-op when nothing was accumulated, so it's safe to call repeatedly (e.g. discard then dispose).
-	 */
-	async flushBYOKUsage(conversationId: string): Promise<void> {
-		const buckets = this._pendingBYOKUsage.get(conversationId);
-		this._pendingBYOKUsage.delete(conversationId);
-		if (buckets == null) return;
-
-		const usage = aggregateBYOKUsage(buckets.values());
-		if (usage == null) return;
-
-		await this.postBYOKUsageReport(
-			usage.provider,
-			usage.model,
-			usage.action,
-			usage.totalTokens,
-			usage.inputTokens > 0 ? usage.inputTokens : undefined,
-		);
-	}
-
-	private async postBYOKUsageReport(
-		provider: AIProviders,
-		model: string,
-		action: AIActionType,
-		totalTokens: number,
-		inputTokens?: number,
-	): Promise<void> {
-		try {
-			await this.connection.fetchGkApi('v1/ai-tasks/usage/reports', {
-				method: 'POST',
-				body: JSON.stringify({
-					provider: provider,
-					model: model,
-					task_type: 'message-prompt',
-					action: action,
-					total_tokens: totalTokens,
-					...(inputTokens != null && { input_tokens: inputTokens }),
-				}),
-			});
-		} catch {}
+	flushBYOKUsage(_conversationId: string): Promise<void> {
+		return Promise.resolve();
 	}
 
 	/**
@@ -2430,7 +2313,6 @@ export class AIProviderService implements AIService, Disposable {
 		}
 
 		// Keys just changed, so drop everything derived from them; all three repopulate lazily.
-		// `_pendingBYOKUsage` is deliberately NOT cleared — it holds unreported usage, not cache.
 		this._promptTemplates.clear();
 		this._modelCache.clear();
 		this._providerModelsCache.clear();

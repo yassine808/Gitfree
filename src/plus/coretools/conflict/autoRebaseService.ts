@@ -737,7 +737,7 @@ export class AutoRebaseService implements Disposable {
 		if (active == null || runningPhases.has(active.session.phase)) return;
 
 		// An escalated session whose handoff was never consumed still owns its AI conversation —
-		// flush it so BYOK usage is reported (a consumed handoff transfers that to the panel).
+		// end it (a consumed handoff transfers that to the panel).
 		if (active.session.phase === 'escalated' && active.handoff != null) {
 			void this.container.ai.flushBYOKUsage(active.session.id);
 		}
@@ -1150,7 +1150,7 @@ export class AutoRebaseService implements Disposable {
 	private trackSession(session: AutoRebaseSession, source: Source): ActiveAutoRebase {
 		const previous = this._sessions.get(session.repoPath);
 		// An escalated session being replaced still owns its AI conversation if its handoff was never
-		// consumed — flush its BYOK usage before dropping it (matching dismiss()).
+		// consumed — end it before dropping it (matching dismiss()).
 		if (previous?.session.phase === 'escalated' && previous.handoff != null) {
 			void this.container.ai.flushBYOKUsage(previous.session.id);
 		}

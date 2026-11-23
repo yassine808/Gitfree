@@ -181,8 +181,7 @@ function createComposeGitPort(svc: GitRepositoryService): ComposeGitPort {
  *
  * `conversationId` tracks one compose session — every call this port makes, including the library's
  * own validation retries, shares it. Required, not optional: a missing ID silently splits one session
- * into as many sessions as it made calls. It also aggregates the session's usage reporting, so
- * whoever minted the ID MUST call `AIProviderService.flushBYOKUsage` when the session ends.
+ * into as many sessions as it made calls.
  */
 export function createAiModelPort(container: Container, source: Source, conversationId: string): AiModelPort {
 	return {
