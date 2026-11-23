@@ -1516,7 +1516,6 @@ export class GlGraphAccessAccount extends SignalWatcher(LitElement) {
 		`;
 	}
 
-
 	private readonly onStart = (): void => {
 		this.waiting = true;
 	};

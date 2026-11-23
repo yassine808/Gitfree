@@ -30900,6 +30900,7 @@
 		"build:core": "pnpm run build:packages && pnpm --filter @gitkraken/core-gitlens run build",
 		"bundle": "node ./scripts/build.mjs --mode production",
 		"bundle:analyze": "node ./scripts/build.mjs --mode production --analyzeBundle",
+		"bundle:desktop": "node ./scripts/build.mjs --mode production --build extension --target node --build webviews",
 		"bundle:e2e": "node ./scripts/build.mjs --mode production --debug --quick",
 		"bundle:quick": "node ./scripts/build.mjs --mode production --quick",
 		"bundle:stats": "node ./scripts/build.mjs --mode production --stats",

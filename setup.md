@@ -16,7 +16,7 @@ pnpm install
 python install.py
 ```
 
-`install.py` (in the project root) always builds first, with no prompt: `pnpm run bundle` writes the extension into `dist/`, and the script refuses to package if `dist/gitlens.js` is missing, so a stale or empty build can never be installed.
+`install.py` (in the project root) always builds first, with no prompt. It runs the production build for the desktop extension and the webviews, which writes `dist/gitlens.js` plus `dist/webviews`, then refuses to package if `dist/gitlens.js` is missing — so a stale or empty build can never be installed. The browser (webworker) bundle is skipped: it doubles the build time, and its size is over the 4 MiB budget the build treats as an error.
 
 It then packages `gitlens-<version>.vsix` into the project root (`vsce package --no-dependencies`) and force-installs that VSIX into VS Code (`code --install-extension ... --force`), aborting with the failing command if any step fails.
 
@@ -28,7 +28,7 @@ You can run it from any directory, and on Windows either `python install.py` or 
 
 ```bash
 pnpm install
-pnpm run bundle                                 # build the extension
+pnpm run bundle:desktop                         # build into dist/
 pnpm vsce package --no-dependencies             # create gitlens-<version>.vsix
 code --install-extension gitlens-<version>.vsix --force
 ```

@@ -1,5 +1,5 @@
-- [ ] make the extension always show next to Ports ![alt text](image.png)
+- [x] make the extension always show next to Ports ![alt text](image.png)
 - [ ] minimal app, make everything simple and clean
-- [ ] delete dead code
+- [x] delete dead code
 - [ ] optimize the app for faster start-up
-- [ ] Make the AI generate the commit message faster
+- [x] Make the AI generate the commit message faster

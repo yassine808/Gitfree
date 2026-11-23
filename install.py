@@ -4,8 +4,13 @@ Run from anywhere:
 
     python install.py
 
-It always builds first: `pnpm run bundle` writes the extension into `dist/`, and
-packaging fails if that build output is missing.
+It always builds first: the production build writes the desktop extension bundle
+(`dist/gitlens.js`) and the webviews into `dist/`, and packaging fails if that
+bundle is missing.
+
+Only what a desktop install needs is built. The browser (webworker) bundle is
+skipped: it doubles the build time, and its size is over the 4 MiB budget the
+build treats as an error.
 """
 
 import json
@@ -31,8 +36,8 @@ def run(command: str, env_overrides: dict | None = None) -> None:
 
 
 def build() -> None:
-    """Build the extension into `dist/` and make sure the bundle is actually there."""
-    run("pnpm run bundle")
+    """Build the desktop extension and webviews into `dist/`, then check the bundle is there."""
+    run("pnpm run bundle:desktop")
 
     bundle = DIST / "gitlens.js"
     if not bundle.is_file():
@@ -62,8 +67,8 @@ def main() -> None:
     run(f'code --install-extension "{vsix}" --force')
 
     print(
-        f'\nDone. Installed "{vsix}" — reload VS Code '
-        '(Ctrl+Shift+P → "Developer: Reload Window").'
+        f'\nDone. Installed "{vsix}" - reload VS Code '
+        '(Ctrl+Shift+P -> "Developer: Reload Window").'
     )
 
 

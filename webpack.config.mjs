@@ -184,9 +184,6 @@ function getCommonConfig(mode, env) {
 	 * @type WebpackConfig['plugins'] | any
 	 */
 	const plugins = [];
-	if (!env.quick) {
-		plugins.push(new DocsPlugin());
-	}
 
 	if (!env.quick || mode === 'production') {
 		plugins.push(
@@ -1224,28 +1221,6 @@ class ExtractContributionsPlugin extends FileGeneratorPlugin {
 			strings: {
 				starting: 'Extracting',
 				completed: 'Extracted',
-			},
-		});
-	}
-}
-
-class DocsPlugin extends FileGeneratorPlugin {
-	constructor() {
-		super({
-			pluginName: 'docs',
-			pathsToWatch: [
-				path.join(__dirname, 'src', 'constants.telemetry.ts'),
-				path.join(__dirname, 'src', 'telemetry', 'telemetry.ts'),
-				path.join(__dirname, 'tsconfig.node.json'),
-				path.join(__dirname, 'scripts', 'generateTelemetryDocs.mjs'),
-				path.join(__dirname, 'pnpm-lock.yaml'),
-			],
-			outputs: [path.join(__dirname, 'docs', 'telemetry-events.md')],
-			cache: false,
-			command: {
-				name: 'docs',
-				command: 'node',
-				args: ['./scripts/generateTelemetryDocs.mjs'],
 			},
 		});
 	}
