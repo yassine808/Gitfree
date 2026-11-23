@@ -9,6 +9,8 @@
 - [x] Make AI commit-message generation faster
 - [x] Make `install.py` always build into `dist/` and refuse to package a missing bundle
 - [x] Make the production build succeed locally (the `docs/` folder it generated into was deleted)
+- [x] Document the repo in `AGENTS.md`
+- [x] Add the GradientASCII backdrop behind the Commit Graph
 
 ## Log
 
@@ -25,3 +27,10 @@
 - Done: `install.py` no longer prompts — it always runs `pnpm run bundle:desktop` (new script: production build of `extension:node` + webviews, skipping the browser bundle), verifies `dist/gitlens.js` exists, then packages and installs; console output is ASCII-only because the cp1252 console crashed on `→`. Removed the webpack `DocsPlugin`: it regenerated `docs/telemetry-events.md` into a folder deleted in `3ebb4f4`, so every non-quick build failed there. AI: commit messages now send `reasoning_effort: 'low'` through a new `AIModelOptions` type, gated by a per-provider `supportsReasoningEffort` hook (Gemini 2.5+/3.x/4.x), with one retry that drops the field if the provider 400s on it.
 - Verified: GitLens log shows the slow case — Gemini request started 12:20:53, `Cancelled request to Generate Commit Message` at 12:21:24 (~31s). `pnpm test` in `packages/plus/ai` (123 passing, 3 new reasoning-effort tests), `tsc -b packages/plus/ai` (exit 0), `tsc -b tsconfig.browser.json` (only the 4 pre-existing errors), `oxlint --type-aware --type-check` and `oxfmt --check` clean. `python install.py` ran end to end: `extension:node` 21.8s and webviews 23.3s, `dist/gitlens.js` 3,093,392 bytes, VSIX 4.47 MB, extension installed, exit 0.
 - Next: reload VS Code and time a commit message; then pick a fix for item 4 (start-up).
+
+### 2026-11-23 — AGENTS.md and the GradientASCII backdrop
+
+- Goal: document the repo for future agents; put the React Bits `GradientASCII` effect behind the Commit Graph.
+- Done: wrote `AGENTS.md` (layout, commands, generated files, conventions). Ported `GradientASCII` from React/TypeScript to a vanilla WebGL2 renderer (`gradientAsciiRenderer.ts`) wrapped in a `<gl-gradient-ascii>` Lit element, with the requested settings as defaults (purple/black ramp, horizon, cell 18, etc.). Mounted it full-bleed in `GraphApp` behind the header/workspace; the graph host is transparent so the effect shows through, while the details pane keeps its solid surface.
+- Verified: `oxlint --type-aware --type-check` and `oxfmt --check` clean on the changed files; `tsc -b src/webviews/apps` reports only the 4 pre-existing errors; `pnpm run build:webviews` compiled; a standalone Playwright/Chromium render of the component produced the purple ASCII horizon (screenshot checked); `python install.py` built, packaged (4.46 MB VSIX) and installed cleanly.
+- Next: reload VS Code and confirm the graph backdrop visually; tune intensity/performance if it is too strong.

@@ -23,7 +23,11 @@
 // rules reach its buttons; every selector here is compound and outranks the kernel's
 // `.gl-graph__row-action` / `.gl-graph__row-action-status` rules on specificity, so source order relative
 // to graph.scss (the package's own stylesheet) doesn't matter.
-gl-commit-graph {
+// The ASCII backdrop lives behind the graph surface; keep the host transparent so it shows through.
+// `.graph` prefix outranks the package's own `gl-commit-graph` background rule, which loads earlier.
+.graph gl-commit-graph {
+	background: transparent;
+
 	// Agent indicator phase color. Tokens come from theme.scss, keeping this aligned with the tree
 	// decoration and status pill.
 	.gl-graph__row-action.agent-indicator--needs-input {
@@ -323,8 +327,10 @@ gl-graph-app {
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
+	position: relative;
 	height: 100vh;
 	overflow: hidden;
+	isolation: isolate;
 
 	// Account + integrations bar (issue #5411): sits above the graph header so account/integrations
 	// state is available when the Graph is the main GitLens panel. When the view is vertically
@@ -347,6 +353,7 @@ gl-graph-app {
 
 	&__workspace {
 		position: relative;
+		z-index: 1;
 		flex: 1;
 		overflow: hidden;
 		border-color: var(--vscode-sideBarSectionHeader-border, transparent);

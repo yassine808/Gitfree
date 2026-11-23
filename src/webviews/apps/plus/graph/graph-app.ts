@@ -134,6 +134,7 @@ import './sidebar/sidebar-panel.js';
 import '../../shared/components/button.js';
 import '@gitlens/components/components/codeIcon.js';
 import '../../shared/components/overlays/drag-shift-overlay.js';
+import './components/gl-gradient-ascii.js';
 import './components/gl-graph-details-panel.js';
 import './components/gl-graph-feedback-dialog.js';
 import './components/gl-graph-health-banner.js';
@@ -1918,6 +1919,7 @@ export class GraphApp extends SignalWatcher(LitElement) {
 		const noRepos = this.graphState.repositories?.length === 0;
 		return html`
 			<div class="graph">
+				<gl-gradient-ascii></gl-gradient-ascii>
 				${when(
 					!noRepos,
 					() => html`
