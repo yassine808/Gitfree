@@ -3,3 +3,4 @@
 - [x] delete dead code
 - [ ] optimize the app for faster start-up
 - [x] Make the AI generate the commit message faster
+- [ ] add "import images for background" + suggested ones like nature, mountain etc and solid colors
