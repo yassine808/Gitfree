@@ -4,8 +4,8 @@ Run from anywhere:
 
     python install.py
 
-It asks whether to create the latest build first; answering "n" reuses the
-existing build output and only packages + installs it.
+It always builds first: `pnpm run bundle` writes the extension into `dist/`, and
+packaging fails if that build output is missing.
 """
 
 import json
@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+DIST = ROOT / "dist"
 
 
 def run(command: str, env_overrides: dict | None = None) -> None:
@@ -29,14 +30,19 @@ def run(command: str, env_overrides: dict | None = None) -> None:
         sys.exit(result.returncode)
 
 
-def ask_build_latest() -> bool:
-    """Ask whether to rebuild. Defaults to yes when nobody can answer."""
-    try:
-        answer = input("Create the latest build before installing? (Y/n) ").strip().lower()
-    except EOFError:
-        print("Y (no input available, building by default)")
-        return True
-    return answer not in ("n", "no")
+def build() -> None:
+    """Build the extension into `dist/` and make sure the bundle is actually there."""
+    run("pnpm run bundle")
+
+    bundle = DIST / "gitlens.js"
+    if not bundle.is_file():
+        print(
+            f"\nBuild finished but {bundle} is missing — refusing to package an empty build.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    print(f"\nBuild output: {bundle} ({bundle.stat().st_size:,} bytes)\n")
 
 
 def main() -> None:
@@ -44,13 +50,8 @@ def main() -> None:
     name, version = pkg["name"], pkg["version"]
     vsix = f"{name}-{version}.vsix"
 
-    build = ask_build_latest()
-
-    if build:
-        print(f"\n=== 1/3 Building {name} v{version} ===\n")
-        run("pnpm run bundle")
-    else:
-        print("\n=== 1/3 Skipping build, using the existing dist ===\n")
+    print(f"\n=== 1/3 Building {name} v{version} into dist/ ===\n")
+    build()
 
     print("=== 2/3 Packaging VSIX ===\n")
     # The build is already up to date, so stop `vsce package` from triggering

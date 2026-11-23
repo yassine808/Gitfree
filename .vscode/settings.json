@@ -8,7 +8,7 @@
 	// Code Runner prefers a file's shebang over the executor map; a `#!/usr/bin/env python3` line
 	// would be handed to cmd/PowerShell as-is and fail, so the executor map wins here.
 	"code-runner.respectShebang": false,
-	// Run in the terminal rather than the Output panel, because install.py prompts with input().
+	// Run in the terminal rather than the Output panel, because install.py drives long interactive builds.
 	"code-runner.runInTerminal": true,
 	"code-runner.fileDirectoryAsCwd": true
 }

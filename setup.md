@@ -16,16 +16,9 @@ pnpm install
 python install.py
 ```
 
-`install.py` (in the project root) asks:
+`install.py` (in the project root) always builds first, with no prompt: `pnpm run bundle` writes the extension into `dist/`, and the script refuses to package if `dist/gitlens.js` is missing, so a stale or empty build can never be installed.
 
-```
-Create the latest build before installing? (Y/n)
-```
-
-- `Y` (default) rebuilds the extension in production mode (`pnpm run bundle`).
-- `n` skips the build and packages the existing `dist`.
-
-It then packages `gitlens-<version>.vsix` into the project root (`vsce package --no-dependencies`) and force-installs that VSIX into VS Code (`code --install-extension ... --force`), aborting with the failing command if any step fails. With no interactive input available it builds by default.
+It then packages `gitlens-<version>.vsix` into the project root (`vsce package --no-dependencies`) and force-installs that VSIX into VS Code (`code --install-extension ... --force`), aborting with the failing command if any step fails.
 
 When it finishes, reload VS Code: **Ctrl+Shift+P → Developer: Reload Window**.
 
