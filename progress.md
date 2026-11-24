@@ -19,6 +19,14 @@
 
 ## Log
 
+### 2026-11-24 — Why Gemini is slow: the alias model never got `reasoning_effort`
+
+- Goal: find out why a commit message from Gemini takes so long (the previous fix already sends `reasoning_effort: 'low'` for commit messages, yet the observed request ran ~31s before being cancelled).
+- Cause: the gate that decides whether the field may be sent was an allow-list on the id prefix — `/^gemini-(?:2\.5|[34]\.)/` — and the configured model is `gemini:gemini-flash-latest` (`settings.json`), a Google alias that matches nothing there, so `reasoning_effort: 'low'` was silently dropped and Gemini ran at its default thinking level. The same prefix also missed the hyphenated ids (`gemini-3-flash-preview`). `fromApiModel` had the mirror-image bug for `temperature`: `id.startsWith('gemini-3'|'gemini-4')` skipped the alias, so a Gemini 3 model was sent `temperature: 0.7` — the exact parameter the static catalog marks as `null` for those models.
+- Done: replaced both prefix tests with two id patterns in `geminiProvider.ts` — `reasoningEffortModelPattern` (`2.5`+ including `3-`/`4-` hyphenated ids and the `-latest` aliases) for `supportsReasoningEffort`, and `defaultTemperatureModelPattern` (`3+` plus the aliases) for `fromApiModel`'s `temperature: null`. Added `packages/plus/ai/src/providers/__tests__/geminiProvider.test.ts`, which builds each model from a fake models list (the real discovery path) and asserts the wire body.
+- Verified: the new test failed before the fix (`undefined !== 'low'` for `gemini-flash-latest`, `gemini-pro-latest`, `gemini-3-flash-preview`, and `temperature` present) and passes after (6 passing); `pnpm test` in `packages/plus/ai` 129 passing (123 baseline + 6); `tsc -b packages/plus/ai` exit 0; `oxlint --type-aware --type-check` and `oxfmt --check` clean on both files. Printed the real request body for `gemini-flash-latest`: `fields=[max_tokens, messages, model, reasoning_effort, stream]`, `reasoning_effort: "low"`, no `temperature`; `gemini-1.5-flash` still sends `temperature: 0.7` and no `reasoning_effort`.
+- Next: reload and time a commit message on `gemini-flash-latest`; if it is still slow, the remaining lever is streaming (`stream: false` is hardcoded in the shared OpenAI-compatible base, so nothing appears until the whole reply lands).
+
 ### 2026-11-24 — Simple UI on branch `agents`: the graph's clutter buttons are gone
 
 - Goal: Yassine asked for a much simpler app — fan out agents, then strip the graph UI down to the buttons that matter and keep the rest out of the way. Work happens only on branch `agents`.

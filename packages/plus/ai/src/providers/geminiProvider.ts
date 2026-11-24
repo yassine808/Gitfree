@@ -236,6 +236,17 @@ interface GeminiApiModel {
 	supportedActions?: string[];
 }
 
+/**
+ * Gemini 2.5+ exposes thinking through `reasoning_effort` on the OpenAI-compat endpoint; the older
+ * 1.5/2.0 families reject the field. Matching on the id also covers API-discovered models, which carry
+ * no capability flag of their own — including Google's `-latest` aliases and the hyphenated ids
+ * (`gemini-3-flash-preview`), neither of which a `gemini-3.` prefix test would catch.
+ */
+const reasoningEffortModelPattern = /^gemini-(?:2\.[5-9]|[3-9](?:\.|-)|(?:flash|pro|flash-lite)-latest)/;
+
+/** Gemini 3+ reasoning is tuned for its default temperature, so the parameter must not be sent. */
+const defaultTemperatureModelPattern = /^gemini-(?:[3-9](?:\.|-)|(?:flash|pro|flash-lite)-latest)/;
+
 /** Text-chat models worth showing in the picker; media, audio, and embedding models are not. */
 const excludedModelPattern =
 	/embedding|aqa|imagen|veo|lyria|tts|image|live|native-audio|robotics|computer-use|deep-research|antigravity|omni|banana|transcribe/i;
@@ -275,7 +286,7 @@ function fromApiModel(apiModel: GeminiApiModel): GeminiModel | undefined {
 		},
 		provider: provider,
 		...(id === 'gemini-3.6-flash' ? { default: true } : undefined),
-		...(id.startsWith('gemini-3') || id.startsWith('gemini-4') ? { temperature: null } : undefined),
+		...(defaultTemperatureModelPattern.test(id) ? { temperature: null } : undefined),
 	};
 }
 
@@ -329,7 +340,7 @@ export class GeminiProvider extends OpenAICompatibleProviderBase<typeof provider
 	 * models, which carry no capability flag of their own.
 	 */
 	protected override supportsReasoningEffort(model: AIModel<typeof provider.id>): boolean {
-		return /^gemini-(?:2\.5|[34]\.)/.test(model.id);
+		return reasoningEffortModelPattern.test(model.id);
 	}
 
 	/**
