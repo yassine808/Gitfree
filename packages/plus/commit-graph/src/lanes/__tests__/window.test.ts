@@ -9,7 +9,7 @@ import {
 	gutterTotalHeight,
 	laneWindowCovers,
 	laneWindowsEqual,
-	nodeConnectorPath,
+	orthEdgeFromNode,
 	resolveGroupedLaneCap,
 	rowShiftedGutterWidth,
 	windowClipsRow,
@@ -52,31 +52,18 @@ const geomParams: GutterGeomParams = {
 	isWorkdir: false,
 };
 
-suite('laneClamp — nodeConnectorPath', () => {
-	test('ending: leaves the lane and the dot vertically, meeting the dot at its top point', () => {
-		// Row top (0) → the dot's carve edge (midY - r - 1 = 17), with vertical tangents at both ends
-		// (the handles share their endpoint's x) so neither the lane seam nor the dot seam kinks.
-		const d = nodeConnectorPath(17, 23, 89, 0, 5);
-		assert.strictEqual(d, 'M 89 0 C 89 8.5 17 8.5 17 17');
+suite('laneClamp — orthEdgeFromNode', () => {
+	test('bends toward the target lane with a rounded corner', () => {
+		const d = orthEdgeFromNode(17, 23, 89, 46);
+		assert.ok(d.startsWith('M 17 23 H '), d);
+		assert.ok(d.includes(' Q 89 23 89 '), d);
+		assert.ok(d.endsWith(' V 46'), d);
 	});
 
-	test('starting: leaves the dot at its bottom point, joining the lane vertically', () => {
-		// Dot bottom (midY + r + 1 = 29) → the lane → row bottom (46).
-		const d = nodeConnectorPath(17, 23, 89, 46, 5);
-		assert.strictEqual(d, 'M 17 29 C 17 20.5 89 54.5 89 46');
-	});
-
-	test('curves to a lane on either side', () => {
-		// The lane to the LEFT: mirrored endpoints, same vertical-tangent handles.
-		const d = nodeConnectorPath(17, 23, 5, 0, 5);
-		assert.strictEqual(d, 'M 5 0 C 5 8.5 17 8.5 17 17');
-	});
-
-	test('clamps the dot-side end to the boundary when the dot leaves no room', () => {
-		// A radius that swallows the whole band degenerates to a flat line on the boundary — no negative
-		// span, no inverted handles.
-		const d = nodeConnectorPath(17, 23, 89, 0, 23);
-		assert.strictEqual(d, 'M 89 0 C 89 0 17 0 17 0');
+	test('corner radius caps to half the available span', () => {
+		// Tiny vertical span (2px) caps the radius at 1: H runs to edgeX - 1.
+		const d = orthEdgeFromNode(17, 23, 35, 25);
+		assert.ok(d.includes('H 34 '), d);
 	});
 });
 
@@ -94,18 +81,17 @@ suite('laneClamp — computeGutterGeometry (base ops)', () => {
 		}
 	});
 
-	test('cross-column connectors are single smooth overlay paths (no stub twin)', () => {
+	test('cross-column connectors are single orthogonal overlay paths (no stub twin)', () => {
 		const r = row(0, [{ starting: edge() }, undefined, { starting: edge() }]);
 		const ops = computeGutterGeometry(r, geomParams).edges;
-		// Own-column vertical for col 0 + ONE path for the col-2 connector (leaves the dot's bottom edge,
-		// midY + nodeRadius + 1 = 29).
+		// Own-column vertical for col 0 + ONE path for the col-2 connector.
 		assert.strictEqual(ops.length, 2);
 		const path = ops.find(o => o.el === 'path');
 		assert.ok(path != null);
 		assert.strictEqual(path.layer, 'overlay');
 		assert.strictEqual(path.opacity, 1);
-		assert.ok(path.d.startsWith(`M ${xForColumn(0, 18)} 29 C `), path.d);
-		assert.ok(path.d.endsWith(` ${xForColumn(2, 18)} 46`), path.d);
+		assert.ok(path.d.startsWith(`M ${xForColumn(0, 18)} 23 `), path.d);
+		assert.ok(path.d.endsWith(' V 46'), path.d);
 		assert.strictEqual(ops.filter(o => o.opacity === 0).length, 0, 'no hidden stub twins');
 	});
 
@@ -142,7 +128,7 @@ suite('laneClamp — computeGutterGeometry (base ops)', () => {
 		}
 		// The col-3 connector's span [3..30] reaches into the window → its path still builds.
 		assert.ok(
-			ops.some(o => o.el === 'path' && o.d.endsWith(` ${xForColumn(3, 18)} 46`)),
+			ops.some(o => o.el === 'path' && o.d.includes(`Q ${xForColumn(3, 18)} `)),
 			'boundary-crossing connector must build',
 		);
 	});
