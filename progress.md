@@ -81,3 +81,10 @@
 - Done: moved both files back to the repository root and re-tracked them; dropped `.dev/` from `.gitignore`, removed `.dev/**` from `.vscodeignore`, and added `progress.md` + `todo.md` to `.vscodeignore` so they stay out of the VSIX; updated the `AGENTS.md` working-notes section.
 - Verified: `python install.py` packaged 232 files (was 241) and the VSIX listing no longer contains `progress.md`, `todo.md`, `setup.md`, `AGENTS.md` or `install.py`; the extension installed as `yassine.gitlens@19.7.2`.
 - Next: none.
+
+### 2026-11-24 - Lane connectors are smooth curves
+
+- Goal: the branch connectors still had a hard rounded-rectangle elbow in the thin band above/below a dot; make the lane change read as a smooth curve.
+- Done: replaced the elbow in `nodeConnectorPath` (was `orthEdgeFromNode`, `packages/plus/commit-graph/src/lanes/window.ts`) with a cubic Bézier that has a vertical tangent at BOTH ends — it leaves/enters the dot at its top/bottom carve point and joins the other lane's straight vertical exactly on the row boundary, so neither seam kinks. Handles reach half the dot-to-boundary span (`connectorEase`), the only free parameter the tight band allows. The ref-chain highlight elbow (`chainLaneOverlay.ts` + `graph.scss`) is now an SVG path built by the same function instead of a bordered box, so the highlight traces the art exactly; its `is-elbow-left/right` border variants are gone.
+- Verified: `pnpm test` in `packages/plus/commit-graph` (312 passing, connector-shape and cross-column cases updated to the exact curve) and `packages/plus/commit-graph-ui` (69 passing); `tsc -b tsconfig.browser.json` only the 4 pre-existing errors; `oxlint`/`oxfmt` clean; rendered the real `computeGutterGeometry` output for the 3-node screenshot case in both node modes and checked the curve; printed the overlay box for a 3-row chain with a fork and confirmed the elbow path (`M 30.5 0 V 12 C 30.5 15 15.5 15 15.5 18`) is the row's connector continued up the lane.
+- Next: reload and look at a wide fan-out; the curve is as smooth as the 24px row + dot radius allows — a larger row height would be the only way to bend more gently.

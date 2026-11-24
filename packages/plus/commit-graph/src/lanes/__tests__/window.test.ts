@@ -9,7 +9,7 @@ import {
 	gutterTotalHeight,
 	laneWindowCovers,
 	laneWindowsEqual,
-	orthEdgeFromNode,
+	nodeConnectorPath,
 	resolveGroupedLaneCap,
 	rowShiftedGutterWidth,
 	windowClipsRow,
@@ -52,33 +52,31 @@ const geomParams: GutterGeomParams = {
 	isWorkdir: false,
 };
 
-suite('laneClamp — orthEdgeFromNode', () => {
-	test('ending: runs down the lane and meets the dot at its top point', () => {
-		// Row top (0) → step in the band above the dot (midY - r - 1 = 17) → the dot's center x.
-		const d = orthEdgeFromNode(17, 23, 89, 0, 5);
-		assert.ok(d.startsWith('M 89 0 V '), d);
-		assert.ok(d.includes(' Q 89 17 85 17'), d);
-		assert.ok(d.endsWith(' H 17'), d);
+suite('laneClamp — nodeConnectorPath', () => {
+	test('ending: leaves the lane and the dot vertically, meeting the dot at its top point', () => {
+		// Row top (0) → the dot's carve edge (midY - r - 1 = 17), with vertical tangents at both ends
+		// (the handles share their endpoint's x) so neither the lane seam nor the dot seam kinks.
+		const d = nodeConnectorPath(17, 23, 89, 0, 5);
+		assert.strictEqual(d, 'M 89 0 C 89 8.5 17 8.5 17 17');
 	});
 
-	test('starting: leaves the dot at its bottom point', () => {
-		// Dot bottom (midY + r + 1 = 29) → step → the lane → row bottom.
-		const d = orthEdgeFromNode(17, 23, 89, 46, 5);
-		assert.ok(d.startsWith('M 17 29 H '), d);
-		assert.ok(d.includes(' Q 89 29 89 '), d);
-		assert.ok(d.endsWith(' V 46'), d);
+	test('starting: leaves the dot at its bottom point, joining the lane vertically', () => {
+		// Dot bottom (midY + r + 1 = 29) → the lane → row bottom (46).
+		const d = nodeConnectorPath(17, 23, 89, 46, 5);
+		assert.strictEqual(d, 'M 17 29 C 17 20.5 89 54.5 89 46');
 	});
 
-	test('corner radius caps to half the lane gap', () => {
-		// Two lanes 4px apart cap the radius at 2: the corner lands 2px short of the lane.
-		const d = orthEdgeFromNode(17, 23, 21, 0, 5);
-		assert.ok(d.includes('Q 21 17 19 17'), d);
+	test('curves to a lane on either side', () => {
+		// The lane to the LEFT: mirrored endpoints, same vertical-tangent handles.
+		const d = nodeConnectorPath(17, 23, 5, 0, 5);
+		assert.strictEqual(d, 'M 5 0 C 5 8.5 17 8.5 17 17');
 	});
 
-	test('corner radius caps to the band between the dot and the boundary', () => {
-		// A radius that leaves only 2px above the dot caps the corner at 2.
-		const d = orthEdgeFromNode(17, 23, 89, 0, 20);
-		assert.ok(d.includes('Q 89 2 87 2'), d);
+	test('clamps the dot-side end to the boundary when the dot leaves no room', () => {
+		// A radius that swallows the whole band degenerates to a flat line on the boundary — no negative
+		// span, no inverted handles.
+		const d = nodeConnectorPath(17, 23, 89, 0, 23);
+		assert.strictEqual(d, 'M 89 0 C 89 0 17 0 17 0');
 	});
 });
 
@@ -96,7 +94,7 @@ suite('laneClamp — computeGutterGeometry (base ops)', () => {
 		}
 	});
 
-	test('cross-column connectors are single orthogonal overlay paths (no stub twin)', () => {
+	test('cross-column connectors are single smooth overlay paths (no stub twin)', () => {
 		const r = row(0, [{ starting: edge() }, undefined, { starting: edge() }]);
 		const ops = computeGutterGeometry(r, geomParams).edges;
 		// Own-column vertical for col 0 + ONE path for the col-2 connector (leaves the dot's bottom edge,
@@ -106,8 +104,8 @@ suite('laneClamp — computeGutterGeometry (base ops)', () => {
 		assert.ok(path != null);
 		assert.strictEqual(path.layer, 'overlay');
 		assert.strictEqual(path.opacity, 1);
-		assert.ok(path.d.startsWith(`M ${xForColumn(0, 18)} 29 `), path.d);
-		assert.ok(path.d.endsWith(' V 46'), path.d);
+		assert.ok(path.d.startsWith(`M ${xForColumn(0, 18)} 29 C `), path.d);
+		assert.ok(path.d.endsWith(` ${xForColumn(2, 18)} 46`), path.d);
 		assert.strictEqual(ops.filter(o => o.opacity === 0).length, 0, 'no hidden stub twins');
 	});
 
@@ -144,7 +142,7 @@ suite('laneClamp — computeGutterGeometry (base ops)', () => {
 		}
 		// The col-3 connector's span [3..30] reaches into the window → its path still builds.
 		assert.ok(
-			ops.some(o => o.el === 'path' && o.d.includes(`Q ${xForColumn(3, 18)} `)),
+			ops.some(o => o.el === 'path' && o.d.endsWith(` ${xForColumn(3, 18)} 46`)),
 			'boundary-crossing connector must build',
 		);
 	});

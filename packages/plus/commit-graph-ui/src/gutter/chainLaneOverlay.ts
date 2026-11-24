@@ -1,6 +1,7 @@
 import type { ProcessedGraphRow } from '@gitkraken/commit-graph/engine/types.js';
 import { xForColumn } from '@gitkraken/commit-graph/geometry.js';
 import { colorForColumn } from '@gitkraken/commit-graph/lanes/colors.js';
+import { nodeConnectorPath } from '@gitkraken/commit-graph/lanes/window.js';
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import type { ChainLaneRun } from './chainLane.js';
 import { computeChainLaneRuns } from './chainLane.js';
@@ -43,13 +44,9 @@ type ChainLaneBox = {
 	 *  `'clamp'` just makes the rule taller (`ruleHeight`/`height` above), with no elbow to draw. */
 	elbow?: {
 		height: number;
-		/** Absolute content-space px (NOT relative to the chain x) — see the CSS comment on
-		 *  `.gl-graph__chain-lane-elbow` for how these land the border precisely. */
-		left: number;
-		width: number;
-		/** Which side of the chain column the fork sits on — selects the `is-elbow-left`/`-right` CSS
-		 *  variant (which edge carries the vertical border + corner). */
-		direction: 'left' | 'right';
+		/** The path in container-relative px (absolute x, y from the elbow's own top) — see the CSS
+		 *  comment on `.gl-graph__chain-lane-elbow`. */
+		d: string;
 	};
 };
 
@@ -188,13 +185,16 @@ export class ChainLaneOverlayController implements ReactiveController {
 			el.append(rule);
 
 			if (box.elbow != null) {
-				const elbow = document.createElement('div');
-				elbow.className = `gl-graph__chain-lane-elbow ${box.elbow.direction === 'left' ? 'is-elbow-left' : 'is-elbow-right'}`;
+				// An SVG path, not a bordered box: the lane art itself is a cubic curve, so the highlight
+				// traces the engine's exact path instead of approximating it with borders.
+				const elbow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+				elbow.setAttribute('class', 'gl-graph__chain-lane-elbow');
 				// The elbow starts where the rule ends.
 				elbow.style.top = `${box.ruleHeight}px`;
 				elbow.style.height = `${box.elbow.height}px`;
-				elbow.style.left = `${box.elbow.left}px`;
-				elbow.style.width = `${box.elbow.width}px`;
+				const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+				path.setAttribute('d', box.elbow.d);
+				elbow.append(path);
 				el.append(elbow);
 			}
 
@@ -233,21 +233,22 @@ export class ChainLaneOverlayController implements ReactiveController {
 
 		const { forkIndex, forkColumn } = run.extension;
 		const forkX = xForColumn(forkColumn, geometry.columnWidth);
-		const direction: 'left' | 'right' = forkX < x ? 'left' : 'right';
-		// The lane art meets the fork dot at its TOP point (see `orthEdgeFromNode`), so the elbow ends at
-		// the dot's top edge: `border-box` sizing paints the 2px bottom border INWARD, landing its
-		// centerline 1px higher — exactly the art's step y. No fork-side inset: the art itself runs to the
-		// dot's center x.
-		const forkDotTop = dotCenterY(forkIndex) - nodeRadiusFor(geometry.nodeSizingMode, rowHeight);
-		// `border-box` sizing: a border paints INWARD from its box's outer edge by its own width, so its
-		// visual centerline sits half a width in from that edge (0.2rem / 2 = 0.1rem = 1px at 1rem=10px —
-		// the SAME half-width the rule's translate subtracts to center itself on `x`). Whichever edge
-		// carries the CHAIN-side vertical border is offset by that 1px so its centerline lands exactly on
-		// `x`.
-		const halfBorderPx = 1;
-		const left = direction === 'left' ? forkX : x - halfBorderPx;
-		const right = direction === 'left' ? x + halfBorderPx : forkX;
-		const elbowHeight = Math.max(0, forkDotTop - (top + ruleHeight)); // ends at the fork dot's top edge
+		const forkRadius = nodeRadiusFor(geometry.nodeSizingMode, rowHeight);
+		const forkCenterY = dotCenterY(forkIndex);
+		// The engine's connector in the fork row runs from that row's TOP (`boundaryY = 0` in
+		// `computeGutterGeometry`) into the dot's top carve point, so the elbow is that exact path,
+		// continued up the chain lane from the rule's end. Reusing the engine's own builder keeps the
+		// highlight on the art pixel-for-pixel.
+		const forkRowTop = geometry.unitPosOf(forkIndex) * rowHeight;
+		// Everything below the rule is positioned inside the run's container (whose top IS the rule's top),
+		// so the path is built container-relative in y (`- elbowTop`) and absolute in x, exactly like the
+		// rule's own translate.
+		const elbowTop = top + ruleHeight;
+		const connector = nodeConnectorPath(forkX, forkCenterY - elbowTop, x, forkRowTop - elbowTop, forkRadius);
+		// `nodeConnectorPath` opens with `M <lane x> <row top>`; drop that moveto — the vertical below
+		// already lands there — and keep the curve.
+		const d = `M ${x} 0 V ${forkRowTop - elbowTop} ${connector.slice(connector.indexOf(' C ') + 1)}`;
+		const elbowHeight = Math.max(0, forkCenterY - forkRadius - 1 - elbowTop);
 
 		return {
 			top: top,
@@ -256,12 +257,7 @@ export class ChainLaneOverlayController implements ReactiveController {
 			ruleHeight: ruleHeight,
 			x: x,
 			color: color,
-			elbow: {
-				height: elbowHeight,
-				left: left,
-				width: Math.max(0, right - left),
-				direction: direction,
-			},
+			elbow: { height: elbowHeight, d: d },
 		};
 	}
 }
