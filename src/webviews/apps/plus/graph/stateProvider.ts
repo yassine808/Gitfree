@@ -556,6 +556,9 @@ export class GraphStateProvider implements Disposable {
 	accessor hasUnsafeRepositories: State['hasUnsafeRepositories'] = false;
 
 	@signalState()
+	accessor workspaceFolder: State['workspaceFolder'];
+
+	@signalState()
 	accessor repositories: State['repositories'];
 
 	@signalState()

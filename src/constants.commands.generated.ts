@@ -1270,6 +1270,8 @@ export type ContributedOrphansOrInternalCommands =
 	| 'gitlens.ai.mcp.installForAgent'
 	| 'gitlens.ai.mcp.uninstallForAgent'
 	| 'gitlens.ai.purchaseCredits'
+	| 'gitlens.connectRepository'
+	| 'gitlens.createRepository'
 	| 'gitlens.graph.commitViaSCM'
 	| 'gitlens.graph.pushWithForce'
 	| 'gitlens.openFolderHistoryInGraph'

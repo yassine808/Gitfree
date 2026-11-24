@@ -1240,6 +1240,10 @@
 				]
 			}
 		},
+		"gitlens.connectRepository": {
+			"label": "Connect to Repository...",
+			"icon": "$(plug)"
+		},
 		"gitlens.copyCurrentBranch": {
 			"label": "Copy Current Branch Name",
 			"icon": "$(copy)",
@@ -2352,6 +2356,10 @@
 			"label": "Create Pull Request on Remote",
 			"icon": "$(git-pull-request-create)",
 			"commandPalette": "gitlens:repos:withRemotes"
+		},
+		"gitlens.createRepository": {
+			"label": "Create Repository...",
+			"icon": "$(repo-push)"
 		},
 		"gitlens.diffDirectory": {
 			"label": "Open Directory Compare (difftool) with...",

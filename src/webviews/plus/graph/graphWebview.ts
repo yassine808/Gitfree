@@ -5431,6 +5431,25 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 		this._rowsFailedEvent.fire({ error: failed });
 	}
 
+	/** The single workspace folder a window on a non-repository folder is opened on, for the empty state's
+	 *  setup actions. Guarded so the state never claims a folder "isn't a repository" incorrectly:
+	 *  multi-root, virtual, and web workspaces have no single folder to set up, and a `.git` on disk means
+	 *  a repository exists that GitLens simply doesn't have open (initializing would re-init, not set up). */
+	private async getSetupWorkspaceFolder(): Promise<State['workspaceFolder']> {
+		const folders = workspace.workspaceFolders;
+		if (isWeb || folders?.length !== 1) return undefined;
+
+		const folder = folders[0];
+		if (folder.uri.scheme !== 'file') return undefined;
+
+		try {
+			await workspace.fs.stat(Uri.joinPath(folder.uri, '.git'));
+			return undefined;
+		} catch {
+			return { name: folder.name, path: folder.uri.fsPath };
+		}
+	}
+
 	/** `bootstrap` marks the initial state build for a (re)loading webview: rows are deferred, `loading`
 	 *  is reported, and the app-owned persisted UI state is seeded (see the side bar slice below). */
 	private async getState(bootstrap?: boolean): Promise<State> {
@@ -5522,6 +5541,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 				previewExpired: false,
 				trusted: true,
 				hasUnsafeRepositories: this.container.git.hasUnsafeRepositories(),
+				workspaceFolder: await this.getSetupWorkspaceFolder(),
 				repositories: [],
 				isWeb: isWeb,
 				subscription: subscription,
@@ -5539,6 +5559,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 					previewExpired: false,
 					trusted: true,
 					hasUnsafeRepositories: this.container.git.hasUnsafeRepositories(),
+					workspaceFolder: await this.getSetupWorkspaceFolder(),
 					repositories: [],
 					isWeb: isWeb,
 					subscription: subscription,

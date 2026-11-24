@@ -12,8 +12,16 @@
 - [x] Document the repo in `AGENTS.md`
 - [x] Add the GradientASCII backdrop behind the Commit Graph
 - [x] Show the backdrop behind Working Changes too, darker than the graph
+- [x] Offer "create / connect a repository" from the graph's "No repository open" screen when the open folder isn't a repo
 
 ## Log
+
+### 2026-11-24 — Graph "No repository open": set up the open folder
+
+- Goal: when the window is opened on a folder that isn't a Git repository, the graph's empty state should offer to create a repository and connect the folder to it, or to connect the folder to an already-created empty repository — instead of only the generic "Start a New Project" (`git.init`).
+- Done: added `gitlens.createRepository` (initialize the folder, make an initial commit when it has files, then run VS Code's `git.publish`) and `gitlens.connectRepository` (prompt for the remote URL, `git remote add origin`, fetch) in `src/commands/repositorySetup.ts`, imported from `src/commands.ts` and declared in `contributions.json` (contributions, command types, and English l10n regenerated). The empty state now names the folder and shows a "Set up this folder" group with both actions, and hides "Start a New Project" when the folder is known. The host populates a new optional `State.workspaceFolder`, guarded to a single, non-web, `file:` folder with no `.git` on disk so the copy can't claim a closed repository isn't one.
+- Verified: `tsc -b tsconfig.browser.json` (only the 4 pre-existing errors), `oxlint --type-aware --type-check` clean, `oxfmt --check` clean, `pnpm run check:l10n` validated 6970 runtime and 2310 manifest messages, `pnpm run bundle:desktop` compiled successfully.
+- Next: reload VS Code, open a non-repo folder, and run both actions end to end (create needs a signed-in GitHub account; connect needs an empty remote URL).
 
 ### 2026-11-23 — Backdrop behind Working Changes, dimmed for readable text
 

@@ -246,15 +246,47 @@ export class GlGraphEmptyState extends SignalWatcher(LitElement) {
 			`;
 		}
 
+		const folder = this.graphState.workspaceFolder;
+		const description =
+			folder != null
+				? l10n.t("{0} isn't a Git repository yet. Choose how you want to set it up.", folder.name)
+				: l10n.t('Choose how you want to get started.');
+
 		return html`
 			<div class="scroller scrollable">
 				<div>
 					<div class="hero">
 						<gitlens-logo-circle class="logo" aria-hidden="true"></gitlens-logo-circle>
 						<h1 class="title">${l10n.t('No repository open')}</h1>
-						<p class="description">${l10n.t('Choose how you want to get started.')}</p>
+						<p class="description">${description}</p>
 					</div>
 					<div class="groups">
+						${when(
+							folder != null,
+							() => html`
+								<div class="group" role="group" aria-labelledby="label-set-up-folder">
+									<h2 class="group__label" id="label-set-up-folder">
+										${l10n.t('Set up this folder')}
+									</h2>
+									${this.renderAction({
+										href: createCommandLink('gitlens.createRepository'),
+										icon: 'repo-push',
+										title: l10n.t('Create a New Repository'),
+										description: l10n.t(
+											'Initialize this folder, then create and publish to a new remote repository',
+										),
+									})}
+									${this.renderAction({
+										href: createCommandLink('gitlens.connectRepository'),
+										icon: 'plug',
+										title: l10n.t('Connect to an Existing Repository'),
+										description: l10n.t(
+											'Link this folder to an empty repository you already created',
+										),
+									})}
+								</div>
+							`,
+						)}
 						<div class="group" role="group" aria-labelledby="label-get-started">
 							<h2 class="group__label" id="label-get-started">${l10n.t('Get started')}</h2>
 							${when(
@@ -279,12 +311,14 @@ export class GlGraphEmptyState extends SignalWatcher(LitElement) {
 										title: l10n.t('Clone a Repository'),
 										description: l10n.t('Get a remote repository onto your machine'),
 									})}
-									${this.renderAction({
-										href: 'command:git.init',
-										icon: 'new-folder',
-										title: l10n.t('Start a New Project'),
-										description: l10n.t('Create a folder and initialize a repository'),
-									})}
+									${when(folder == null, () =>
+										this.renderAction({
+											href: 'command:git.init',
+											icon: 'new-folder',
+											title: l10n.t('Start a New Project'),
+											description: l10n.t('Create a folder and initialize a repository'),
+										}),
+									)}
 								`,
 							)}
 						</div>

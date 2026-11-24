@@ -495,6 +495,11 @@ export interface State extends WebviewState<'gitlens.graph' | 'gitlens.views.gra
 	 *  current user). Drives the no-repo empty state to explain the block and point at Source Control
 	 *  instead of offering open/clone. Only populated on the empty (no repositories) state builds. */
 	hasUnsafeRepositories?: boolean;
+	/** The single workspace folder a window is opened on when it isn't a Git repository yet — the no-repo
+	 *  empty state offers to initialize it locally and connect it to a remote repository. Absent in
+	 *  multi-root, virtual/web, and untrusted workspaces, and when the folder already has a `.git` (a
+	 *  repository GitLens simply doesn't have open). Only populated on the empty state builds. */
+	workspaceFolder?: { name: string; path: string };
 	repositories?: GraphRepository[];
 	/** Absolute fsPaths of every worktree in the current repo's family (the main checkout plus
 	 *  every secondary worktree), sourced from the loaded graph. A reusable registry for any

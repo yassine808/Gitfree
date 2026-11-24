@@ -7489,6 +7489,11 @@
 				"icon": "$(plug)"
 			},
 			{
+				"command": "gitlens.connectRepository",
+				"title": "%command.gitlens.connectRepository.title%",
+				"icon": "$(plug)"
+			},
+			{
 				"command": "gitlens.copyCurrentBranch",
 				"title": "%command.gitlens.copyCurrentBranch.title%",
 				"category": "%command.category%",
@@ -7797,6 +7802,11 @@
 				"command": "gitlens.createPullRequest:views",
 				"title": "%command.gitlens.createPullRequest:views.title%",
 				"icon": "$(git-pull-request-create)"
+			},
+			{
+				"command": "gitlens.createRepository",
+				"title": "%command.gitlens.createRepository.title%",
+				"icon": "$(repo-push)"
 			},
 			{
 				"command": "gitlens.createPullRequestOnRemote",
@@ -13856,6 +13866,10 @@
 					"when": "false"
 				},
 				{
+					"command": "gitlens.connectRepository",
+					"when": "false"
+				},
+				{
 					"command": "gitlens.copyCurrentBranch",
 					"when": "gitlens:enabled"
 				},
@@ -14106,6 +14120,10 @@
 				{
 					"command": "gitlens.createPullRequestOnRemote",
 					"when": "gitlens:repos:withRemotes"
+				},
+				{
+					"command": "gitlens.createRepository",
+					"when": "false"
 				},
 				{
 					"command": "gitlens.diffDirectory",

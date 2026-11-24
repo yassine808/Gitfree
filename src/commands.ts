@@ -65,6 +65,7 @@ import './commands/refreshHover.js';
 import './commands/regenerateMarkdownDocument.js';
 import './commands/remoteProviders.js';
 import './commands/repositories.js';
+import './commands/repositorySetup.js';
 import './commands/resets.js';
 import './commands/resolveConflicts.js';
 import './commands/resetViewsLayout.js';
