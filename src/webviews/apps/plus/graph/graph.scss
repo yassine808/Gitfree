@@ -900,3 +900,6 @@ gl-graph-app {
 }
 
 @include meta.load-css('../../shared/codicons');
+
+// Visual refinement layer (hover/press/focus polish). Keep last so it layers over everything above.
+@include meta.load-css('refine');

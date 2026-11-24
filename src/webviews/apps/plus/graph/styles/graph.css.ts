@@ -55,6 +55,45 @@ export const actionButton = css`
 		background-color: var(--color-graph-actionbar-selectedBackground);
 	}
 
+	/* Quiet, premium feedback: color/background ease in, icons lift slightly on hover and settle on press.
+	   Motion answers the person's action only (no idle animation); reduced-motion is honored below. */
+	.action-button {
+		border-radius: var(--gl-radius-md);
+		transition:
+			background-color var(--gl-duration-fast) var(--gl-ease-out),
+			color var(--gl-duration-fast) var(--gl-ease-out),
+			transform var(--gl-duration-x-fast) var(--gl-ease-out);
+	}
+
+	.action-button code-icon {
+		transition: transform var(--gl-duration-medium) cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.action-button:not([disabled]):hover code-icon {
+		transform: translateY(-1px) scale(1.12);
+	}
+
+	.action-button:not([disabled]):active {
+		transform: scale(0.96);
+	}
+
+	.action-button:not([disabled]):active code-icon {
+		transform: scale(0.94);
+	}
+
+	.action-button:focus-visible {
+		outline: var(--gl-border-width) solid var(--vscode-focusBorder);
+		outline-offset: 1px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.action-button,
+		.action-button code-icon {
+			transition: none;
+			transform: none !important;
+		}
+	}
+
 	.action-button[aria-checked] {
 		border: var(--gl-border-width) solid transparent;
 	}

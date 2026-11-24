@@ -480,7 +480,8 @@ export const graphHeaderControlStyles = css`
 		margin-right: 0.2rem;
 		vertical-align: middle;
 		background-color: var(--titlebar-fg);
-		opacity: 0.4;
+		border-radius: var(--gl-radius-circle);
+		opacity: 0.18;
 	}
 
 	.button-group {
@@ -552,7 +553,8 @@ export const graphHeaderControlStyles = css`
 	.split-toolbar {
 		display: inline-flex;
 		align-items: stretch;
-		border-radius: 0.5rem;
+		border-radius: var(--gl-radius-md);
+		transition: background-color var(--gl-duration-fast) var(--gl-ease-out);
 	}
 
 	.split-toolbar:hover {

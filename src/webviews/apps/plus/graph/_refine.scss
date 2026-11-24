@@ -1,0 +1,91 @@
+// Visual refinement layer — simple, quiet, premium. Loaded last from graph.scss so it only adds
+// polish on top of existing rules (no structural changes). Everything here answers a user action
+// (hover / press / focus / select); nothing animates on its own, and the global reduced-motion rule
+// at the bottom of graph.scss already neutralizes the transitions.
+
+// Typography — one clean, neutral UI face. Webviews can't load remote fonts (CSP) and the font files
+// aren't bundled, so this is a stack of faces already installed on each OS: Inter if the person has it,
+// otherwise the platform's own modern UI font (SF Pro / Segoe UI Variable / Roboto / Cantarell), with
+// VS Code's configured font as the final fallback so nothing ever renders in a surprise face.
+:root {
+	--gl-font-ui:
+		'Inter', 'Inter Variable', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text',
+		'Segoe UI', 'Roboto', 'Cantarell', 'Noto Sans', var(--vscode-font-family), sans-serif;
+	--font-family: var(--gl-font-ui);
+}
+
+body,
+.graph,
+.graph gl-commit-graph {
+	font-family: var(--gl-font-ui);
+	font-feature-settings:
+		'cv11' 1,
+		'ss03' 1,
+		'calt' 1; // Inter: single-storey a, round punctuation, contextual alternates (ignored elsewhere)
+	letter-spacing: 0.005em;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+// Numbers line up in columns: dates, change stats, counts. SHAs and code keep the editor's monospace.
+.graph gl-commit-graph,
+.graph__header {
+	font-variant-numeric: tabular-nums;
+}
+
+// Commit messages are the main thing to read: a touch heavier than the metadata around them.
+.graph gl-commit-graph .gl-graph__row [class*='message'] {
+	font-weight: 500;
+}
+
+// Thin, calm scrollbars: the thumb only becomes visible when the pointer is over the scroll area.
+::-webkit-scrollbar-thumb {
+	border-radius: var(--gl-radius-circle);
+	transition: background-color var(--gl-duration-medium) var(--gl-ease-out);
+}
+
+// One consistent, visible keyboard focus ring everywhere in the Graph.
+:focus-visible {
+	outline: var(--gl-border-width) solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+	border-radius: var(--gl-radius-sm);
+}
+
+// Rows (rendered into light DOM by gl-commit-graph): soft hover/selection transitions instead of
+// instant color flips, and a gently rounded selection so it reads as a single clear state.
+.graph gl-commit-graph {
+	.gl-graph__row {
+		transition: background-color var(--gl-duration-x-fast) var(--gl-ease-out);
+	}
+
+	// Row-action chips (hover buttons on a row) lift slightly and settle on press.
+	.gl-graph__row-action {
+		border-radius: var(--gl-radius-md);
+		transition:
+			background-color var(--gl-duration-fast) var(--gl-ease-out),
+			transform var(--gl-duration-x-fast) var(--gl-ease-out);
+
+		&:hover {
+			transform: translateY(-0.5px);
+		}
+
+		&:active {
+			transform: scale(0.95);
+		}
+	}
+}
+
+// Details pane: a hairline instead of a heavy divider, so the graph and the details read as one calm surface.
+.graph__details-split::part(divider) {
+	background-color: color-mix(in srgb, var(--vscode-sideBarSectionHeader-border, currentColor) 60%, transparent);
+	transition: background-color var(--gl-duration-medium) var(--gl-ease-out);
+}
+
+.graph__details-split::part(divider):hover {
+	background-color: var(--vscode-focusBorder);
+}
+
+// Popovers: one radius + one elevation, matching every other floating surface.
+.popover::part(body) {
+	border-radius: var(--gl-radius-lg);
+}
