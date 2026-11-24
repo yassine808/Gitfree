@@ -457,6 +457,7 @@ function renderAvatar(
 	// Nearer than the row's own `data-vscode-context` (the commit context), so a click ON the avatar
 	// resolves the contributor menu while a click elsewhere on the row still gets the commit menu.
 	const avatarContext = ctx.avatarContextData ?? nothing;
+	const initialsColor = colorForColumn(row.column);
 	return url != null && url.length > 0
 		? html`<img
 				class="gl-graph__avatar"
@@ -467,10 +468,17 @@ function renderAvatar(
 				data-avatar-email=${ctx.commit.authorEmail}
 				@error=${ctx.onAvatarError}
 			/>`
-		: html`<span
+		: // No profile image: paint the author's initials on the row's OWN lane color (the exact fill the
+			// gutter identity node uses for the same author) instead of a flat toolbar-hover grey - a grey
+			// disc reads as a broken image, and the row would then show two different placeholder bgs.
+			html`<span
 				class="gl-graph__avatar gl-graph__avatar--initials"
 				aria-hidden="true"
 				data-vscode-context=${avatarContext}
+				style=${cspStyleMap({
+					'--gl-graph-avatar-color': initialsColor,
+					'--gl-graph-avatar-on-color': contrastColor(initialsColor),
+				})}
 				>${cachedInitials(ctx.commit.author)}</span
 			>`;
 }

@@ -1876,16 +1876,20 @@ gl-commit-graph {
 		border-radius: 50%;
 	}
 
-	// Initials fallback (no avatar image): a muted circle with the author's initials.
+	// Initials fallback (no avatar image): the SAME lane-colored disc the gutter identity node draws for
+	// this author (the color arrives as `--gl-graph-avatar-color` from renderAvatar). A flat toolbar-hover
+	// grey here read as a broken image and disagreed with the node's placeholder right next to it. The
+	// glyph color is contrast-checked against that fill (`contrastColor`, like the lane chips/ref pills),
+	// so light lanes get dark initials instead of a low-contrast white with a halo.
 	.gl-graph__avatar--initials {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		font-size: 0.9rem;
 		font-weight: 600;
-		color: hsl(var(--foreground));
+		color: var(--gl-graph-avatar-on-color, hsl(var(--foreground)));
 		text-transform: uppercase;
-		background: var(--gl-graph-toolbar-hover, hsl(var(--muted) / 40%));
+		background: var(--gl-graph-avatar-color, var(--gl-graph-toolbar-hover, hsl(var(--muted) / 40%)));
 	}
 
 	.gl-graph__author {

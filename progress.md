@@ -95,3 +95,10 @@
 - Done: restored `packages/plus/commit-graph/src/lanes/window.ts`, its tests, `chainLaneOverlay.ts` and `commit-graph-ui/src/graph.scss` to their pre-task state (`7d2287c`) - `orthEdgeFromNode` with `edgeCorner = 4` and the border-box chain elbow again; `git diff 7d2287c -- packages/` is empty. Copied his four files in byte-identically (`changed/src/webviews/apps/plus/graph/`): new `_refine.scss` (typography, focus ring, row/action/popover polish), `graph.scss` (+3 lines loading `refine` last), `styles/graph.css.ts` (+39 lines action-button motion), `styles/header.css.ts` (brand mark radius/opacity, split-toolbar radius + transition). None of it touches the lane art, so the two changes coexist. Version `19.7.4`.
 - Verified: `packages/plus/commit-graph` 310 passing (original suite), `commit-graph-ui` 69 passing, UI `tsc -p tsconfig.json` clean; the polish files hash-identical to the zip; the `--gl-radius-*`/`--gl-duration-*`/`--gl-ease-out`/`--gl-border-width` tokens they reference are defined in `src/webviews/apps/shared/styles/tokens.scss` and loaded via `shared/base.scss`, so the polish actually resolves.
 - Next: none - reload the window for 19.7.4.
+
+### 2026-11-24 - Initials avatar uses the lane color, not a grey box
+
+- Goal: where a commit has no profile image, the author-avatar cell painted the initials on a flat `--vscode-toolbar-hoverBackground` grey disc that read as a broken image (and disagreed with the lane-colored identity node for the same author right next to it).
+- Done: `renderAvatar` (`packages/plus/commit-graph-ui/src/rows/render.ts`) now passes `--gl-graph-avatar-color` = `colorForColumn(row.column)` + `--gl-graph-avatar-on-color` = `contrastColor(...)` on the initials span (the same lane-fill + contrast-color pairing the ref pills use); `graph.scss`'s `.gl-graph__avatar--initials` backgrounds with that var (toolbar-hover grey stays only as the last-resort fallback) and colors the glyph from the on-color var.
+- Verified: UI `tsc -p tsconfig.json` clean; `pnpm test` in `commit-graph-ui` 69 passing; `oxfmt --check` clean on both files; build + install of `19.7.5`.
+- Next: none.
