@@ -3346,7 +3346,6 @@ export class GlGraphDetailsPanel extends SignalWatcher(LitElement) {
 				@push=${this.handlePush}
 				@force-push=${this.handleForcePush}
 				@fetch=${this.handleFetch}
-				@share-as-cloud-patch=${this.handleShareWipAsCloudPatch}
 				@remove-associated-issue=${this.handleRemoveAssociatedIssue}
 				@gl-issue-pull-request-details=${this.handleOpenPullRequestDetails}
 			></gl-details-wip-header>
@@ -4431,14 +4430,6 @@ export class GlGraphDetailsPanel extends SignalWatcher(LitElement) {
 	private handleCreatePullRequestWithAI = () => {
 		this.trackWipAction('createPullRequestWithAI');
 		this._actions.createPullRequest(this.effectiveRepoPath, { describeWithAI: true });
-	};
-
-	private handleShareWipAsCloudPatch = async (): Promise<void> => {
-		this.trackWipAction('shareAsCloudPatch');
-		await waitForFocusSettled();
-		await this._actions.services.commands.executeScoped('gitlens.shareWipAsCloudPatch:graph', {
-			repoPath: this.effectiveRepoPath,
-		});
 	};
 
 	private handleRebaseOntoMergeTarget = () => {

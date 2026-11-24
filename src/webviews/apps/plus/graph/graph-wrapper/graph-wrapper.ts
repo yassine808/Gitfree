@@ -423,21 +423,6 @@ declare global {
 	}
 }
 
-// Compose and Review are offered on EVERY working-changes row, so their idle descriptors are shared
-// module-wide rather than rebuilt per row (an idle row allocates nothing at all — see
-// `idleWorkdirActions`).
-const idleComposeAction: GraphRowAction = {
-	action: 'compose',
-	icon: 'wand',
-	label: rowAdornmentTooltipFor('compose', undefined),
-	persistent: false,
-};
-const idleReviewAction: GraphRowAction = {
-	action: 'review',
-	icon: 'checklist',
-	label: rowAdornmentTooltipFor('review', undefined),
-	persistent: false,
-};
 // Two-line "<action>\n[Alt] <alternate>" tooltip, the convention every Alt-alternate control in the graph
 // uses (see graph-header's `[${getAltKeySymbol()}]` tooltips); the package renders tooltips `pre-line` so
 // the break shows. The accessible name stays the one-line action.
@@ -462,11 +447,10 @@ function runningTaskAction(name: string): GraphRowAction {
 }
 // The overwhelmingly common workdir row: no running operation, no agent, no conflicts. Every such row
 // shares this one frozen array, so the steady state costs zero allocations.
-const idleWorkdirActions: readonly GraphRowAction[] = Object.freeze([
-	runTaskAction,
-	idleComposeAction,
-	idleReviewAction,
-]);
+// Compose/Review are AI entry points (they need GitKraken's AI service); this fork keeps them only while
+// a run is already engaged (see `getRowActionsByRowSha`), so an idle WIP row shows just the one useful
+// local action — Run Task — instead of a row of account-gated buttons.
+const idleWorkdirActions: readonly GraphRowAction[] = Object.freeze([runTaskAction]);
 
 /** One Compose/Review/Resolve descriptor. No `op` = the idle entry point (gated, no status badge); an
  *  `op` = a run engaged at this anchor, so the button stays visible at rest and carries its status. */
@@ -1242,12 +1226,14 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 				}
 
 				actions.push(runningTask != null ? runningTaskAction(runningTask.name) : runTaskAction);
-				actions.push(
-					op?.compose != null ? wipOperationAction('compose', 'wand', op.compose) : idleComposeAction,
-				);
-				actions.push(
-					op?.review != null ? wipOperationAction('review', 'checklist', op.review) : idleReviewAction,
-				);
+				// AI Compose/Review appear only for an already-engaged run; the idle buttons were removed as
+				// account-gated clutter (see `idleWorkdirActions`).
+				if (op?.compose != null) {
+					actions.push(wipOperationAction('compose', 'wand', op.compose));
+				}
+				if (op?.review != null) {
+					actions.push(wipOperationAction('review', 'checklist', op.review));
+				}
 				next.set(sha, actions);
 			}
 

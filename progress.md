@@ -3,7 +3,7 @@
 ## Plan
 
 - [x] Show the Commit Graph in the bottom panel (next to Ports) by default, and remove the one-time layout prompt
-- [ ] Minimal app: make everything simple and clean (scope not agreed yet)
+- [x] Minimal app: make everything simple and clean (header + WIP row + details header decluttered)
 - [x] Delete dead code (the layout-prompt surface)
 - [ ] Optimize start-up (baseline measured; fix not chosen yet)
 - [x] Make AI commit-message generation faster
@@ -18,6 +18,13 @@
 - [ ] Background settings panel (gradient ASCII on/off + image import + solid colors)
 
 ## Log
+
+### 2026-11-24 — Simple UI on branch `agents`: the graph's clutter buttons are gone
+
+- Goal: Yassine asked for a much simpler app — fan out agents, then strip the graph UI down to the buttons that matter and keep the rest out of the way. Work happens only on branch `agents`.
+- Done: two read-only explore agents inventoried the header and the row/details actions while the header itself was read end to end. Removed from `graph-header.ts`: the promo strip row (`gl-graph-header-promo`), the Start menu (Start Work on an Issue / Start Review on a PR / Create Branch / Create Worktree / Apply-Pop Stash — the same commands stay in the Command Palette and the WIP details "more actions"), the Launchpad indicator and the account/plan indicator (both GitKraken-account surfaces this fork does not use), plus their imports and now-unused `BranchGitCommandArgs`/`createCommandLink` imports. The titlebar is now identity on the left (repo › PR › branch › focus) and git actions + background gear on the right, with the search/scope/layout row below. `graph-wrapper.ts`: an idle Working Changes row no longer draws the AI Compose/Review buttons (account-gated in this fork) — they appear only while a run is already engaged — so the row shows just Run Task (and Resolve on conflicts). `gl-details-wip-header.ts` / `gl-graph-details-panel.ts`: dropped the "Share as Cloud Patch" chip, its event binding and its handler (a GitKraken cloud command). No UI/UX skill is installed in this environment (only `opencode` and `report`), so the simplification was done directly against the usual heuristics: one action per job, no duplicate entry points, no account/promo surfaces.
+- Verified: `npx tsc -b tsconfig.browser.json` reports exactly the 4 pre-existing baseline errors and nothing from the edited files; `oxlint --type-aware --type-check` and `oxfmt --check` clean on all four files; `pnpm run check:l10n` validated 6975 runtime and 2310 manifest messages; `python install.py` packaged and installed `19.7.6` (231 files, 4.44 MB) and the built `dist/webviews/graph.js` contains zero `gl-graph-account-indicator` / `gl-graph-launchpad-indicator` / `gl-start-new` occurrences, with the idle WIP row action list baked as `Object.freeze([run-task])`; the VSIX still excludes `progress.md`, `todo.md`, `AGENTS.md`, `install.py`.
+- Next: reload the window and look at the header + a Working Changes row; if more should go, the next candidates are the minimap toggle and the background gear.
 
 ### 2026-11-24 — A line per branch, merged branches merge back into the trunk
 

@@ -21,9 +21,7 @@ import { debounce } from '@gitlens/utils/decorators/debounce.js';
 import { hasTruthyKeys } from '@gitlens/utils/object.js';
 import { formatPlural } from '@gitlens/utils/plural.js';
 import { wait } from '@gitlens/utils/promise.js';
-import type { BranchGitCommandArgs } from '../../../../commands/git/branch.js';
 import type { RepositoryShape } from '../../../../git/models/repositoryShape.js';
-import { createCommandLink } from '../../../../system/commands.js';
 import type {
 	GraphColumnName,
 	GraphExcludedRef,
@@ -79,9 +77,6 @@ import '../../shared/components/rich/issue-pull-request.js';
 import '../../shared/components/search/search-box.js';
 import './actions/gitActionsButtons.js';
 import './components/gl-graph-background-settings.js';
-import './components/gl-graph-launchpad-indicator.js';
-import './components/gl-graph-account-indicator.js';
-import './components/gl-graph-header-promo.js';
 import './components/gl-graph-coachmark.js';
 
 declare global {
@@ -1182,9 +1177,6 @@ export class GlGraphHeader extends SignalWatcher(LitElement) {
 		return cache(
 			html`<header class="titlebar graph-app__header ${titlebarClass}">
 				<progress-indicator min-visible="300" ?active="${this.graphState.isBusy}"></progress-indicator>
-				<div class="titlebar__row titlebar__row--promo">
-					<gl-graph-header-promo></gl-graph-header-promo>
-				</div>
 				${this.renderTitlebarHeaderRow(repo)} ${this.renderTitlebarSearchRow(repo)}
 				<div class="sr-only" aria-live="polite">${this._scopeAnnouncement}</div>
 			</header>`,
@@ -1415,74 +1407,9 @@ export class GlGraphHeader extends SignalWatcher(LitElement) {
 				)}
 			</div>
 			<div class="titlebar__group">
-				${this.renderStartMenu()}
-				<gl-graph-launchpad-indicator></gl-graph-launchpad-indicator>
 				<gl-graph-background-settings></gl-graph-background-settings>
-				<gl-graph-account-indicator></gl-graph-account-indicator>
 			</div>
 		</div>`;
-	}
-
-	private renderStartMenu() {
-		// Source shapes mirror the WIP details actions (detailsActions.ts): startWork takes a bare
-		// `source`, startReview takes a nested `{ source }`.
-		// `bottom-end` (vs Create's `bottom-start`) because Start lives in the right-side group near
-		// the viewport edge — right-aligning the dropdown keeps it on-screen.
-		// `reference: branch` preserves the prior single-button behavior — create from the branch
-		// currently shown in the graph, not a generic picker default.
-		const branch = this.graphState.branch;
-		return html`<gl-popover
-			appearance="menu"
-			placement="bottom-end"
-			trigger="click focus"
-			?arrow=${false}
-			.distance=${0}
-		>
-			<gl-tooltip slot="anchor" placement="bottom">
-				<button type="button" class="action-button" aria-haspopup="true" aria-label=${l10n.t('Start New')}>
-					<code-icon icon="gl-start-new"></code-icon>
-					<code-icon class="action-button__more" icon="chevron-down" aria-hidden="true"></code-icon>
-				</button>
-				<span slot="content">${l10n.t('Start New')}</span>
-			</gl-tooltip>
-			<div slot="content">
-				<menu-item href=${createCommandLink('gitlens.startWork', { source: 'graph-header' })}>
-					<span class="action-menu__item"
-						><code-icon icon="issues"></code-icon>${l10n.t('Start Work on an Issue…')}</span
-					>
-				</menu-item>
-				<menu-item href=${createCommandLink('gitlens.startReview', { source: { source: 'graph-header' } })}>
-					<span class="action-menu__item"
-						><code-icon icon="git-pull-request"></code-icon>${l10n.t('Start Review on a PR…')}</span
-					>
-				</menu-item>
-				<menu-divider></menu-divider>
-				<menu-item
-					href=${createCommandLink<BranchGitCommandArgs>('gitlens.git.branch', {
-						command: 'branch',
-						confirm: true,
-						state: { subcommand: 'create', reference: branch },
-					})}
-				>
-					<span class="action-menu__item"
-						><code-icon icon="git-branch"></code-icon>${l10n.t('Create Branch…')}</span
-					>
-				</menu-item>
-				<menu-item href=${createCommandLink('gitlens.views.createWorktree')}>
-					<span class="action-menu__item"
-						><code-icon icon="gl-worktree"></code-icon>${l10n.t('Create Worktree…')}</span
-					>
-				</menu-item>
-				<menu-divider></menu-divider>
-				<menu-item
-					href=${createCommandLink('gitlens.stashesApply', { repoPath: this.graphState.selectedRepository })}
-				>
-					<span class="action-menu__item"
-						><code-icon icon="gl-stash-pop"></code-icon>${l10n.t('Apply / Pop Stash…')}</span
-					>
-				</menu-item>
-			</div>
-		</gl-popover>`;
 	}
 
 	private renderHiddenRefs(excludeRefs: GraphExcludeRefs | undefined) {

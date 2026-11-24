@@ -263,16 +263,6 @@ export class GlDetailsWipHeader extends LitElement {
 				${
 					!isModeActive
 						? html`<div class="branch-ops">
-								${
-									files.length > 0
-										? html`<gl-action-chip
-												icon="gl-cloud-patch-share"
-												label=${l10n.t('Share as Cloud Patch')}
-												overlay="tooltip"
-												@click=${() => this.emit('share-as-cloud-patch')}
-											></gl-action-chip>`
-										: nothing
-								}
 								<gl-action-chip
 									icon="terminal"
 									label=${l10n.t('Open in Integrated Terminal')}
