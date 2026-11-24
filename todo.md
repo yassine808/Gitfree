@@ -1,8 +1,0 @@
-- [x] make the extension always show next to Ports ![alt text](image.png)
-- [ ] minimal app, make everything simple and clean (use ui-ux-pro-max skill)
-- [x] delete dead code
-- [ ] optimize the app for faster start-up
-- [x] Make the AI generate the commit message faster
-- [ ] add "import images for background" + suggested ones like nature, mountain etc and solid colors
-- [ ] color each branch lane in the commit graph differently (like pull requests, e.g. teal main line with a blue side branch)
-- [x] add a settings button at the top right of the app (next to Launchpad) that opens a window with a switch to turn the gradient ASCII background on/off; when it's off, show only the color hex
