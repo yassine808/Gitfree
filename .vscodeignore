@@ -2,8 +2,8 @@
 .augment/**
 .claude/**
 .codegen-cache/**
-.dev/**
 .devcontainer/**
+.freebuff/**
 .github/**
 .husky/**
 .vscode/**
@@ -67,3 +67,7 @@ yarn.lock
 package.nls.qps-ploc.json
 l10n/bundle.l10n.qps-ploc.json
 l10n/README.md
+
+# Local working notes — not part of the extension
+progress.md
+todo.md

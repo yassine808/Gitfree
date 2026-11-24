@@ -25,8 +25,8 @@ dist/                build output (gitignored)
 
 ## Working notes
 
-Local task state lives in `.dev/` (`progress.md`, `todo.md`). It is gitignored and never shipped in the
-VSIX, so the repository root stays project-only.
+`progress.md` and `todo.md` live at the repository root and are tracked; they are excluded from the
+VSIX (`.vscodeignore`) so the package stays project-only.
 
 ## Commands
 

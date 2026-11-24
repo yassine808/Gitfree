@@ -1,0 +1,83 @@
+# Progress — Gitfree
+
+## Plan
+
+- [x] Show the Commit Graph in the bottom panel (next to Ports) by default, and remove the one-time layout prompt
+- [ ] Minimal app: make everything simple and clean (scope not agreed yet)
+- [x] Delete dead code (the layout-prompt surface)
+- [ ] Optimize start-up (baseline measured; fix not chosen yet)
+- [x] Make AI commit-message generation faster
+- [x] Make `install.py` always build into `dist/` and refuse to package a missing bundle
+- [x] Make the production build succeed locally (the `docs/` folder it generated into was deleted)
+- [x] Document the repo in `AGENTS.md`
+- [x] Add the GradientASCII backdrop behind the Commit Graph
+- [x] Show the backdrop behind Working Changes too, darker than the graph
+- [x] Offer "create / connect a repository" from the graph's "No repository open" screen when the open folder isn't a repo
+- [ ] Color graph branch lanes per branch (each lane keeps its color, GitKraken/PR style) — blocked on confirming what Yassine sees today
+- [x] Give every branch its own line in the graph, merging back into the trunk when the branch is merged
+- [ ] Background settings panel (gradient ASCII on/off + image import + solid colors)
+
+## Log
+
+### 2026-11-24 — A line per branch, merged branches merge back into the trunk
+
+- Goal: Yassine's graph shows one line for every branch because the branches are fully merged (`freebuff`, `listener`, `sonar-fixes`, … are all ancestors of `main`, so Git has no separate history to draw). He wants each branch on its own line, and a merged branch's line to merge into the trunk — like the reference screenshot's branch lanes.
+- Done: the engine gained `mergedHeadShas` (`ComputeColumnsOptions`, `processGraphRows`, `CommitGraphEngineSession.update`). A head listed there keeps its dot on a lane of its own for its tip row only: `assignColumnForRow` claims a fresh column, pre-reserves the first parent on the trunk column the child held, and the existing reservation conflict hands the detour lane back at the merge-back row — so the branch's line is one row long, merges into the trunk right below its tip, and the lane is immediately reusable (N merged branches do not widen the graph). `canReplaceReservation` excludes detour rows so a detour can never drag its parent onto the lane it is about to free, and the row stays a member of the trunk's lane segment. The webview resolves the merged tips with `identifyFirstParentChain` (HEAD, falling back to the newest row, is the trunk; local heads only, pinned head excluded) in `collectMergedBranchHeadShas` and passes them from `recomputeRows`.
+- Verified: a fixture run over `D:\Projects\unlimited opencode` (399 rows, 9 merged local heads) put `0dc2265 freebuff` on column 1 with its neighbours on column 0 and max column unchanged at 5, with the edge pair (`ending` on column 0, `starting` on column 1) the renderer already draws as a merge-back; 5 new engine tests (310 passing in `packages/plus/commit-graph`), 69 passing in `commit-graph-ui`, `tsc -b packages/plus/commit-graph` and `tsc -b tsconfig.browser.json` (only the 4 pre-existing errors), `oxlint --type-aware --type-check` and `oxfmt --check` clean.
+- Next: reload the extension and look at the graph in `unlimited opencode`; if the one-row detour reads as noise, the next step is a dot per ref instead of a moved dot.
+
+### 2026-11-24 — Graph "No repository open": set up the open folder
+
+- Goal: when the window is opened on a folder that isn't a Git repository, the graph's empty state should offer to create a repository and connect the folder to it, or to connect the folder to an already-created empty repository — instead of only the generic "Start a New Project" (`git.init`).
+- Done: added `gitlens.createRepository` (initialize the folder, make an initial commit when it has files, then run VS Code's `git.publish`) and `gitlens.connectRepository` (prompt for the remote URL, `git remote add origin`, fetch) in `src/commands/repositorySetup.ts`, imported from `src/commands.ts` and declared in `contributions.json` (contributions, command types, and English l10n regenerated). The empty state now names the folder and shows a "Set up this folder" group with both actions, and hides "Start a New Project" when the folder is known. The host populates a new optional `State.workspaceFolder`, guarded to a single, non-web, `file:` folder with no `.git` on disk so the copy can't claim a closed repository isn't one.
+- Verified: `tsc -b tsconfig.browser.json` (only the 4 pre-existing errors), `oxlint --type-aware --type-check` clean, `oxfmt --check` clean, `pnpm run check:l10n` validated 6970 runtime and 2310 manifest messages, `pnpm run bundle:desktop` compiled successfully.
+- Next: reload VS Code, open a non-repo folder, and run both actions end to end (create needs a signed-in GitHub account; connect needs an empty remote URL).
+
+### 2026-11-23 — Backdrop behind Working Changes, dimmed for readable text
+
+- Goal: the GradientASCII backdrop should also show behind the details pane ("Working Changes"), dimmed a bit so text stays readable, with the details pane darker than the commit graph.
+- Done: the details pane was the only surface hiding the canvas — it painted an opaque `--vscode-sideBar-background`. It now paints a 65 % scrim of `--color-background` instead, and the graph pane a 35 % scrim, so the effect reaches both panes and reads darker on the details side. `[maximized]` restores an opaque fill because the pane then floats over the graph and must not let rows show through.
+- Verified: `pnpm run build:webviews:quick` compiled; `stylelint` clean (only the pre-existing order warning at `graph.scss:330`); `oxfmt --check` clean; a Playwright/Chromium render of the component with mock graph + Working Changes panes confirmed the composite (graph veil 35 %, details 65 %, text legible) at the chosen values; `python install.py` built, packaged (4.46 MB VSIX) and installed.
+- Next: reload VS Code and confirm on the real panel; tune the two scrim percentages if it is too dark or too faint.
+
+### 2026-11-23 — Graph default location, dead-code cleanup, faster commit messages
+
+- Goal: work through `todo.md` items 1, 3, and 5.
+- Done: moved the graph view contribution to `gitlensPanel` (regenerated `package.json` + l10n); deleted the one-time Side Bar vs Bottom Panel prompt end to end (webview, RPC protocol, telemetry, onboarding key, translations); added a 24,000-character cap on the commit-message diff input via `ResolvePromptOptions.maxCharacters`, which also keeps prompts under the default large-prompt warning threshold.
+- Verified: `pnpm run build:packages` (exit 0), `tsc -b tsconfig.browser.json` (only the 4 pre-existing errors), `tsc -b packages/plus/ai` (exit 0), `pnpm test` in `packages/plus/ai` (120 passing, 3 new), `onboardingDismissals` test (3 passing), `oxlint --type-aware --type-check` and `oxfmt --check` clean, `pnpm run check:l10n` validated 6948 runtime messages.
+- Next: agree on scope for items 2 and 4.
+
+### 2026-11-23 — install.py always builds into dist/, faster AI commit messages
+
+- Goal: `install.py` must always produce the build in `dist/`; AI commit messages take too long.
+- Done: `install.py` no longer prompts — it always runs `pnpm run bundle:desktop` (new script: production build of `extension:node` + webviews, skipping the browser bundle), verifies `dist/gitlens.js` exists, then packages and installs; console output is ASCII-only because the cp1252 console crashed on `→`. Removed the webpack `DocsPlugin`: it regenerated `docs/telemetry-events.md` into a folder deleted in `3ebb4f4`, so every non-quick build failed there. AI: commit messages now send `reasoning_effort: 'low'` through a new `AIModelOptions` type, gated by a per-provider `supportsReasoningEffort` hook (Gemini 2.5+/3.x/4.x), with one retry that drops the field if the provider 400s on it.
+- Verified: GitLens log shows the slow case — Gemini request started 12:20:53, `Cancelled request to Generate Commit Message` at 12:21:24 (~31s). `pnpm test` in `packages/plus/ai` (123 passing, 3 new reasoning-effort tests), `tsc -b packages/plus/ai` (exit 0), `tsc -b tsconfig.browser.json` (only the 4 pre-existing errors), `oxlint --type-aware --type-check` and `oxfmt --check` clean. `python install.py` ran end to end: `extension:node` 21.8s and webviews 23.3s, `dist/gitlens.js` 3,093,392 bytes, VSIX 4.47 MB, extension installed, exit 0.
+- Next: reload VS Code and time a commit message; then pick a fix for item 4 (start-up).
+
+### 2026-11-23 — AGENTS.md and the GradientASCII backdrop
+
+- Goal: document the repo for future agents; put the React Bits `GradientASCII` effect behind the Commit Graph.
+- Done: wrote `AGENTS.md` (layout, commands, generated files, conventions). Ported `GradientASCII` from React/TypeScript to a vanilla WebGL2 renderer (`gradientAsciiRenderer.ts`) wrapped in a `<gl-gradient-ascii>` Lit element, with the requested settings as defaults (purple/black ramp, horizon, cell 18, etc.). Mounted it full-bleed in `GraphApp` behind the header/workspace; the graph host is transparent so the effect shows through, while the details pane keeps its solid surface.
+- Verified: `oxlint --type-aware --type-check` and `oxfmt --check` clean on the changed files; `tsc -b src/webviews/apps` reports only the 4 pre-existing errors; `pnpm run build:webviews` compiled; a standalone Playwright/Chromium render of the component produced the purple ASCII horizon (screenshot checked); `python install.py` built, packaged (4.46 MB VSIX) and installed cleanly.
+- Next: reload VS Code and confirm the graph backdrop visually; tune intensity/performance if it is too strong.
+
+### 2026-11-24 - Background Settings button
+
+- Goal: add the header settings button from `todo.md`: a switch for the gradient ASCII background, and the solid color's hex when it is off.
+- Done: new `gl-graph-background-settings` gear beside the Launchpad opens a popover with a `gl-switch` for the gradient and, while off, a color picker plus an editable hex field. `graph-app` swaps `gl-gradient-ascii` for a solid backdrop (`cspStyleMap`); the preference is webview-local (`localStorage` via `graph/utils/background.utils.ts`) and normalized to `#rrggbb`. Regenerated the English catalog; marked the todo item done.
+- Verified: `tsc -b tsconfig.browser.json` reports only the 4 pre-existing errors; `oxlint --type-aware --type-check` and `oxfmt --check` clean on the touched files; `pnpm run check:l10n` validated 6975 runtime messages.
+- Next: reload the window and try the gear in the graph header.
+
+### 2026-11-24 - Lane connectors meet the dot at its top/bottom
+
+- Goal: a branch line changing lanes plugged into the side of the dot (the incoming edge ran horizontally into the dot's center), so the graph read wrong. The line should meet the dot's top/bottom.
+- Done: rewrote `orthEdgeFromNode` (`packages/plus/commit-graph/src/lanes/window.ts`) to meet the dot vertically at its top/bottom carve point, step across to the other lane in the band between the dot and the row boundary, then run to the boundary; `computeGutterGeometry` now passes the node radius through. Updated the chain-lane fork elbow (`chainLaneOverlay.ts` + its scss comment) to end at the fork dot's top edge so the highlight still traces the art. Tests updated (4 connector-shape cases + the cross-column geometry case).
+- Verified: `pnpm test` in `packages/plus/commit-graph` (312 passing); `pnpm test` in `packages/plus/commit-graph-ui` (69 passing); `tsc -b tsconfig.browser.json` only the 4 pre-existing errors; `oxlint --type-aware --type-check` and `oxfmt --check` clean; rendered the connector geometry for the 3-node case in both node modes (dots and avatars) and checked the visual.
+- Next: rebuild/install, then check the graph on a real branch fan-out.
+
+### 2026-11-24 - Notes back at the root, VSIX kept lean
+
+- Goal: keep `todo.md` and `progress.md` in the project root (not a `.dev/` folder), and keep the package free of leftovers.
+- Done: moved both files back to the repository root and re-tracked them; dropped `.dev/` from `.gitignore`, removed `.dev/**` from `.vscodeignore`, and added `progress.md` + `todo.md` to `.vscodeignore` so they stay out of the VSIX; updated the `AGENTS.md` working-notes section.
+- Verified: `python install.py` packaged 232 files (was 241) and the VSIX listing no longer contains `progress.md`, `todo.md`, `setup.md`, `AGENTS.md` or `install.py`; the extension installed as `yassine.gitlens@19.7.2`.
+- Next: none.

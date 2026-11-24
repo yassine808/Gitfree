@@ -7,7 +7,6 @@
 .claude/worktrees/**
 .claude/*.lock
 .codex
-.dev/
 .DS_Store
 .gitlens/workflow.state.json
 .work/
