@@ -2,7 +2,7 @@
 	"name": "gitlens",
 	"displayName": "%gitlens.displayName%",
 	"description": "%gitlens.description%",
-	"version": "19.6.0",
+	"version": "19.7.0",
 	"engines": {
 		"node": ">= 24",
 		"pnpm": ">= 11.0.0",
@@ -7804,15 +7804,15 @@
 				"icon": "$(git-pull-request-create)"
 			},
 			{
-				"command": "gitlens.createRepository",
-				"title": "%command.gitlens.createRepository.title%",
-				"icon": "$(repo-push)"
-			},
-			{
 				"command": "gitlens.createPullRequestOnRemote",
 				"title": "%command.gitlens.createPullRequestOnRemote.title%",
 				"category": "%command.category%",
 				"icon": "$(git-pull-request-create)"
+			},
+			{
+				"command": "gitlens.createRepository",
+				"title": "%command.gitlens.createRepository.title%",
+				"icon": "$(repo-push)"
 			},
 			{
 				"command": "gitlens.diffDirectory",
