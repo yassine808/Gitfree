@@ -1514,17 +1514,18 @@ gl-commit-graph {
 	}
 
 	// The reach into the run's fork point (`ChainLaneExtension`'s `'fork'` case only — chainLane.utils.ts):
-	// an L-shaped BORDER tracing the engine's own orthogonal fork path (horizontal from the fork dot, a
-	// quarter corner, vertical up to the row above — laneClamp.ts's `orthEdgeFromNode`, edgeCorner = 4px).
-	// `left`/`width`/`top`/`height` are JS-computed absolute content-space px (`buildChainLaneBox`,
-	// gl-commit-graph.ts) — `border-box` sizing makes those describe the OUTER edges the border paints
-	// against directly. The CHAIN-side border's centerline lands exactly on the chain x, matching the
-	// rule (a border is drawn INWARD from its box edge by its own width, so centering it needs the box
-	// edge offset by half that width — the same ±0.1rem the rule's translate subtracts for its 0.2rem
-	// width); the FORK-side edge is inset off the fork row's dot instead (`nodeRadiusFor(...) + 2`, the
-	// same clearance the live gutter pin uses via `--gutter-inset`). Its OWN static `translate` — not the
-	// rule's `--chain-lane-x` calc, which only that element needs — is enough to pan it with h-scroll: its
-	// `left`/`width` are already absolute, so only the scroll offset is left to apply.
+	// an L-shaped BORDER tracing the engine's own orthogonal fork path (vertical down the chain's lane, a
+	// quarter corner, then horizontal at the fork dot's TOP edge into its center — laneClamp.ts's
+	// `orthEdgeFromNode`, edgeCorner = 4px). `left`/`width`/`top`/`height` are JS-computed absolute
+	// content-space px (`buildChainLaneBox`, gl-commit-graph.ts) — `border-box` sizing makes those describe
+	// the OUTER edges the border paints against directly. The CHAIN-side border's centerline lands exactly
+	// on the chain x, matching the rule (a border is drawn INWARD from its box edge by its own width, so
+	// centering it needs the box edge offset by half that width — the same ±0.1rem the rule's translate
+	// subtracts for its 0.2rem width); the FORK-side edge ends at the fork dot's center x, and the 2px
+	// bottom border paints INWARD, so its centerline sits 1px above the dot's top edge (the art's step y).
+	// Its OWN static `translate` — not the rule's `--chain-lane-x` calc, which only that element needs — is
+	// enough to pan it with h-scroll: its `left`/`width` are already absolute, so only the scroll offset is
+	// left to apply.
 	.gl-graph__chain-lane-elbow {
 		position: absolute;
 		box-sizing: border-box;

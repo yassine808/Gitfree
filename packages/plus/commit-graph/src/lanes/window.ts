@@ -39,15 +39,37 @@ export function edgeClass(edge: Edge): string {
 				: edgeClassBase;
 }
 
-// Orthogonal connector from a NODE (at its row-center y) to an adjacent lane at the row boundary
-// (y = 0 above / rowHeight below, in another column). Leaves the node HORIZONTALLY at its center so the
-// connector visibly emanates from the dot's vertical center, then turns and runs vertically in the other
-// column to the boundary. Rounded corner of radius edgeCorner, capped by the available span.
-export function orthEdgeFromNode(nodeX: number, nodeY: number, edgeX: number, edgeY: number): string {
+// The renderer carves a 1px background gap around a node (see `laneGap` in the gutter renderer). A
+// connector steps across lanes just OUTSIDE that carve — one pixel past the dot's edge — so its
+// horizontal run is never cut by the mask and it meets the dot flush at the top/bottom point.
+const connectorNodeGap = 1;
+
+// Orthogonal connector between a NODE and an adjacent lane at the row boundary (y = 0 above /
+// rowHeight below, in another column). Meets the dot VERTICALLY — at the top or bottom point of its
+// carve — steps across to the other lane in the thin band between the dot and the boundary, then runs
+// vertically in that column to the boundary. So a branch line reads as leaving/entering the dot's
+// top/bottom (like the own-lane verticals) instead of plugging into its side at center height.
+// Rounded corner of radius edgeCorner, capped by the available spans.
+export function orthEdgeFromNode(
+	nodeX: number,
+	nodeY: number,
+	edgeX: number,
+	edgeY: number,
+	nodeRadius: number,
+): string {
+	const down = edgeY > nodeY;
+	// The step's y: just past the dot's carve on the side the connector leaves toward, clamped to the
+	// boundary for rows too short to fit the full step (degenerate, but keeps the path valid).
+	const stepY = down
+		? Math.min(edgeY, nodeY + nodeRadius + connectorNodeGap)
+		: Math.max(edgeY, nodeY - nodeRadius - connectorNodeGap);
+	const r = Math.min(edgeCorner, Math.abs(edgeX - nodeX) / 2, Math.abs(stepY - edgeY));
 	const dir = edgeX > nodeX ? 1 : -1;
-	const vdir = edgeY > nodeY ? 1 : -1;
-	const r = Math.min(edgeCorner, Math.abs(edgeX - nodeX) / 2, Math.abs(edgeY - nodeY) / 2);
-	return `M ${nodeX} ${nodeY} H ${edgeX - dir * r} Q ${edgeX} ${nodeY} ${edgeX} ${nodeY + vdir * r} V ${edgeY}`;
+	return down
+		? // Starting edge: dot bottom → the other lane → row bottom.
+			`M ${nodeX} ${stepY} H ${edgeX - dir * r} Q ${edgeX} ${stepY} ${edgeX} ${stepY + r} V ${edgeY}`
+		: // Ending edge: row top → the other lane → dot top.
+			`M ${edgeX} ${edgeY} V ${stepY - r} Q ${edgeX} ${stepY} ${edgeX - dir * r} ${stepY} H ${nodeX}`;
 }
 
 /** Contiguous engine-column range whose lane art a row's gutter SVG builds — see `computeLaneWindow`. */
@@ -222,7 +244,8 @@ export interface GutterGeomParams {
 	columnWidth: number;
 	/** When set, the column is too narrow for lanes: every node collapses to column 0 with no edges. */
 	singleColumn: boolean;
-	/** Fixed node radius for the active node mode (drives the workdir hollow-leaf edge start). */
+	/** Fixed node radius for the active node mode (drives the workdir hollow-leaf edge start and the
+	 *  cross-lane connector's step past the dot's carve). */
 	nodeRadius: number;
 	isWorkdir: boolean;
 	/** Lane build window — when set, edge art wholly outside it is skipped (see `computeLaneWindow`).
@@ -361,6 +384,7 @@ export function computeGutterGeometry(row: ProcessedGraphRow, params: GutterGeom
 					color,
 					x,
 					nodeX,
+					nodeRadius,
 					startEdgeY,
 					totalHeight,
 					midY,
@@ -368,7 +392,19 @@ export function computeGutterGeometry(row: ProcessedGraphRow, params: GutterGeom
 				);
 			}
 			if (bucket.ending != null) {
-				pushConnector(edges, bucket.ending, column === nodeColumn, color, x, nodeX, 0, midY, midY, 0);
+				pushConnector(
+					edges,
+					bucket.ending,
+					column === nodeColumn,
+					color,
+					x,
+					nodeX,
+					nodeRadius,
+					0,
+					midY,
+					midY,
+					0,
+				);
 			}
 		}
 	}
@@ -387,6 +423,7 @@ function pushConnector(
 	color: string,
 	x: number,
 	nodeX: number,
+	nodeRadius: number,
 	ownY1: number,
 	ownY2: number,
 	midY: number,
@@ -398,5 +435,5 @@ function pushConnector(
 		return;
 	}
 
-	edges.push(pathOp('overlay', cls, color, orthEdgeFromNode(nodeX, midY, x, boundaryY), 1));
+	edges.push(pathOp('overlay', cls, color, orthEdgeFromNode(nodeX, midY, x, boundaryY, nodeRadius), 1));
 }
