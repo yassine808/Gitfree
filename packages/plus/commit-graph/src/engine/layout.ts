@@ -41,6 +41,10 @@ interface LayoutState {
 	/** sha → owning pinned head sha (same ownership as `pinnedColumns`, first-owner-wins). Threaded through
 	 *  so pinned lanes — which never open a `SegmentBuilder` — can still resolve a ghost-ref tip. */
 	pinnedTipByCommit: ReadonlyMap<Sha, Sha>;
+	/** Branch heads that sit ON the trunk's own line (fully merged tips). Each one keeps its dot on a lane
+	 *  of its own for its tip row only, then hands that lane back at its first parent — so the branch shows
+	 *  as a line that merges into the trunk right below its tip. Empty when nothing is requested. */
+	mergedHeadShas: ReadonlySet<Sha>;
 	/** In-progress segment builders, keyed by current column index. */
 	segmentByColumn: Map<number, SegmentBuilder>;
 	/** Finalized segments — appended on column-free, drained at the end of the layout pass. */
@@ -51,6 +55,7 @@ function createState(
 	pinnedColumns: ReadonlyMap<Sha, number>,
 	pinnedColumnCount: number,
 	pinnedTipByCommit: ReadonlyMap<Sha, Sha>,
+	mergedHeadShas: ReadonlySet<Sha>,
 ): LayoutState {
 	return {
 		columnsUsed: new Set(),
@@ -60,6 +65,7 @@ function createState(
 		pinnedColumns: pinnedColumns,
 		pinnedColumnCount: pinnedColumnCount,
 		pinnedTipByCommit: pinnedTipByCommit,
+		mergedHeadShas: mergedHeadShas,
 		segmentByColumn: new Map(),
 		finalizedSegments: [],
 	};
@@ -111,7 +117,13 @@ function claimNextColumn(state: LayoutState): number {
  */
 function canReplaceReservation(state: LayoutState, row: GraphRow, parentSha: Sha): boolean {
 	return (
-		row.parents.length <= 1 && !state.hasMergeNodeChildBySha.has(parentSha) && !state.pinnedColumns.has(parentSha)
+		row.parents.length <= 1 &&
+		!state.hasMergeNodeChildBySha.has(parentSha) &&
+		!state.pinnedColumns.has(parentSha) &&
+		// A merged head's lane is a one-row detour that is handed back at this parent (see
+		// `mergedHeadShas`) — letting it drag the parent's reservation onto that lane would free the very
+		// column the parent then lands on.
+		!state.mergedHeadShas.has(row.sha)
 	);
 }
 
@@ -273,10 +285,21 @@ function assignColumnForRow(state: LayoutState, row: GraphRow): number {
 	// If a child already reserved this row's column, use it.
 	const ownReservation = state.reserverInfoBySha.get(row.sha);
 	const pinnedColumn = state.pinnedColumns.get(row.sha);
+	// A merged branch head (see `mergedHeadShas`) keeps its dot on a lane of its own for this row only. It
+	// needs the reservation its child left behind — that column is the trunk's, and the branch's line has to
+	// rejoin it at the parent — so a head that is the topmost loaded row keeps its natural lane instead.
+	const isMergedHead = state.mergedHeadShas.has(row.sha) && ownReservation?.column !== undefined;
 
 	let column: number;
 	let isOwnRowFreshClaim = false;
-	if (pinnedColumn !== undefined) {
+	if (isMergedHead) {
+		column = claimNextColumn(state);
+		isOwnRowFreshClaim = true;
+		// The row still belongs to the lane segment it is drawn beside: the detour's own builder holds a
+		// single commit and is dropped, so the trunk's segment keeps the row it visually belongs to.
+		state.segmentByColumn.get(ownReservation.column)?.commitShas.push(row.sha);
+		state.reserverInfoBySha.delete(row.sha);
+	} else if (pinnedColumn !== undefined) {
 		column = pinnedColumn;
 		state.columnsUsed.add(column);
 		state.reserverInfoBySha.delete(row.sha);
@@ -303,6 +326,20 @@ function assignColumnForRow(state: LayoutState, row: GraphRow): number {
 	}
 
 	const rowDate = Number.isFinite(row.date) ? row.date! : 0;
+
+	// A merged head's first parent stays on the trunk: pre-reserve it on the lane the child had, so the
+	// parents loop can't inherit the detour lane (`pickParentColumn` hands a first parent its CHILD's
+	// column). The reservation conflict below then frees the detour lane at the merge-back row.
+	if (isMergedHead) {
+		const firstParent = row.parents[0];
+		if (firstParent != null && state.reserverInfoBySha.get(firstParent)?.column === undefined) {
+			state.reserverInfoBySha.set(firstParent, {
+				kind: row.kind,
+				newestDate: rowDate,
+				column: ownReservation.column,
+			});
+		}
+	}
 
 	for (let index = 0; index < row.parents.length; index++) {
 		const parentSha = row.parents[index];
@@ -409,6 +446,7 @@ function cloneLayoutState(s: LayoutState): LayoutState {
 		pinnedColumns: s.pinnedColumns,
 		pinnedColumnCount: s.pinnedColumnCount,
 		pinnedTipByCommit: s.pinnedTipByCommit,
+		mergedHeadShas: s.mergedHeadShas,
 		segmentByColumn: segmentByColumn,
 		// Shallow copy ON PURPOSE: a finalized segment is immutable (only live BUILDERS mutate, and
 		// those are deep-copied above), so the elements can be shared. Preserving segment identity
@@ -509,11 +547,25 @@ export function appendColumnsAndSegments(
 // KEPT deliberately despite having no in-repo production caller: this is the low-level escape hatch
 // `engine/process.js` documents for a consumer that already holds `GraphRow[]` and wants columns
 // without segments. Its own tests are the only callers today — do not read that as dead.
-export function computeColumns(
-	rows: readonly GraphRow[],
-	options?: { pinnedShas?: readonly Sha[] },
-): ProcessedGraphRow[] {
+export function computeColumns(rows: readonly GraphRow[], options?: ComputeColumnsOptions): ProcessedGraphRow[] {
 	return computeColumnsAndSegments(rows, options).rows;
+}
+
+/**
+ * Layout options shared by `computeColumns` / `computeColumnsAndSegments`.
+ */
+export interface ComputeColumnsOptions {
+	/** Ordered branch heads to pin to successive columns (0, 1, 2, …) — see `assignPinnedColumns`. */
+	pinnedShas?: readonly Sha[];
+	/**
+	 * Branch heads that already sit on the trunk's own first-parent line (fully merged tips). Git has no
+	 * history to draw for them, so each one keeps its dot on a lane of its own for its tip row only, and
+	 * that lane is handed back at the head's first parent: every branch gets a line, and a merged one
+	 * visibly merges into the trunk right below its tip. Callers resolve which heads are merged (see
+	 * `identifyFirstParentChain`); a head that is pinned, unloaded, or not reserved by a child keeps its
+	 * natural lane.
+	 */
+	mergedHeadShas?: readonly Sha[];
 }
 
 /**
@@ -526,7 +578,7 @@ export function computeColumns(
  */
 export function computeColumnsAndSegments(
 	rows: readonly GraphRow[],
-	options?: { pinnedShas?: readonly Sha[] },
+	options?: ComputeColumnsOptions,
 ): {
 	rows: ProcessedGraphRow[];
 	segments: readonly LaneSegment[];
@@ -549,7 +601,15 @@ export function computeColumnsAndSegments(
 			pinnedColumnCount = c + 1;
 		}
 	}
-	const state = createState(pinnedColumns, pinnedColumnCount, pinnedTipByCommit);
+	// Merged heads are a SUBSET of the loaded rows by construction (the caller resolves them from the rows
+	// it passes), and a head that already owns a lane needs no detour.
+	const mergedHeadShas = new Set<Sha>();
+	for (const sha of options?.mergedHeadShas ?? []) {
+		if (!pinnedColumns.has(sha)) {
+			mergedHeadShas.add(sha);
+		}
+	}
+	const state = createState(pinnedColumns, pinnedColumnCount, pinnedTipByCommit, mergedHeadShas);
 
 	const output: ProcessedGraphRow[] = new Array(rows.length);
 	assignColumnsInto(state, rows, output);

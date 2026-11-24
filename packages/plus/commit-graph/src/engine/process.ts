@@ -43,6 +43,9 @@ export function processGraphRows(
 	options?: {
 		/** Ordered branch heads to pin to successive columns (0, 1, 2, …) — see `assignPinnedColumns`. */
 		pinnedShas?: readonly Sha[];
+		/** Merged branch heads that get a short lane of their own on their tip row — see
+		 *  {@link ComputeColumnsOptions.mergedHeadShas}. */
+		mergedHeadShas?: readonly Sha[];
 		syntheticChildren?: ReadonlySet<Sha>;
 		/** Resume token from a prior call: the layout and edge pass then runs only over freshly-paged rows.
 		 *  The surrounding bookkeeping still rebuilds full collections, so a page costs O(loaded + page)
@@ -81,6 +84,9 @@ export function processGraphRows(
 	if (
 		resume != null &&
 		options?.pinnedShas == null &&
+		// A merged-head detour is a per-row lane assignment an append can't retro-fit, so any non-empty
+		// set falls back to a full run (an EMPTY one cannot change the output).
+		(options?.mergedHeadShas?.length ?? 0) === 0 &&
 		// Size, not nullness: an EMPTY synthetic set marks no edges, so it cannot change the output — and
 		// treating it as "scoped" would needlessly drop this whole page-in to a full re-run.
 		(options?.syntheticChildren?.size ?? 0) === 0 &&
@@ -122,7 +128,10 @@ export function processGraphRows(
 		unloadedColumns,
 		pinnedTipByCommit,
 		snapshot,
-	} = computeColumnsAndSegments(rows, { pinnedShas: options?.pinnedShas });
+	} = computeColumnsAndSegments(rows, {
+		pinnedShas: options?.pinnedShas,
+		mergedHeadShas: options?.mergedHeadShas,
+	});
 	// Prefix-change reconciliation: align the fresh LAYOUT against the prior rows so the edge pass
 	// can stop at carry convergence and adopt the prior row objects (edges included) wholesale.
 	// Scoped/pinned runs are excluded — their edges carry synthetic/pinned state a prior plain run
@@ -130,7 +139,12 @@ export function processGraphRows(
 	let splice:
 		| { prior: readonly ProcessedGraphRow[]; priorStart: number; nextStart: number; reused: number }
 		| undefined;
-	if (options?.reconcile != null && (options.syntheticChildren?.size ?? 0) === 0 && options.pinnedShas == null) {
+	if (
+		options?.reconcile != null &&
+		(options.syntheticChildren?.size ?? 0) === 0 &&
+		options.pinnedShas == null &&
+		(options.mergedHeadShas?.length ?? 0) === 0
+	) {
 		const aligned = alignRowsSuffixByLayout(
 			options.reconcile.priorRows,
 			processed,

@@ -40,6 +40,9 @@ export type CommitGraphSessionUpdate<TSource extends RowTopology, TCommit extend
 	headSha?: Sha;
 	/** Ordered heads to pin to the leftmost lanes. */
 	pinnedShas?: readonly Sha[];
+	/** Merged branch heads that get a short lane of their own on their tip row (see
+	 *  `ComputeColumnsOptions.mergedHeadShas`). */
+	mergedHeadShas?: readonly Sha[];
 	/** Scoped-view synthetic edge anchors. Empty is normalized to no synthetic edges. */
 	syntheticChildren?: ReadonlySet<Sha>;
 	/**
@@ -127,6 +130,7 @@ export class CommitGraphEngineSession<TSource extends RowTopology, TCommit exten
 	private _resume?: GraphProcessResume;
 	private _syntheticChildren?: ReadonlySet<Sha>;
 	private _pinnedShas?: readonly Sha[];
+	private _mergedHeadShas?: readonly Sha[];
 	private readonly _lastIndexedSegmentByTip = new Map<Sha, LaneSegment>();
 
 	/** Force the next update through a full engine pass without changing the current dataset or view intent. */
@@ -139,6 +143,7 @@ export class CommitGraphEngineSession<TSource extends RowTopology, TCommit exten
 		const identityChanged = input.identity !== this._identity;
 		const syntheticChildren = normalizedSet(input.syntheticChildren);
 		const pinnedShas = normalizedArray(input.pinnedShas);
+		const mergedHeadShas = normalizedArray(input.mergedHeadShas);
 
 		if (input.sourceRows.length === 0) {
 			return this.reset(input, identityChanged ? 'identity' : 'empty');
@@ -163,6 +168,7 @@ export class CommitGraphEngineSession<TSource extends RowTopology, TCommit exten
 		const engineOptionsUnchanged =
 			!viewSwitched &&
 			arraysEqual(pinnedShas, this._pinnedShas) &&
+			arraysEqual(mergedHeadShas, this._mergedHeadShas) &&
 			setsEqual(syntheticChildren, this._syntheticChildren);
 
 		// Identical topology can retain the entire engine plane. HEAD is payload-derived, so verify
@@ -178,7 +184,7 @@ export class CommitGraphEngineSession<TSource extends RowTopology, TCommit exten
 				// the old provenance would let a later append retain a fallback trunk as if HEAD had
 				// selected it, so the real segment never replaces it when it materializes.
 				this._trunkFromHead = trunk.fromHead;
-				this.rememberInput(input, syntheticChildren, pinnedShas);
+				this.rememberInput(input, syntheticChildren, pinnedShas, mergedHeadShas);
 				return this.state({ kind: 'payload' });
 			}
 		}
@@ -187,6 +193,7 @@ export class CommitGraphEngineSession<TSource extends RowTopology, TCommit exten
 			!viewSwitched &&
 			syntheticChildren == null &&
 			pinnedShas == null &&
+			mergedHeadShas == null &&
 			this._resume != null &&
 			sourceDelta.kind === 'append';
 
@@ -199,6 +206,7 @@ export class CommitGraphEngineSession<TSource extends RowTopology, TCommit exten
 			result = processGraphRows(commits, {
 				syntheticChildren: syntheticChildren,
 				pinnedShas: pinnedShas,
+				mergedHeadShas: mergedHeadShas,
 				reconcile:
 					sourceDelta.kind === 'replace' && this._rows.length > 0
 						? {
@@ -223,11 +231,12 @@ export class CommitGraphEngineSession<TSource extends RowTopology, TCommit exten
 		this._segments = result.segments;
 		this._unloadedColumns = result.unloadedColumns;
 		this._pinnedTipByCommit = result.pinnedTipByCommit;
-		this._resume = syntheticChildren == null && pinnedShas == null ? result.resume : undefined;
+		this._resume =
+			syntheticChildren == null && pinnedShas == null && mergedHeadShas == null ? result.resume : undefined;
 		const priorHeadSha = this._headSha;
 		this._headSha = input.headSha;
 		this.rebuildIndexesAndAnchors(transition.kind === 'append' ? priorRowCount : 0, priorHeadSha);
-		this.rememberInput(input, syntheticChildren, pinnedShas);
+		this.rememberInput(input, syntheticChildren, pinnedShas, mergedHeadShas);
 		return this.state(transition);
 	}
 
@@ -317,11 +326,13 @@ export class CommitGraphEngineSession<TSource extends RowTopology, TCommit exten
 		input: CommitGraphSessionUpdate<TSource, TCommit>,
 		syntheticChildren: ReadonlySet<Sha> | undefined,
 		pinnedShas: readonly Sha[] | undefined,
+		mergedHeadShas: readonly Sha[] | undefined,
 	): void {
 		this._identity = input.identity;
 		this._viewKey = input.viewKey;
 		this._syntheticChildren = syntheticChildren;
 		this._pinnedShas = pinnedShas;
+		this._mergedHeadShas = mergedHeadShas;
 	}
 
 	private reset(
@@ -344,7 +355,12 @@ export class CommitGraphEngineSession<TSource extends RowTopology, TCommit exten
 		this._wipSegmentTips = new Set();
 		this._resume = undefined;
 		this._lastIndexedSegmentByTip.clear();
-		this.rememberInput(input, normalizedSet(input.syntheticChildren), normalizedArray(input.pinnedShas));
+		this.rememberInput(
+			input,
+			normalizedSet(input.syntheticChildren),
+			normalizedArray(input.pinnedShas),
+			normalizedArray(input.mergedHeadShas),
+		);
 		return this.state({ kind: 'reset', source: source });
 	}
 

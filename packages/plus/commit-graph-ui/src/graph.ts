@@ -1,6 +1,6 @@
 import type { RowAdornment, RowAdornmentProvider } from '@gitkraken/commit-graph/engine/adornments.js';
 import { AdornmentRegistry, RowAdornmentInvalidateEvent } from '@gitkraken/commit-graph/engine/adornments.js';
-import { collectReachable } from '@gitkraken/commit-graph/engine/layout.js';
+import { collectReachable, identifyFirstParentChain } from '@gitkraken/commit-graph/engine/layout.js';
 import {
 	buildChildrenBySha,
 	collectForkLanes,
@@ -2897,6 +2897,32 @@ export class GlCommitGraph extends LitElement {
 		return undefined;
 	}
 
+	// Branch heads whose tip sits ON the trunk's own line — fully merged branches, which have no history of
+	// their own for Git to draw. The engine gives each one a short lane of its own on its tip row and hands
+	// that lane back at the tip's parent (see `ComputeColumnsOptions.mergedHeadShas`), so every branch reads
+	// as its own line and a merged one visibly merges into the trunk right below its tip. Local heads only —
+	// a remote pointing at the same commit would just stack a duplicate lane on the same row — and the trunk
+	// is HEAD, falling back to the newest loaded row when HEAD isn't in the window.
+	private collectMergedBranchHeadShas(
+		rows: readonly CommitGraphSourceRow[],
+		headSha: string | undefined,
+		pinnedSha: string | undefined,
+	): string[] | undefined {
+		const trunkSha = headSha ?? rows[0]?.sha;
+		if (trunkSha == null) return undefined;
+
+		const trunkChain = identifyFirstParentChain(rows, [trunkSha]);
+		const mergedHeads: string[] = [];
+		for (const row of rows) {
+			const heads = row.heads;
+			if (heads == null || heads.length === 0) continue;
+			if (!trunkChain.has(row.sha) || row.sha === trunkSha || row.sha === pinnedSha) continue;
+
+			mergedHeads.push(row.sha);
+		}
+		return mergedHeads.length > 0 ? mergedHeads : undefined;
+	}
+
 	// Client-side branches-visibility + hidden-ref row filter. A commit/merge row survives iff it is
 	// reachable (full parent DAG) from at least one VISIBLE ref tip; a stash row survives iff its base
 	// commit is; WIP and the current HEAD's own row always survive — see `keepRowUnderRefVisibility`.
@@ -3088,13 +3114,19 @@ export class GlCommitGraph extends LitElement {
 		const pinnedSha = this.resolvePinnedSha(sourceRows);
 		this.pinnedSha = pinnedSha;
 
+		// Fully merged branch tips get a short lane of their own that merges back into the trunk, so a branch
+		// stays visible as its own line even when every commit it points at is already on the trunk's line.
+		const headSha = rows.find(row => row.heads?.some(head => head.isCurrentHead))?.sha;
+		const mergedHeadShas = this.collectMergedBranchHeadShas(sourceRows, headSha, pinnedSha);
+
 		const engineStartedAt = debugBuild ? performance.now() : 0;
 		const state = this.engineSession.update({
 			identity: this.repoFamily ?? this.repoPath,
 			sourceRows: sourceRows,
 			toCommit: row => this.profile.rowAdapter(row, idLength, this.repoPath, this.pinnedRef?.id, this.hasRemotes),
-			headSha: rows.find(row => row.heads?.some(head => head.isCurrentHead))?.sha,
+			headSha: headSha,
 			pinnedShas: pinnedSha != null ? [pinnedSha] : undefined,
+			mergedHeadShas: mergedHeadShas,
 			syntheticChildren: this.scopeAnchors.syntheticChildren,
 			viewKey: this._scopeIdentity,
 		});

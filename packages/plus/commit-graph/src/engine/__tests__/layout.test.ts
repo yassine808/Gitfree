@@ -230,6 +230,76 @@ suite('engine/layout pinned columns', () => {
 	});
 });
 
+suite('engine/layout merged head lanes', () => {
+	// Two merged branch tips on a linear trunk: A→B→C→D, where B and C each carry a branch that is
+	// already merged (its tip IS a trunk commit). Git has no history to draw for them, so each tip gets a
+	// lane for its own row only and the lane is handed back at its parent — a line that merges into the
+	// trunk right below the tip.
+	test('a merged tip keeps its dot on its own lane for one row, then merges back', () => {
+		const { rows: out } = computeColumnsAndSegments(fixtures.linear(), { mergedHeadShas: ['C'] });
+		assert.deepStrictEqual(
+			out.map(r => [r.sha, r.column]),
+			[
+				['A', 0],
+				['B', 0],
+				['C', 1],
+				['D', 0],
+			],
+		);
+		// The trunk's lane segment still owns the detoured row — its dot is drawn one lane over, but the
+		// commit belongs to the lane it sits beside (fold/ghost-ref consumers read this).
+		const { segments } = computeColumnsAndSegments(fixtures.linear(), { mergedHeadShas: ['C'] });
+		assert.deepStrictEqual([...segments[0].commitShas], ['A', 'B', 'C', 'D']);
+	});
+
+	test('the detour lane is reused, so N merged tips do not widen the graph', () => {
+		const { rows: out } = computeColumnsAndSegments(fixtures.linear(), { mergedHeadShas: ['B', 'C'] });
+		assert.deepStrictEqual(
+			out.map(r => [r.sha, r.column]),
+			[
+				['A', 0],
+				['B', 1],
+				['C', 1],
+				['D', 0],
+			],
+		);
+	});
+
+	test('a merged tip with no reservation (topmost loaded row) keeps its natural lane', () => {
+		// A is the top row: no child reserved it, so there is no trunk lane to merge back into.
+		const { rows: out } = computeColumnsAndSegments(fixtures.linear(), { mergedHeadShas: ['A'] });
+		assert.deepStrictEqual(
+			out.map(r => r.column),
+			[0, 0, 0, 0],
+		);
+	});
+
+	test('an unloaded merged head is ignored', () => {
+		const { rows: out } = computeColumnsAndSegments(fixtures.linear(), { mergedHeadShas: ['missing'] });
+		assert.deepStrictEqual(
+			out.map(r => r.column),
+			[0, 0, 0, 0],
+		);
+	});
+
+	test('a pinned head is never detoured (its own lane already exists)', () => {
+		const { rows: out } = computeColumnsAndSegments(fixtures.linear(), {
+			pinnedShas: ['A'],
+			mergedHeadShas: ['B'],
+		});
+		// B is on the pinned trunk chain; the pin owns that lane, so B stays on it.
+		assert.deepStrictEqual(
+			out.map(r => [r.sha, r.column]),
+			[
+				['A', 0],
+				['B', 0],
+				['C', 0],
+				['D', 0],
+			],
+		);
+	});
+});
+
 suite('engine/layout identifyFirstParentChain', () => {
 	test('walks first-parent from the head and unions converging chains', () => {
 		const rows = [row('A', ['B', 'X']), row('X', ['C']), row('B', ['C']), row('C', [])];

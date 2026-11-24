@@ -13,8 +13,18 @@
 - [x] Add the GradientASCII backdrop behind the Commit Graph
 - [x] Show the backdrop behind Working Changes too, darker than the graph
 - [x] Offer "create / connect a repository" from the graph's "No repository open" screen when the open folder isn't a repo
+- [ ] Color graph branch lanes per branch (each lane keeps its color, GitKraken/PR style) — blocked on confirming what Yassine sees today
+- [x] Give every branch its own line in the graph, merging back into the trunk when the branch is merged
+- [ ] Background settings panel (gradient ASCII on/off + image import + solid colors)
 
 ## Log
+
+### 2026-11-24 — A line per branch, merged branches merge back into the trunk
+
+- Goal: Yassine's graph shows one line for every branch because the branches are fully merged (`freebuff`, `listener`, `sonar-fixes`, … are all ancestors of `main`, so Git has no separate history to draw). He wants each branch on its own line, and a merged branch's line to merge into the trunk — like the reference screenshot's branch lanes.
+- Done: the engine gained `mergedHeadShas` (`ComputeColumnsOptions`, `processGraphRows`, `CommitGraphEngineSession.update`). A head listed there keeps its dot on a lane of its own for its tip row only: `assignColumnForRow` claims a fresh column, pre-reserves the first parent on the trunk column the child held, and the existing reservation conflict hands the detour lane back at the merge-back row — so the branch's line is one row long, merges into the trunk right below its tip, and the lane is immediately reusable (N merged branches do not widen the graph). `canReplaceReservation` excludes detour rows so a detour can never drag its parent onto the lane it is about to free, and the row stays a member of the trunk's lane segment. The webview resolves the merged tips with `identifyFirstParentChain` (HEAD, falling back to the newest row, is the trunk; local heads only, pinned head excluded) in `collectMergedBranchHeadShas` and passes them from `recomputeRows`.
+- Verified: a fixture run over `D:\Projects\unlimited opencode` (399 rows, 9 merged local heads) put `0dc2265 freebuff` on column 1 with its neighbours on column 0 and max column unchanged at 5, with the edge pair (`ending` on column 0, `starting` on column 1) the renderer already draws as a merge-back; 5 new engine tests (310 passing in `packages/plus/commit-graph`), 69 passing in `commit-graph-ui`, `tsc -b packages/plus/commit-graph` and `tsc -b tsconfig.browser.json` (only the 4 pre-existing errors), `oxlint --type-aware --type-check` and `oxfmt --check` clean.
+- Next: reload the extension and look at the graph in `unlimited opencode`; if the one-row detour reads as noise, the next step is a dot per ref instead of a moved dot.
 
 ### 2026-11-24 — Graph "No repository open": set up the open folder
 
