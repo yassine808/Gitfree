@@ -5,4 +5,4 @@
 - [x] Make the AI generate the commit message faster
 - [ ] add "import images for background" + suggested ones like nature, mountain etc and solid colors
 - [ ] color each branch lane in the commit graph differently (like pull requests, e.g. teal main line with a blue side branch)
-- [ ] add a settings button at the top right of the app (next to Launchpad) that opens a window with a switch to turn the gradient ASCII background on/off; when it's off, show only the color hex
+- [x] add a settings button at the top right of the app (next to Launchpad) that opens a window with a switch to turn the gradient ASCII background on/off; when it's off, show only the color hex

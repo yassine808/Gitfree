@@ -11,6 +11,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { when } from 'lit/directives/when.js';
 import { isMac } from '@env/platform.js';
 import type { CustomEventType } from '@gitlens/components/components/element.js';
+import { cspStyleMap } from '@gitlens/components/cspStyleMap.directive.js';
 import type { GitGraphRow, GitGraphRowKind } from '@gitlens/git/models/graph.js';
 import { uncommitted } from '@gitlens/git/models/revision.js';
 import type { SearchQuery } from '@gitlens/git/models/search.js';
@@ -113,6 +114,8 @@ import type {
 import { sidebarActionsContext } from './sidebar/sidebarContext.js';
 import type { SidebarActions } from './sidebar/sidebarState.js';
 import { SidebarOverlayController } from './sidebarOverlayController.js';
+import type { GraphBackgroundPreferences } from './utils/background.utils.js';
+import { getGraphBackgroundPreferences } from './utils/background.utils.js';
 import type { SelectionBranch } from './utils/branchSelection.utils.js';
 import { getOverviewBranchSelectionSha } from './utils/branchSelection.utils.js';
 import { resolveMinimapShown } from './utils/minimap.utils.js';
@@ -732,6 +735,16 @@ export class GraphApp extends SignalWatcher(LitElement) {
 	 *  context-menu action. Cleared once `gl-graph-timeline` reports it applied. */
 	@state()
 	private _timelineScope?: { type: 'file' | 'folder'; relativePath: string };
+
+	/** The header's Background Settings preference — animated gradient on/off, plus the solid
+	 *  backdrop used when it's off. Seeded from webview-local storage; `gl-graph-background-settings`
+	 *  persists every change and announces it, and this mirror drives the backdrop render. */
+	@state()
+	private _background = getGraphBackgroundPreferences();
+
+	private readonly handleBackgroundChange = (e: CustomEvent<GraphBackgroundPreferences>): void => {
+		this._background = e.detail;
+	};
 
 	/** Captured visualization mode prior to a forced `'timeline'` flip in `openTimelineScope`,
 	 *  so `handleTimelineScopeApplied` can restore the user's preferred mode (e.g. Treemap)
@@ -1918,8 +1931,13 @@ export class GraphApp extends SignalWatcher(LitElement) {
 		// `renderDetailsPanel`/`renderGraphPaneContent`, which guards mode switches, not this).
 		const noRepos = this.graphState.repositories?.length === 0;
 		return html`
-			<div class="graph">
-				<gl-gradient-ascii></gl-gradient-ascii>
+			<div
+				class="graph"
+				style=${cspStyleMap({
+					backgroundColor: this._background.gradient ? undefined : this._background.color,
+				})}
+			>
+				${when(this._background.gradient, () => html`<gl-gradient-ascii></gl-gradient-ascii>`)}
 				${when(
 					!noRepos,
 					() => html`
@@ -1943,6 +1961,7 @@ export class GraphApp extends SignalWatcher(LitElement) {
 							@gl-graph-scope-to-branch=${this.handleScopeToBranchFromHeader}
 							@gl-graph-show-pr-sheet=${this.handleShowPrSheet}
 							@gl-graph-show-feedback=${this.handleShowFeedback}
+							@gl-graph-background-change=${this.handleBackgroundChange}
 						></gl-graph-header>
 					`,
 				)}

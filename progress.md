@@ -60,3 +60,10 @@
 - Done: wrote `AGENTS.md` (layout, commands, generated files, conventions). Ported `GradientASCII` from React/TypeScript to a vanilla WebGL2 renderer (`gradientAsciiRenderer.ts`) wrapped in a `<gl-gradient-ascii>` Lit element, with the requested settings as defaults (purple/black ramp, horizon, cell 18, etc.). Mounted it full-bleed in `GraphApp` behind the header/workspace; the graph host is transparent so the effect shows through, while the details pane keeps its solid surface.
 - Verified: `oxlint --type-aware --type-check` and `oxfmt --check` clean on the changed files; `tsc -b src/webviews/apps` reports only the 4 pre-existing errors; `pnpm run build:webviews` compiled; a standalone Playwright/Chromium render of the component produced the purple ASCII horizon (screenshot checked); `python install.py` built, packaged (4.46 MB VSIX) and installed cleanly.
 - Next: reload VS Code and confirm the graph backdrop visually; tune intensity/performance if it is too strong.
+
+### 2026-11-24 - Background Settings button
+
+- Goal: add the header settings button from `todo.md`: a switch for the gradient ASCII background, and the solid color's hex when it is off.
+- Done: new `gl-graph-background-settings` gear beside the Launchpad opens a popover with a `gl-switch` for the gradient and, while off, a color picker plus an editable hex field. `graph-app` swaps `gl-gradient-ascii` for a solid backdrop (`cspStyleMap`); the preference is webview-local (`localStorage` via `graph/utils/background.utils.ts`) and normalized to `#rrggbb`. Regenerated the English catalog; marked the todo item done.
+- Verified: `tsc -b tsconfig.browser.json` reports only the 4 pre-existing errors; `oxlint --type-aware --type-check` and `oxfmt --check` clean on the touched files; `pnpm run check:l10n` validated 6975 runtime messages.
+- Next: reload the window and try the gear in the graph header.
