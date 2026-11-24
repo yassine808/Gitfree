@@ -23,6 +23,11 @@ patches/             pnpm patches
 dist/                build output (gitignored)
 ```
 
+## Working notes
+
+Local task state lives in `.dev/` (`progress.md`, `todo.md`). It is gitignored and never shipped in the
+VSIX, so the repository root stays project-only.
+
 ## Commands
 
 | Task                           | Command                                      |

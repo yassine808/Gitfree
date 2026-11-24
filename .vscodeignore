@@ -2,6 +2,7 @@
 .augment/**
 .claude/**
 .codegen-cache/**
+.dev/**
 .devcontainer/**
 .github/**
 .husky/**
@@ -36,6 +37,9 @@ tests/**
 .mailmap
 .mcp.json
 .oxfmtrc.json
+.oxlintrc.ci.json
+.oxlintrc.json
+.stylelintignore
 .vscode-agent.json
 .vscode-test.mjs
 .yarnrc
@@ -48,10 +52,12 @@ contributions.json
 contributions.schema.json
 custom-elements.json
 custom-elements-manifest.config.mjs
+install.py
 pnpm-lock.yaml
 pnpm-workspace.yaml
 README.pre.md
 svgo.config.js
+stylelint.config.mjs
 tsconfig*.json
 tsconfig*.tsbuildinfo
 webpack.config*.mjs
