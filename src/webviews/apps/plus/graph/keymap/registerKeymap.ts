@@ -5,7 +5,6 @@ import type { KeymapDispatcher } from '@gitlens/utils/keys/keymapDispatcher.js';
 import type { GraphDisplayMode, GraphSidebarPanel } from '../../../../plus/graph/protocol.js';
 import type { GlFileTreePane } from '../../../shared/components/tree/gl-file-tree-pane.js';
 import type { GlTreeView } from '../../../shared/components/tree/tree-view.js';
-import type { OverviewBarItem, OverviewBarSelectDetail } from '../components/gl-graph-overview-bar.js';
 import type { GlGraphHeader } from '../graph-header.js';
 import type { GlGraphWrapper } from '../graph-wrapper/graph-wrapper.js';
 import type { GlGraphSidebarPanel } from '../sidebar/sidebar-panel.js';
@@ -43,8 +42,6 @@ export type GraphKeymapActions = {
 	graphHeader(): GlGraphHeader | undefined;
 	sidebarPanelEl(): GlGraphSidebarPanel | undefined;
 	shouldAutoCollapseOverlay(): boolean;
-	overviewBarItems(): readonly OverviewBarItem[];
-	selectOverviewBarItem(detail: OverviewBarSelectDetail, options?: { returnFocusToGraph?: boolean }): Promise<void>;
 	isVirtualRepo(): boolean;
 	activateSidebarPanel(panel: GraphSidebarPanel): void;
 	sidebarEnabled(): boolean;
@@ -174,28 +171,6 @@ export function registerGraphKeymap(keymap: KeymapDispatcher<GraphKeymapScope>, 
 			sheet: { group: 'footer', label: l10n.t('{keys} shows this reference'), order: 2 },
 			run: () => {
 				actions.showShortcuts();
-				return true;
-			},
-		},
-		{
-			keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'],
-			scope: 'webview',
-			when: [actions.isGraphModeShortcut],
-			sheet: {
-				group: 'goto',
-				label: l10n.t('Recent worktrees'),
-				order: 8,
-				keysOverride: ['Digit1', 'sep:…', 'Digit0'],
-			},
-			run: (e, chordIndex) => {
-				const item = actions.overviewBarItems()[chordIndex];
-				if (item == null) return false;
-
-				const fromGraph = e.composedPath().some(el => el === actions.graph());
-				void actions.selectOverviewBarItem(
-					{ id: item.id, branch: item.branch, repoPath: item.repoPath },
-					{ returnFocusToGraph: fromGraph },
-				);
 				return true;
 			},
 		},

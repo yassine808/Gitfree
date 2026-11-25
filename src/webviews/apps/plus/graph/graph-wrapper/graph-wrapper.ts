@@ -956,7 +956,7 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 		// row, so this is the only thing peers are used for: a scoped branch checked out in another
 		// worktree still surfaces that worktree's working changes, and nothing else does. Interleaving a
 		// row per worktree buried the history under a stack of identical "Working Changes" rows;
-		// worktree awareness lives in the overview bar and the sidebar instead.
+		// worktree awareness lives in the sidebar and the overview cards instead.
 		let focalPeerId: string | undefined;
 		let focalPeerWipRow: GraphWipRow | undefined;
 		if (scope != null && scopedPeers != null) {
@@ -3438,7 +3438,7 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 				workDirStats: incoming.workDirStats,
 				workDirStatsStale: false,
 				// Retire the probe's cheap bit against the authoritative counts — see the matching note in
-				// `mergeWipState`; these two merges have to agree or the WIP bar and the row disagree.
+				// `mergeWipState`; these two merges have to agree or the hover and the row disagree.
 				hasChanges: hasDirtyCounts(incoming.workDirStats),
 				pausedOpStatus: incoming.pausedOpStatus,
 				hasConflicts: incoming.hasConflicts,

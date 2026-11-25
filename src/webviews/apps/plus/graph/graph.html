@@ -19,6 +19,43 @@
 				font-display: block;
 				src: url('#{webroot}/media/seti.woff') format('woff');
 			}
+			html,
+			body {
+				height: 100%;
+			}
+			body {
+				margin: 0;
+			}
+			gl-graph-apphost {
+				display: block;
+				height: 100%;
+			}
+			/* First-paint splash: visible while the webview bundle loads, replaced by Lit's first render. */
+			.boot-splash {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				height: 100%;
+				min-height: 12rem;
+			}
+			.boot-splash__spinner {
+				width: 2.4rem;
+				height: 2.4rem;
+				border: 0.2rem solid var(--vscode-progressBar-background, #0e7ad8);
+				border-right-color: transparent;
+				border-radius: 50%;
+				animation: boot-spin 0.9s linear infinite;
+			}
+			@keyframes boot-spin {
+				to {
+					transform: rotate(360deg);
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.boot-splash__spinner {
+					animation-duration: 2.4s;
+				}
+			}
 		</style>
 		<script type="application/javascript" nonce="#{cspNonce}">
 			window.webpackResourceBasePath = '#{webroot}/';
@@ -31,6 +68,8 @@
 		#{hostEnvironment}
 		data-vscode-context='{ "preventDefaultContextMenuItems": true, "webview": "#{webviewId}", "webviewInstance": "#{webviewInstanceId}" }'
 	>
-		<gl-graph-apphost name="GraphView" placement="#{placement}" context="#{state}"></gl-graph-apphost>
+		<gl-graph-apphost name="GraphView" placement="#{placement}" context="#{state}"
+			><div class="boot-splash" role="presentation"><div class="boot-splash__spinner"></div></div
+		></gl-graph-apphost>
 	</body>
 </html>

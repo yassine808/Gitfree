@@ -325,53 +325,6 @@ export const graphCoachMarks: Record<GraphCoachMarkType, GraphCoachMarkContent> 
 					${localizedContent(l10n.t({ message: 'Swap {filesChanged} for {contributors} to see who did the work.', comment: ['{filesChanged} is the styled label “Files Changed”.', '{contributors} is the styled label “Contributors”.'] }), { filesChanged: html`<span class="chip chip--ui">${l10n.t('Files Changed')}</span>`, contributors: html`<span class="chip chip--ui">${l10n.t('Contributors')}</span>` })}
 				</p>`,
 	},
-	// Same tier as `details` — whichever arms first shows first, the other queues.
-	overviewBar: {
-		title: l10n.t('Track Every Worktree from Here'),
-		icon: 'gl-worktree',
-		// Below `details` so a first open shows the details tip first — this one stays queued and
-		// opens once that closes.
-		priority: 0,
-		// The "Double-click" row below is static text describing the default
-		// `graph.doubleClickWorktreeAction`: these marks are for new users, so a changed setting isn't tracked.
-		body: () =>
-			html`<p class="lede">
-					${l10n.t('Each pill is a worktree — its changes, its agents, its branch — one click from anywhere.')}
-				</p>
-				<div class="rows">
-					<div class="row">
-						<code-icon class="row__icon" icon="arrow-right"></code-icon>
-						<div class="row__body">
-							${l10n.t("Click a pill to jump to that worktree's working changes")}
-						</div>
-					</div>
-					<div class="row">
-						<code-icon class="row__icon" icon="gl-scope"></code-icon>
-						<div class="row__body">
-							${localizedContent(l10n.t({ message: '{doubleClick} a pill to scope the graph to that worktree', comment: ['{doubleClick} is the styled label “Double-click”.'] }), { doubleClick: html`<strong>${l10n.t('Double-click')}</strong>` })}
-						</div>
-					</div>
-					<div class="row">
-						<span class="dot dot--dirty"></span>
-						<div class="row__body">
-							${localizedContent(l10n.t({ message: '{dot} — uncommitted changes sitting there', comment: ['{dot} is the styled label “Dot”.'] }), { dot: html`<strong>${l10n.t('Dot')}</strong>` })}
-						</div>
-					</div>
-					<div class="row">
-						<code-icon class="row__icon" icon="robot"></code-icon>
-						<div class="row__body">
-							${localizedContent(l10n.t({ message: '{robot} — live agent sessions, with a count', comment: ['{robot} is the styled label “Robot”.'] }), { robot: html`<strong>${l10n.t('Robot')}</strong>` })}
-						</div>
-					</div>
-					<div class="row">
-						<code-icon class="row__icon" icon="target"></code-icon>
-						<div class="row__body">
-							${l10n.t('The markers beneath jump to HEAD, upstream, or the merge target')}
-						</div>
-					</div>
-				</div>
-				<p class="footnote">${l10n.t('Digits 1–9 and 0 jump to recent worktrees.')}</p>`,
-	},
 	kanban: {
 		title: l10n.t('Your Agents, on a Board'),
 		icon: 'gl-kanban-view',
@@ -478,22 +431,6 @@ export const graphCoachMarks: Record<GraphCoachMarkType, GraphCoachMarkContent> 
 						</div>
 					</div>
 				</div>`,
-	},
-	// Fires right after the follow-terminal controller moves the selection — announces something that
-	// just happened, so it must win same-frame arbitration against every other mark.
-	followTerminal: {
-		title: l10n.t('Following Your Active Terminal'),
-		icon: 'terminal',
-		priority: 4,
-		lightbulb: false,
-		action: { label: l10n.t('Turn Off'), command: 'gitlens.graph.followTerminalOff' },
-		body: () =>
-			html`<p class="lede">
-					${l10n.t('The graph selected the working changes for the worktree your active terminal — or Claude Code tab — is in.')}
-				</p>
-				<p class="footnote">
-					${l10n.t('Switching terminals keeps it in step. Turn this off anytime from the view\'s overflow menu ("Stop Following Active Terminal").')}
-				</p>`,
 	},
 	worktreeScoped: {
 		title: l10n.t("You're Scoped to a Worktree"),

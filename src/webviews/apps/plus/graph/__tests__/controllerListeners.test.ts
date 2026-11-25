@@ -1,7 +1,6 @@
 import * as assert from 'assert';
 import type { ReactiveControllerHost } from 'lit';
 import { JumpToastController } from '../jumpToastController.js';
-import { OverviewBarController } from '../overviewBarController.js';
 
 /**
  * The app shell wires several controller methods directly as Lit event listeners
@@ -35,18 +34,9 @@ suite('graph app controller listeners', () => {
 			fakeHost as unknown as ReactiveControllerHost & EventTarget,
 			{ graph: () => undefined } as unknown as never,
 		);
-		const overviewBar = new OverviewBarController(fakeHost, {
-			graphState: () => undefined,
-			graph: () => undefined,
-			scopeToBranchByName: () => Promise.resolve(),
-			fetchSelectedWorktreeWipStats: () => Promise.resolve(),
-		} as unknown as never);
 
 		for (const method of ['onNavigationLoading', 'onNavigationFailed', 'onEdgeSearch']) {
 			assertListenerBound(jumpToast, method);
-		}
-		for (const method of ['onJump', 'onSelect', 'onFocus', 'onStatsNeeded']) {
-			assertListenerBound(overviewBar, method);
 		}
 	});
 });

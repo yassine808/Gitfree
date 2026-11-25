@@ -345,6 +345,17 @@ export const titlebarStyles = css`
 		flex-shrink: 1;
 	}
 
+	.titlebar__private-lock {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		color: var(--vscode-descriptionForeground);
+	}
+
+	.titlebar__private-lock code-icon {
+		--code-icon-size: 1.4rem;
+	}
+
 	/* Repo yields width before the branch. Keep this much higher than the
 		   sibling shrink factor so the branch doesn't lose even a few pixels
 		   before the repo reaches its compact floor. */

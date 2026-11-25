@@ -1562,25 +1562,6 @@
 						"scope": "window",
 						"order": 753
 					},
-					"gitlens.graph.overviewBar.visibility": {
-						"type": "string",
-						"default": "dirtyWorktrees",
-						"enum": [
-							"always",
-							"worktrees",
-							"dirtyWorktrees",
-							"never"
-						],
-						"enumDescriptions": [
-							"%config.graph.overviewBar.visibility.enumDescriptions.0%",
-							"%config.graph.overviewBar.visibility.enumDescriptions.1%",
-							"%config.graph.overviewBar.visibility.enumDescriptions.2%",
-							"%config.graph.overviewBar.visibility.enumDescriptions.3%"
-						],
-						"markdownDescription": "%config.graph.overviewBar.visibility.markdownDescription%",
-						"scope": "window",
-						"order": 754
-					},
 					"gitlens.graph.defaultItemLimit": {
 						"type": "number",
 						"default": 500,

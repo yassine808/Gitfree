@@ -102,7 +102,6 @@ import type {
 	GraphMinimapWheelEvent,
 	GraphMinimapZoomChangeEvent,
 } from './minimap/minimap.js';
-import { OverviewBarController } from './overviewBarController.js';
 import { sameScopeOrigin } from './sidebar/branchActions.utils.js';
 import { groupPullRequestsByStack } from './sidebar/pullRequestStacks.utils.js';
 import type { GlGraphSidebarPanel, GraphSidebarPanelSelectEventDetail } from './sidebar/sidebar-panel.js';
@@ -145,13 +144,16 @@ import './components/gl-graph-preview-banner.js';
 import './components/gl-graph-jump-toast.js';
 import './components/gl-graph-kanban.js';
 import './components/gl-graph-keyboard-shortcuts.js';
-import './components/gl-graph-overview-bar.js';
 import './components/gl-graph-timeline.js';
 import './components/gl-graph-visualizations.js';
 
 const sidebarDefaultPct = 20;
 const sidebarMinPct = 15;
 const sidebarMaxPct = 80;
+
+/** How long after a scope change the reveal is re-asserted — the restructure's geometry settles
+ *  inside a few frames, and this matches the old double-click grace window. */
+const scopeRevealReassertMs = 300;
 
 const detailsDefaultPct = 50;
 const detailsMinPct = 20;
@@ -195,7 +197,6 @@ type DetailsVisibleTrigger =
 	| 'request-compare'
 	| 'request-mode'
 	| 'request-agents'
-	| 'request-graph-wip-bar'
 	| 'auto-restore';
 
 @customElement('gl-graph-app')
@@ -397,30 +398,6 @@ export class GraphApp extends SignalWatcher(LitElement) {
 	 *  (see {@link DragShiftHintController}). */
 	private readonly dragShiftHint = new DragShiftHintController(this);
 
-	/** The overview/WIP bar: item building, pill select/focus/jump handlers, and lazy stats fetches
-	 *  (see {@link OverviewBarController}); wired here with closures over this element's own state. */
-	private readonly overviewBar = new OverviewBarController(this, {
-		graph: () => this.graph,
-		graphState: () => this.graphState,
-		updateComplete: () => this.updateComplete,
-		fallbackRepoPath: () => this.fallbackRepoPath,
-		primaryWipRowId: () => this.primaryWipRowId,
-		ensureGraphDisplayMode: () => this.ensureGraphDisplayMode(),
-		getFiltersService: () => this.getFiltersService(),
-		waitForState: (predicate, timeoutMs) => this.waitForState(predicate, timeoutMs),
-		selectedCommitRepoPath: () => this._selectedCommit?.repoPath,
-		selectWip: repoPath => {
-			this._selectedCommit = { sha: uncommitted, repoPath: repoPath };
-			this._selectedCommits = undefined;
-		},
-		openWipDetails: (repoPath, sha, target, trigger) => this.openWipDetails(repoPath, sha, target, trigger),
-		emitDetailsVisibilityTelemetry: (visible, trigger) => this.emitDetailsVisibilityTelemetry(visible, trigger),
-		scopeToBranchByName: (branchName, upstreamName, options) =>
-			this.scopeToBranchByName(branchName, upstreamName, options),
-		fetchSelectedWorktreeWipStats: sha => this.fetchSelectedWorktreeWipStats(sha),
-		followRowAfterRebind: (rowId, repoPath) => this.followRowAfterRebind(rowId, repoPath),
-	});
-
 	/** Stable `pushOverlay` reference for surfaces that register themselves on the Esc stack through a
 	 *  property (the hover card) — a fresh bind per render would dirty the property every update. */
 	private readonly pushOverlay = (entry: OverlayEntry): Disposable => this.keymap.pushOverlay(entry);
@@ -483,8 +460,8 @@ export class GraphApp extends SignalWatcher(LitElement) {
 	}
 
 	/** Gates a binding to graph mode only — kanban/visualizations hide the graph subtree behind
-	 *  `renderGraphPaneContent`'s short-circuit, so graph-only shortcuts (ref finder, overview-bar
-	 *  digits, the Shift+letter toggles) must not fire there. NOTE: graph mode does NOT guarantee
+	 *  `renderGraphPaneContent`'s short-circuit, so graph-only shortcuts (ref finder, the Shift+letter
+	 *  toggles) must not fire there. NOTE: graph mode does NOT guarantee
 	 *  `this.graph` exists — the gated / no-repo screens replace the whole graph subtree — so run
 	 *  bodies must still null-guard it. */
 	private readonly isGraphModeShortcut = (): boolean => this.displayMode === 'graph';
@@ -584,12 +561,6 @@ export class GraphApp extends SignalWatcher(LitElement) {
 	 *  the flag below flips the live value and would lift the deferral in the session that set it. */
 	@state()
 	private _bannerDeferredBefore?: boolean;
-
-	/** True once the follow-terminal controller's first passive reveal (`revealOnly`) has landed —
-	 *  latched for the session; NEVER reset. The `followTerminal` coach mark's own dismissed/seen
-	 *  guards handle showing it only once ever. */
-	@state()
-	private _followTerminalRevealed = false;
 
 	@consume({ context: graphServicesContext, subscribe: true })
 	private services?: typeof graphServicesContext.__context__;
@@ -803,8 +774,6 @@ export class GraphApp extends SignalWatcher(LitElement) {
 			graphHeader: () => this.graphHeader,
 			sidebarPanelEl: () => this.sidebarPanelEl,
 			shouldAutoCollapseOverlay: () => this.sidebarOverlay.shouldAutoCollapse(),
-			overviewBarItems: () => this.overviewBar.items,
-			selectOverviewBarItem: (detail, options) => this.overviewBar.selectItem(detail, options),
 			isVirtualRepo: () => this.isVirtualRepo,
 			activateSidebarPanel: panel => this.activateSidebarPanel(panel),
 			sidebarEnabled: () => this.graphState.config?.sidebar ?? false,
@@ -1151,7 +1120,6 @@ export class GraphApp extends SignalWatcher(LitElement) {
 		capturedComparison?: CapturedComparison;
 		agentSessionId?: string;
 		revealOnly?: boolean;
-		followed?: boolean;
 		onlyIfWipSelected?: boolean;
 	}): Promise<void> {
 		const {
@@ -1165,7 +1133,6 @@ export class GraphApp extends SignalWatcher(LitElement) {
 			capturedComparison,
 			agentSessionId,
 			revealOnly,
-			followed,
 			onlyIfWipSelected,
 		} = pending;
 
@@ -1257,7 +1224,7 @@ export class GraphApp extends SignalWatcher(LitElement) {
 				// Any WIP selection, not just the `uncommitted` revision — actions target `wip::<path>` row ids,
 				// and gating on the revision alone would reveal into a scope that still hides the row.
 				if (isWipSelectionSha(sha)) {
-					this.overviewBar.unscopeToRevealWip(rowSha);
+					this.unscopeToRevealWip(rowSha);
 				}
 				void this.graph?.navigateToCommit(rowSha, { source: 'selection-sync', reveal: 'if-changed' });
 			}
@@ -1330,11 +1297,6 @@ export class GraphApp extends SignalWatcher(LitElement) {
 		const detailsAlreadyVisible = this.graphState.details?.visible === true;
 		if (revealOnly !== true) {
 			showDetails();
-		} else if (followed === true) {
-			// Only the follow controller's passive deliveries set `followed` — a manual Focus also
-			// sends `revealOnly` but must not trigger the follow coach mark.
-			// Latch — never reset; see `_followTerminalRevealed`'s own doc comment.
-			this._followTerminalRevealed = true;
 		}
 
 		await this.updateComplete;
@@ -1424,7 +1386,7 @@ export class GraphApp extends SignalWatcher(LitElement) {
 		repoPath: string,
 		sha: string,
 		target: 'compose' | 'review' | 'resolve' | 'agents' | undefined,
-		trigger: 'request-mode' | 'request-agents' | 'request-graph-wip-bar',
+		trigger: 'request-mode' | 'request-agents',
 	): Promise<void> {
 		this._selectedCommit = { sha: sha, repoPath: repoPath };
 		this._selectedCommits = undefined;
@@ -1443,7 +1405,7 @@ export class GraphApp extends SignalWatcher(LitElement) {
 
 	/** Force the graph into `graph` display mode so a row can actually be revealed. Returns true when it
 	 *  switched — the caller must then await a render before asking the (newly mounted) graph to reveal
-	 *  anything. Shared by the overview bar's pill selection and its row-marker jumps. */
+	 *  anything. Shared by the overview card's branch selection and the header's branch popover. */
 	private ensureGraphDisplayMode(): boolean {
 		const gs = this.graphState;
 		if (gs.displayMode === 'graph') return false;
@@ -2757,40 +2719,8 @@ export class GraphApp extends SignalWatcher(LitElement) {
 	}
 
 	private renderGraphContent(slot?: 'end') {
-		// Read once per render — the backing computed memoizes across renders, and the local var keeps
-		// the binding identity-stable for the two reads below. Empty array is the bar's hide condition —
-		// either there's no repo to anchor the primary pill to, or `overviewBar.visibility` hides it.
-		const overviewItems = this.overviewBar.items;
-		// `_selectedCommit.sha` is normalized to `uncommitted` for ALL WIP selections (the graph
-		// collapses secondary WIP rows to `uncommitted` at selection time), so the selected worktree
-		// is identified by `repoPath`, not `sha`. Resolve the selected pill by repoPath so selecting a
-		// secondary WIP highlights its own pill instead of the primary's.
-		const selectedCommit = this._selectedCommit;
-		const selectedWipId =
-			selectedCommit != null && isWipSelectionSha(selectedCommit.sha)
-				? overviewItems.find(i => i.repoPath === selectedCommit.repoPath)?.id
-				: undefined;
 		return html`
 			<div class="graph__graph-column" slot=${ifDefined(slot)}>
-				${
-					overviewItems.length > 0
-						? html`
-								<gl-graph-overview-bar
-									.items=${overviewItems}
-									.selectedId=${selectedWipId}
-									.statsOnHover=${this.graphState.config?.showWorktreeWipStats !== false}
-									?graph-ready=${this.coachMarksEligible}
-									?follow-terminal-revealed=${this._followTerminalRevealed}
-									@gl-graph-overview-bar-jump=${this.overviewBar.onJump}
-									@gl-graph-overview-bar-select=${this.overviewBar.onSelect}
-									@gl-graph-overview-bar-focus=${this.overviewBar.onFocus}
-									@gl-graph-overview-bar-stats-needed=${this.overviewBar.onStatsNeeded}
-									@gl-graph-show-pr-sheet=${this.handleShowPrSheet}
-									@gl-coachmark-action=${this.handleCoachMarkAction}
-								></gl-graph-overview-bar>
-							`
-						: nothing
-				}
 				<gl-graph-preview-banner></gl-graph-preview-banner>
 				<gl-graph-health-banner @gl-graph-show-git-health=${this.handleShowGitHealth}></gl-graph-health-banner>
 				<gl-graph-wrapper
@@ -3024,8 +2954,8 @@ export class GraphApp extends SignalWatcher(LitElement) {
 
 	/** The resolved details location: an explicit `right`/`bottom` config is a pin (ignores width);
 	 *  `auto` (the default) resolves to the width-driven `_autoEffectiveLocation`. Single source of
-	 *  truth for split orientation, the persisted-position key, the open animation, the WIP bar
-	 *  placement, the header toggle, and telemetry. */
+	 *  truth for split orientation, the persisted-position key, the open animation, the header toggle,
+	 *  and telemetry. */
 	get effectiveDetailsLocation(): 'right' | 'bottom' {
 		const configured = this.graphState.config?.detailsLocation ?? 'auto';
 		return configured === 'auto' ? this._autoEffectiveLocation : configured;
@@ -3146,7 +3076,7 @@ export class GraphApp extends SignalWatcher(LitElement) {
 
 	private emitDetailsVisibilityTelemetry(visible: boolean, trigger: DetailsVisibleTrigger): void {
 		if (visible) {
-			// `??=`, not `=`: the WIP-bar re-anchors an already-open panel by calling this directly
+			// `??=`, not `=`: a re-anchor of an already-open panel calls this directly
 			// (setDetailsVisible short-circuits when visibility is unchanged). Only start the dwell
 			// clock on a genuine open — a re-anchor must not reset it, or `graphDetails/closed`
 			// `duration` would measure from the last pill click instead of the original open.
@@ -3648,11 +3578,11 @@ export class GraphApp extends SignalWatcher(LitElement) {
 		e: CustomEvent<{ branchId: string; branchName: string; mergeTargetTipSha?: string }>,
 	): Promise<void> {
 		// Toggle: clicking the card whose branch is already the active scope clears the scope
-		// instead of re-scoping. Mirror the overview bar's scope-clearing click — clear, wait for
-		// the host round-trip to settle, then re-reveal the branch so the user keeps their place.
+		// instead of re-scoping. Clear, wait for the host round-trip to settle, then re-reveal the
+		// branch so the user keeps their place.
 		if (this.graphState.scope?.branchRef === e.detail.branchId) {
 			this.graphState.clearScope();
-			// Same settled-state predicate as the overview bar's scope-clearing click.
+			// Same settled-state predicate as the scope popover's scope-clearing click.
 			await this.waitForState(
 				() => this.graphState.scope == null && this.graph?.isScopeProjectionActive() !== true,
 			);
@@ -3701,6 +3631,43 @@ export class GraphApp extends SignalWatcher(LitElement) {
 		if (this.sidebarOverlay.shouldAutoCollapse()) {
 			this.graph?.focus();
 		}
+	}
+
+	/** Navigates to a just-applied scope's selection, then re-asserts the reveal once the
+	 *  restructure's geometry settles. The projection flag flips before the virtualizer re-measures
+	 *  the restructured rows, so the first reveal can scroll stale geometry and get clamped when the
+	 *  re-measure lands — selection right, viewport wrong. The re-assert is a visual no-op when the
+	 *  first reveal landed (same target, no flash), and is dropped when a newer scope owns the view
+	 *  by then. */
+	private revealForScope(sha: string, ref: string, branchRef: string, source: 'sidebar' | 'overview'): void {
+		void this.graph?.navigateToCommit(sha, { source: source, flash: true, ref: ref });
+		setTimeout(() => {
+			if (this.graphState.scope?.branchRef !== branchRef) return;
+
+			void this.graph?.navigateToCommit(sha, { source: source, reveal: 'always', feedback: false });
+		}, scopeRevealReassertMs);
+	}
+
+	/** Drops an active scope that would hide the Working Changes row a reveal is about to select.
+	 *  Only the graph's own row can need this: a peer worktree's row renders only while its branch IS
+	 *  the scope, so there is nothing to clear for it. Asks `shouldShowPrimaryWipRow` (the predicate
+	 *  the wrapper renders by) instead of re-deriving the rule, and no-ops when the row already
+	 *  renders or wouldn't render unscoped either — there'd be nothing to reveal. */
+	private unscopeToRevealWip(rowSha: string): void {
+		const gs = this.graphState;
+		const scope = gs.scope;
+		if (scope == null) return;
+
+		// The host hands us a ROW id (`wip::<path>`), never a revision — so translate the graph's own
+		// WIP row back to `uncommitted`, which is the key the primary-row predicate uses.
+		if (!isPrimaryWipRowId(rowSha, this.fallbackRepoPath)) return;
+
+		const { branchesVisibility, includeOnlyRefs, branch } = gs;
+		const scopeFocalIsHead = branch == null ? isScopeFocalHead(gs.rows, scope) : undefined;
+		if (shouldShowPrimaryWipRow(branchesVisibility, includeOnlyRefs, branch, scope, scopeFocalIsHead)) return;
+		if (!shouldShowPrimaryWipRow(branchesVisibility, includeOnlyRefs, branch, undefined)) return;
+
+		gs.clearScope();
 	}
 
 	private async ensureOverviewBranchMergeTarget(branchId: string): Promise<void> {
@@ -3821,7 +3788,7 @@ export class GraphApp extends SignalWatcher(LitElement) {
 
 			const sha = this.getOverviewBranchSelectionSha(branch.id);
 			if (sha != null) {
-				this.overviewBar.revealForScope(sha, branchName, branch.id, 'sidebar');
+				this.revealForScope(sha, branchName, branch.id, 'sidebar');
 			}
 			return;
 		}
@@ -3877,7 +3844,7 @@ export class GraphApp extends SignalWatcher(LitElement) {
 			// If the helper returned the tip and tip isn't loaded, the `rows.loadRow`
 			// fallback in `navigateToCommit` will fetch it; otherwise the fast path or
 			// synthetic-WIP retry handles it.
-			this.overviewBar.revealForScope(sha, branchName, branchRef, 'overview');
+			this.revealForScope(sha, branchName, branchRef, 'overview');
 			return;
 		}
 

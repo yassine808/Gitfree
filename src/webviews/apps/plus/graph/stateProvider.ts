@@ -1745,8 +1745,8 @@ export class GraphStateProvider implements Disposable {
 	/**
 	 * Merge a lazily-fetched merge-target into `overviewEnrichment` for the given branchId. The graph
 	 * overview's enrichment IPC opts out of eager merge-target fetching (`skipMergeTarget: true`); the
-	 * click-to-scope path and the shared branch hover (`gl-branch-hover`, backing both the overview card
-	 * and the graph WIP-bar pills) fetch it via `getBranchEnrichment(...).mergeTargetStatus` and call this
+	 * click-to-scope path and the shared branch hover (`gl-branch-hover`, backing the overview card)
+	 * fetch it via `getBranchEnrichment(...).mergeTargetStatus` and call this
 	 * to publish the result so the existing `reconcileScopeMergeTarget` hook backfills the scope's tip SHA.
 	 */
 	mergeMergeTargetIntoEnrichment(branchId: string, mergeTarget: OverviewBranchMergeTarget | undefined): void {

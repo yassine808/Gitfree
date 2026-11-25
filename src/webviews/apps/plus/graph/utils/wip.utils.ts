@@ -1,7 +1,7 @@
 import type { WipRowInfo } from '@gitkraken/commit-graph-ui/rows/wip.js';
 import { formatDetachedHeadName } from '@gitlens/git/utils/branch.utils.js';
 import { hasKeys } from '@gitlens/utils/object.js';
-import type { GraphBranchesVisibility, GraphOverviewBarVisibility } from '../../../../../config.js';
+import type { GraphBranchesVisibility } from '../../../../../config.js';
 import type { GraphIncludeOnlyRefs, GraphScope, GraphWipRowsById } from '../../../../plus/graph/protocol.js';
 
 /** The worktree's branch name for a WIP row, or `undefined` for a detached worktree. Prefers the
@@ -73,22 +73,6 @@ export function buildWipRowInfoByRowSha(
 		}
 	}
 	return byRowSha;
-}
-
-/**
- * Whether a peer worktree gets an overview-bar pill under the selected visibility policy:
- * `always`/`worktrees` include every peer, `dirtyWorktrees` includes only dirty/unpushed peers,
- * and `never` includes none.
- */
-export function shouldIncludeOverviewBarSecondary(
-	visibility: GraphOverviewBarVisibility,
-	dirty: boolean,
-	hasUnpushed: boolean,
-): boolean {
-	if (visibility === 'never') return false;
-	if (visibility === 'always' || visibility === 'worktrees') return true;
-
-	return dirty || hasUnpushed;
 }
 
 /**

@@ -39,7 +39,6 @@ import type {
 	GraphActivityDecay,
 	GraphBranchesVisibility,
 	GraphMultiSelectionMode,
-	GraphOverviewBarVisibility,
 } from '../../../config.js';
 import type { StoredGraphWipDraft } from '../../../constants.storage.js';
 import type { FeaturePreview } from '../../../features.js';
@@ -734,7 +733,7 @@ export interface GraphWipRow {
 	 *
 	 * Exists because a worktree branch only lands in `state.overview` when the worktree is `opened` or
 	 * its last commit is recent (see `getBranchOverviewType`), so a dirty worktree on an older branch
-	 * has no `OverviewBranch` to hover. The WIP bar passes this to `<gl-branch-hover>` as a fallback.
+	 * has no `OverviewBranch` to hover. The WIP row passes this to `<gl-branch-hover>` as a fallback.
 	 * Undefined for detached worktrees (no `wt.branch`) — those get a degraded hover.
 	 */
 	branch?: OverviewBranch;
@@ -854,6 +853,8 @@ export interface GraphComponentConfig {
 	 *  `gitlens.graph.doubleClickWorktreeAction`. */
 	doubleClickWorktreeAction?: 'scope' | 'focus';
 	enabledRefMetadataTypes?: GraphRefMetadataType[];
+	/** The installed Git Free extension version, shown in the header's settings popover. */
+	extensionVersion?: string;
 	/**
 	 * Whether this repo exposes the maintenance sub-provider (`repo.git.maintenance != null`). Absent on
 	 * web builds, virtual repos, and Live Share — the Repository Health tab is omitted entirely there,
@@ -927,8 +928,6 @@ export interface GraphComponentConfig {
 	minimapReversed?: boolean;
 	multiSelectionMode?: GraphMultiSelectionMode;
 	onlyFollowFirstParent?: boolean;
-	/** When to show the overview bar. Backed by `gitlens.graph.overviewBar.visibility`. */
-	overviewBarVisibility?: GraphOverviewBarVisibility;
 	/** Whether the ref finder closes when it loses focus. Backed by `gitlens.graph.refFindAutoHide`. */
 	refFindAutoHide?: boolean;
 	/** What "Scope to Worktree" composes — `'scopeAndFocus'` also focuses the worktree's branch;
@@ -1437,11 +1436,9 @@ export const graphCoachMarkTypes = [
 	'resolveReady',
 	'agents',
 	'compare',
-	'overviewBar',
 	'kanban',
 	'visualizations',
 	'gitHealth',
-	'followTerminal',
 	'worktreeScoped',
 ] as const;
 export type GraphCoachMarkType = (typeof graphCoachMarkTypes)[number];

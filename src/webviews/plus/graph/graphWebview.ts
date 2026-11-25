@@ -2662,16 +2662,6 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 			this.fireColumnsChanged();
 		}
 
-		// The worktree clean/dirty probe only feeds the overview bar, so it's skipped while the bar is
-		// hidden (see `probeSecondaryWipInBackground`). Run it now that the bar can appear again —
-		// otherwise its secondary pills would stay unprobed until the next graph load.
-		if (
-			configuration.changed(e, 'graph.overviewBar.visibility') &&
-			configuration.get('graph.overviewBar.visibility') !== 'never'
-		) {
-			this._wip.probeSecondaryWipInBackground();
-		}
-
 		// Enabling the Changes column's stats consent starts the stats-bearing rebuild with the same eager
 		// spinner flow as un-hiding the column; the component-config re-send (catch-all below) flips the
 		// webview out of its dormant overlay. Disabling needs no rebuild — already-loaded stats just go unused.
@@ -5229,6 +5219,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 			dimMergeCommits: configuration.get('graph.dimMergeCommits'),
 			doubleClickWorktreeAction: configuration.get('graph.doubleClickWorktreeAction') ?? 'scope',
 			enabledRefMetadataTypes: this._producers.getEnabledRefMetadataTypes(),
+			extensionVersion: this.container.version,
 			// Per-repo capability AND the master switch. The sub-provider is absent on web builds, virtual
 			// repos, and Live Share; and with `gitOptimizations.enabled` off every probe short-circuits, so
 			// the view would render an all-clear for a repository it never actually examined.
@@ -5254,7 +5245,6 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 			minimapReversed: configuration.get('graph.minimap.reversed'),
 			multiSelectionMode: configuration.get('graph.multiselect'),
 			onlyFollowFirstParent: configuration.get('graph.onlyFollowFirstParent'),
-			overviewBarVisibility: configuration.get('graph.overviewBar.visibility'),
 			refFindAutoHide: configuration.get('graph.refFindAutoHide'),
 			scopeBehavior: configuration.get('graph.scopeBehavior') ?? 'scopeAndFocus',
 			scrollRowPadding: configuration.get('graph.scrollRowPadding'),

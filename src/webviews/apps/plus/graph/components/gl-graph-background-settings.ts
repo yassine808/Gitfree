@@ -1,6 +1,6 @@
 import * as l10n from '@vscode/l10n';
 import { css, html, LitElement } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { when } from 'lit/directives/when.js';
 import type { GlSwitch } from '../../../shared/components/switch/switch.js';
 import { actionButton } from '../styles/graph.css.js';
@@ -87,11 +87,22 @@ export class GlGraphBackgroundSettings extends LitElement {
 				outline: 0.1rem solid var(--vscode-focusBorder);
 				outline-offset: -0.1rem;
 			}
+
+			.settings__footer {
+				padding-top: var(--gl-space-4);
+				font-size: var(--gl-font-sm);
+				color: var(--vscode-descriptionForeground);
+				border-top: 0.1rem solid var(--vscode-widget-border, transparent);
+			}
 		`,
 	];
 
 	@state()
 	private _preferences = getGraphBackgroundPreferences();
+
+	/** The installed extension version, supplied by the graph header. */
+	@property({ attribute: false })
+	version?: string;
 
 	override render(): unknown {
 		const { gradient, color } = this._preferences;
@@ -136,6 +147,10 @@ export class GlGraphBackgroundSettings extends LitElement {
 							@change=${this.handleHexChange}
 						/>
 					</div>`,
+				)}
+				${when(
+					this.version != null,
+					() => html`<div class="settings__footer">${l10n.t('Git Free v{0}', this.version!)}</div>`,
 				)}
 			</div>
 		</gl-popover>`;

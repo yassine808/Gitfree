@@ -83,8 +83,8 @@ export function countOpenRepositories(repositories: GraphRepository[] | undefine
 
 /**
  * Display name for a worktree path — the matching `repositories` entry's `name` when the webview knows it
- * (worktrees surface as their own entries there), falling back to the path's basename (mirroring
- * `overviewBarController`'s `primaryFallbackLabel` and the sidebar worktree tree's fallback).
+ * (worktrees surface as their own entries there), falling back to the path's basename (mirroring the
+ * sidebar worktree tree's fallback).
  */
 export function worktreeDisplayName(repositories: GraphRepository[] | undefined, path: string): string {
 	return repositories?.find(repo => repo.path === path)?.name ?? basename(path);

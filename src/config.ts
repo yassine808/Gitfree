@@ -124,7 +124,6 @@ export type GraphScrollMarkersAdditionalTypes =
 	| 'pullRequests'
 	| 'wip';
 export type GraphMinimapDefaultVisibility = 'hidden' | 'onSearch' | 'always';
-export type GraphOverviewBarVisibility = 'always' | 'worktrees' | 'dirtyWorktrees' | 'never';
 export type GraphMinimapMarkersAdditionalTypes =
 	| 'localBranches'
 	| 'remoteBranches'
@@ -451,7 +450,7 @@ export interface GraphConfig {
 		readonly maximizeOnMode: boolean;
 	};
 	readonly dimMergeCommits: boolean;
-	/** Double-clicking a secondary worktree (WIP row, overview bar pill, sidebar row) — `'scope'`
+	/** Double-clicking a secondary worktree (WIP row, sidebar row, overview card) — `'scope'`
 	 *  re-perspectives the graph onto it (composing per {@link scopeBehavior}); `'focus'` is the classic
 	 *  branch-focus toggle, with no perspective involved. */
 	readonly doubleClickWorktreeAction: 'scope' | 'focus';
@@ -492,9 +491,6 @@ export interface GraphConfig {
 	};
 	readonly multiselect: GraphMultiSelectionMode;
 	readonly onlyFollowFirstParent: boolean;
-	readonly overviewBar: {
-		readonly visibility: GraphOverviewBarVisibility;
-	};
 	readonly pageItemLimit: number;
 	readonly pullRequests: {
 		readonly enabled: boolean;

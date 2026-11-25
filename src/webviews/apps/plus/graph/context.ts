@@ -117,8 +117,8 @@ export interface AppState extends State {
 	/**
 	 * Publish a lazily-fetched merge target into `overviewEnrichment` for the given branchId. The graph
 	 * overview's enrichment IPC skips merge-target fetching; the click-to-scope path and the shared branch
-	 * hover (`gl-branch-hover`, backing both the overview card and the graph WIP-bar pills) fetch it and
-	 * call this so the scope-anchor's `reconcileScopeMergeTarget` hook backfills the tip SHA.
+	 * hover (`gl-branch-hover`, backing the overview card) fetch it and call this so the scope-anchor's
+	 * `reconcileScopeMergeTarget` hook backfills the tip SHA.
 	 */
 	mergeMergeTargetIntoEnrichment(branchId: string, mergeTarget: OverviewBranchMergeTarget | undefined): void;
 
@@ -131,8 +131,8 @@ export interface AppState extends State {
 
 	/**
 	 * Additively fetch enrichment for branch ids that may sit outside the overview's active/recent set —
-	 * a WIP-bar pill on a worktree whose branch missed the recency cut. Merges; never drops. Deduped
-	 * against what's already resolved or in flight, so re-hovering a pill is a no-op.
+	 * a branch hover on a worktree whose branch missed the recency cut. Merges; never drops. Deduped
+	 * against what's already resolved or in flight, so re-hovering a branch is a no-op.
 	 */
 	ensureEnrichmentFetchedForBranches(branchIds: string[]): void;
 
@@ -143,7 +143,7 @@ export interface AppState extends State {
 	 */
 	publishOverviewEnrichment(enrichment: NonNullable<AppState['overviewEnrichment']>): void;
 
-	/** Clear all enrichment state (shared record + overview fingerprint + additive WIP-bar tracking) as
+	/** Clear all enrichment state (shared record + overview fingerprint + additive branch-hover tracking) as
 	 *  one unit. Both reset paths (scope-anchor invalidation, overview `refresh`) route through here. */
 	resetOverviewEnrichment(): void;
 

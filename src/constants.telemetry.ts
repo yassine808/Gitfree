@@ -1415,14 +1415,7 @@ export type GraphDetailsMode = 'commit' | 'wip' | 'multicommit' | 'review' | 'co
 
 interface GraphDetailsShownEvent {
 	/** What caused the panel to be shown */
-	trigger:
-		| 'toggle'
-		| 'placement'
-		| 'request-compare'
-		| 'request-mode'
-		| 'request-agents'
-		| 'request-graph-wip-bar'
-		| 'auto-restore';
+	trigger: 'toggle' | 'placement' | 'request-compare' | 'request-mode' | 'request-agents' | 'auto-restore';
 	/** Which graph host the panel is in: an editor tab, or the side bar or bottom panel view */
 	host: 'editor' | 'view';
 	/** Active panel mode at time of show */

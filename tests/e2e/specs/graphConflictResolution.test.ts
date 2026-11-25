@@ -65,11 +65,10 @@ async function getGraphState(webview: FrameLocator): Promise<GraphStateInfo | nu
 }
 
 /**
- * WIP context that carries `+hasConflicts`. Two elements can carry it: the overview bar's WIP pill
- * (host-serialized, so selection-independent) and the WIP details header's overflow chip. This
- * fixture only ever sees the second — `gitlens.graph.overviewBar.visibility` defaults to `dirtyWorktrees`
- * and the fixture repo has exactly one, so the bar never renders (measured: 0 in the DOM). That is why
- * `openGraphWithConflict` has to put the WIP row in the selection before gating on this.
+ * WIP context that carries `+hasConflicts`, carried by the WIP details header's overflow chip. This
+ * fixture used to also see the overview bar's WIP pill, but that bar is gone; the details header is
+ * the only carrier now. That is why `openGraphWithConflict` has to put the WIP row in the selection
+ * before gating on this.
  */
 function wipConflictContext(webview: FrameLocator) {
 	return webview.locator('[data-vscode-context*="+hasConflicts"]');
