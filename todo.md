@@ -1,7 +1,7 @@
 - [x] make the extension always show next to Ports
 - [ ] minimal app, make everything simple and clean (use ui-ux-pro-max skill)
 - [x] delete dead code
-- [ ] optimize the app for faster start-up
+- [x] optimize the app for faster start-up (instant spinner before the webview provider loads; git-health probes deferred off the first-paint window)
 - [x] instant first-paint splash in the Commit Graph while its bundle loads
 - [x] Make the AI generate the commit message faster
 - [ ] add "import images for background" + suggested ones like nature, mountain etc and solid colors (in settings)

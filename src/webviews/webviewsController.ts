@@ -15,6 +15,7 @@ import { getViewFocusCommand } from '../system/-webview/vscode/views.js';
 import type { WebviewCommandRegistrar } from './webviewCommandRegistrar.js';
 import { WebviewController } from './webviewController.js';
 import type { WebviewPanelDescriptor, WebviewViewDescriptor } from './webviewDescriptors.js';
+import { getWebviewLoadingHtml } from './webviewLoading.js';
 import type { WebviewHost, WebviewProvider, WebviewShowingArgs } from './webviewProvider.js';
 
 interface WebviewPanelRegistration<
@@ -153,6 +154,9 @@ export class WebviewsController implements Disposable {
 						};
 
 						webviewView.title = descriptor.title;
+						// Paint the pane immediately: resolving the provider (a dynamic import) and its
+						// `onShowing` can take seconds on a cold start, and an unset webview is just blank.
+						webviewView.webview.html = getWebviewLoadingHtml(webviewView.webview.cspSource);
 
 						const controller = await WebviewController.create<ID, State, SerializedState, ShowingArgs>(
 							this.container,
@@ -314,6 +318,9 @@ export class WebviewsController implements Disposable {
 							...descriptor.webviewHostOptions,
 						},
 					);
+					// Paint the new panel immediately: resolving the provider (a dynamic import) and its
+					// `onShowing` can take seconds on a cold start, and an unset webview is just blank.
+					panel.webview.html = getWebviewLoadingHtml(panel.webview.cspSource);
 				}
 
 				panel.iconPath = Uri.file(container.context.asAbsolutePath(descriptor.iconPath));

@@ -140,3 +140,17 @@
 - Done: deleted `overviewBarController`, `gl-graph-overview-bar` (+ CSS) and its tests; moved `revealForScope`/`unscopeToRevealWip` into `graph-app.ts`; removed the `graph.overviewBar.visibility` setting (and its NLS keys), the coach marks, keymap chords, protocol field and host probe gate; pruned regenerated l10n catalogs. Added `selectedRepositoryVisibility`-driven lock icon in the graph header (styled `titlebar__private-lock`), added `extensionVersion` to `GraphComponentConfig` and a `Git Free v{0}` footer in `gl-graph-background-settings`. Added an inline first-paint spinner inside `<gl-graph-apphost>` in `graph.html` (removed by Lit's first render) so the webview paints instantly while its module loads.
 - Verified: `npx tsc -b tsconfig.browser.json` reports only the 3 documented baseline errors; `pnpm run build:tests` compiled successfully; `pnpm run check:l10n` validated 6945 runtime and 2305 manifest messages; `oxlint` exit 0 and `oxfmt --check` clean on all touched files; `python install.py` packaged and installed `gitlens-19.7.7.vsix`; built `dist/webviews/graph.html` contains `boot-splash` + 3 scripts.
 - Next: reload/new VS Code window to pick up the installed 19.7.7 build; finish the remaining GitKraken-named help links/copy for the full rebrand.
+
+### 2026-11-25 - Instant webview first paint and deferred git-health probes
+
+- Goal: make a cold VS Code start feel instant and keep the startup CPU/IO burst low.
+- Done: `WebviewsController` now paints a themed, script-free spinner into every new webview view/panel before resolving the provider chunk (`getWebviewLoadingHtml`), so the pane is never blank while the dynamic import and `onShowing` run. `GitHealthService` coalesces repo additions into one 3s-delayed probe pass (cleared on dispose) so its fs/git work no longer competes with activation and the graph's first history walk.
+- Verified: `npx tsc -b tsconfig.browser.json` reports only the 3 documented baseline errors; `tsconfig.node.json` only the 4 baseline errors; `oxlint` exit 0 and `oxfmt --check` clean on all touched files; `pnpm run build:tests` compiled successfully; `pnpm run check:l10n` validated 6945 runtime and 2305 manifest messages.
+- Next: reload VS Code and confirm the spinner paints immediately and the graph still opens normally.
+
+### 2026-11-25 - Cold-start verification on the installed build
+
+- Goal: verify the instant first paint, the deferred probes, and the graph on a real cold start.
+- Done: restarted the test VS Code window on the installed `yassine.gitlens@19.7.7` (installed bundle contains `gl-spin` and `deferProbePass`); the graph view resolved and rendered with no extension errors.
+- Verified (log `20261125T163549\window1\exthost\Yassine.gitlens\GitLens.log`): activation 185ms; view resolve to loading HTML 639ms (now covered by the pre-provider spinner); `show completed` 1670ms versus 2629ms in the previous cold start; webview connect 3585ms with `wasAlreadyReady=false`; first walk `incremental walk: fast (+0 new rows)`; the deferred health probe started 3.0s after activation (`git config --global --get-all maintenance.repo` 377ms, `getHealthSnapshot` 1556ms) instead of inside the first-paint window. `oxfmt --check` clean on `todo.md`/`progress.md`.
+- Next: none - startup pass complete. (Optional future gain: the graph webview bundle load still dominates first interactivity.)

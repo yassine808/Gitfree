@@ -154,13 +154,18 @@ export class GitHealthService implements Disposable {
 	// user's config after the extension was told to shut down.
 	private readonly _disposeAbort = new AbortController();
 	private readonly _persistSlownessDebounced: Deferrable<() => void>;
+	// Probe deferral: probing a repo runs fs + git work, and this service is constructed on the graph
+	// view's cold resolve — the same window as the graph's first history walk. Coalesce additions into
+	// one delayed pass so they don't compete with activation and first paint.
+	private readonly _pendingProbeRepos: GlRepository[] = [];
+	private _probeTimer: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(private readonly container: Container) {
 		this._persistSlownessDebounced = debounce(() => void this.persistSlowness(), persistSlownessDebounceMs);
 		this._disposables.push(
 			this._onDidChange,
 			container.git.onDidChangeRepositories(e => {
-				void this.probeSequentially(e.added);
+				this.deferProbePass(e.added);
 				for (const repo of e.removed) {
 					this.evict(repo);
 				}
@@ -169,8 +174,21 @@ export class GitHealthService implements Disposable {
 			configuration.onDidChange(e => this.onConfigurationChanged(e), this),
 		);
 
-		// Probe repos already open at construction time.
-		void this.probeSequentially(container.git.openRepositories);
+		// Probe repos already open at construction time (deferred — see `deferProbePass`).
+		this.deferProbePass(container.git.openRepositories);
+	}
+
+	/** Coalesces repo additions into one delayed probe pass, keeping the fs/git burst off the
+	 *  activation + first-paint window. On-demand reads (`getReport`) still probe immediately. */
+	private deferProbePass(repos: readonly GlRepository[]): void {
+		if (repos.length === 0) return;
+
+		this._pendingProbeRepos.push(...repos);
+		this._probeTimer ??= setTimeout(() => {
+			this._probeTimer = undefined;
+			const pending = this._pendingProbeRepos.splice(0);
+			void this.probeSequentially(pending);
+		}, 3000);
 	}
 
 	/** Probes one repo at a time — the fs fan-out bypasses the GitQueue, so N-at-once would burst syscalls. */
@@ -185,6 +203,11 @@ export class GitHealthService implements Disposable {
 		// signals a pass already running (the git commands it's mid-`await` on) to cancel.
 		this._disposed = true;
 		this._disposeAbort.abort();
+		if (this._probeTimer != null) {
+			clearTimeout(this._probeTimer);
+			this._probeTimer = undefined;
+		}
+		this._pendingProbeRepos.length = 0;
 		for (const timer of this._probeTimers.values()) {
 			clearTimeout(timer);
 		}
