@@ -1,11 +1,9 @@
 import type { ConfigurationChangeEvent, Disposable, Event } from 'vscode';
 import { EventEmitter, Disposable as VsDisposable } from 'vscode';
-import { trace } from '@gitlens/utils/decorators/log.js';
 import { Logger } from '@gitlens/utils/logger.js';
-import { formatLoggableScopeBlock, getScopedLogger } from '@gitlens/utils/logger.scoped.js';
+import { formatLoggableScopeBlock } from '@gitlens/utils/logger.scoped.js';
 import type { Sources } from '../../../../constants.telemetry.js';
 import type { Container } from '../../../../container.js';
-import type { SubscriptionChangeEvent } from '../../../../plus/gk/subscriptionService.js';
 import { registerCommand } from '../../../../system/-webview/command.js';
 import { configuration } from '../../../../system/-webview/configuration.js';
 import { gate } from '../../../../system/decorators/gate.js';
@@ -13,7 +11,7 @@ import { getCliPublishInfo } from '../../ipc/ipcService.js';
 import type { CliInstallResult } from './binaryInstaller.js';
 import { CliBinaryInstaller } from './binaryInstaller.js';
 import { CliCommandHandlers } from './commands.js';
-import { clearResolvedCLIExecutableCache, getDevCLILocalPath, isInsidersCLIEnabled, runCLICommand } from './utils.js';
+import { clearResolvedCLIExecutableCache, runCLICommand } from './utils.js';
 
 export interface CliCommandRequest {
 	cwd?: string;
@@ -50,32 +48,15 @@ export class GkCliService implements Disposable {
 	constructor(private readonly container: Container) {
 		this._installer = new CliBinaryInstaller(container);
 
-		// Defer the `gk version` probe out of the first-render window so the 1.5–2 s
-		// subprocess doesn't contend with Graph/Home webview bootstrap on slower filesystems
-		// (e.g. WSL). Still fully async; just lands a couple of seconds later.
-		let deferredUpdate: ReturnType<typeof setTimeout> | undefined;
+		// Git Free never downloads or updates the GitKraken CLI. A user-supplied local binary
+		// (`gitlens.gitkraken.cli.localPath`) is still honored by the installer.
 		this._disposable = VsDisposable.from(
 			this._installer,
 			this._onDidChangeInstall,
 			this._onDidChangeIpc,
 			configuration.onDidChange(e => this.onConfigurationChanged(e)),
-			this.container.subscription.onDidChange(this.onSubscriptionChanged, this),
 			...this.registerCommands(),
-			this.container.onReady(() => {
-				this.onConfigurationChanged();
-				deferredUpdate = setTimeout(() => {
-					deferredUpdate = undefined;
-					void this._installer
-						.ensureUpdateOrInstall()
-						.then(result => this.onInstallCompleted(result, 'gk-cli-integration'));
-				}, 3000);
-			}),
-			new VsDisposable(() => {
-				if (deferredUpdate != null) {
-					clearTimeout(deferredUpdate);
-					deferredUpdate = undefined;
-				}
-			}),
+			this.container.onReady(() => this.onConfigurationChanged()),
 		);
 	}
 
@@ -135,23 +116,9 @@ export class GkCliService implements Disposable {
 		});
 	}
 
-	/** Authentication — also re-runs on subscription account change. */
-	@trace()
-	async authenticate(): Promise<void> {
-		const scope = getScopedLogger();
-
-		const cliInstall = this.container.storage.getScoped('gk:cli:install');
-		if (cliInstall?.status !== 'completed') return;
-
-		const currentSessionToken = (await this.container.subscription.getAuthenticationSession())?.accessToken;
-		if (currentSessionToken == null) return;
-
-		try {
-			await runCLICommand(['auth', 'login', '-t', currentSessionToken]);
-		} catch (ex) {
-			debugger;
-			scope?.error(ex, 'Failed to authenticate CLI');
-		}
+	/** Git Free has no GitKraken account, so there is no session token to hand to the CLI. */
+	authenticate(): Promise<void> {
+		return Promise.resolve();
 	}
 
 	// === Private lifecycle ===
@@ -171,24 +138,6 @@ export class GkCliService implements Disposable {
 			} else {
 				void this.startIpc();
 			}
-		}
-
-		// Reinstall CLI when insiders setting changes (skip when using local CLI)
-		if (e != null && configuration.changed(e, 'gitkraken.cli.insiders.enabled') && getDevCLILocalPath() == null) {
-			const cliInstall = this.container.storage.getScoped('gk:cli:install');
-			if (cliInstall?.status === 'completed') {
-				Logger.info(
-					`${formatLoggableScopeBlock('CLI')} Forcing CLI reinstall on settings change (insiders = ${isInsidersCLIEnabled()})`,
-				);
-				// Force reinstall — MCP service reacts via onDidChangeInstall and re-runs setup when allowed
-				void this.install(true, 'settings', true).catch(() => undefined);
-			}
-		}
-	}
-
-	private async onSubscriptionChanged(e: SubscriptionChangeEvent): Promise<void> {
-		if (e.current?.account?.id != null && e.current.account.id !== e.previous?.account?.id) {
-			await this.authenticate();
 		}
 	}
 

@@ -8,7 +8,7 @@ import {
 	Disposable as VsDisposable,
 	window,
 } from 'vscode';
-import { getIsOffline, isWeb } from '@env/platform.js';
+import { isWeb } from '@env/platform.js';
 import { RunError } from '@gitlens/git-cli/exec/exec.errors.js';
 import type { Deferrable } from '@gitlens/utils/debounce.js';
 import { debounce } from '@gitlens/utils/debounce.js';
@@ -160,9 +160,8 @@ export class GkMcpService implements GkMcpRegistrar {
 	 *  fail-open on the org state until it loads, matching `container.ts`'s `updateAiStatus` intent),
 	 *  and not web/offline. */
 	get isRegistrationEnabled(): boolean {
-		if (isWeb || getIsOffline()) return false;
-
-		return this.container.ai.allowed && configuration.get('gitkraken.mcp.autoEnabled');
+		// Git Free: GitKraken MCP is a GitKraken product and is never registered automatically.
+		return false;
 	}
 
 	// === Internal API for host adapters ===

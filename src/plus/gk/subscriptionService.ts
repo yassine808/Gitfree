@@ -57,7 +57,6 @@ import type { Container } from '../../container.js';
 import {
 	AccountValidationError,
 	AuthenticationRequiredError,
-	getPresentableErrorMessage,
 	RequestsAreBlockedTemporarilyError,
 } from '../../errors.js';
 import type { FeaturePreview, FeaturePreviews } from '../../features.js';
@@ -80,8 +79,7 @@ import type {
 	SubscriptionUpgradeCommandArgs,
 } from './models/subscription.js';
 import type { ServerConnection } from './serverConnection.js';
-import { autoResetTrialIfEligible } from './trialAutoReset.js';
-import { arePlusFeaturesEnabled, ensurePlusFeaturesEnabled } from './utils/-webview/plus.utils.js';
+import { ensurePlusFeaturesEnabled } from './utils/-webview/plus.utils.js';
 import {
 	getConfiguredActiveOrganizationId,
 	storeRefusedTrialReactivation,
@@ -97,7 +95,6 @@ import {
 	getSubscriptionNextPaidPlanId,
 	getSubscriptionPlan,
 	getSubscriptionPlanType,
-	getSubscriptionProductPlanName,
 	getSubscriptionStateString,
 	getSubscriptionTimeRemaining,
 	isSubscriptionExpired,
@@ -162,7 +159,6 @@ export class SubscriptionService implements Disposable {
 
 		const subscription = this.getStoredSubscription();
 		this.changeSubscription(subscription, undefined, { silent: true });
-		setTimeout(() => void this.ensureSession(false, undefined), 10000);
 
 		for (const feature of featurePreviews) {
 			this.armFeaturePreviewExpiryTimer(this.getStoredFeaturePreview(feature));
@@ -832,27 +828,12 @@ export class SubscriptionService implements Disposable {
 	}
 
 	/**
-	 * Attempts the one-time out-of-window Pro trial reset.
-	 * Remove along with the promo.
+	 * Git Free has no GitKraken trial, so there is nothing to reset.
+	 * Kept as a no-op because the welcome/settings surfaces still call it.
 	 */
-	@gate(() => '')
-	@debug()
-	async autoResetTrialIfEligible(source: Source): Promise<void> {
-		// Silent check on purpose — never prompt from this background path
-		if (!arePlusFeaturesEnabled()) return;
-
-		return autoResetTrialIfEligible(
-			this.container,
-			this.connection,
-			{
-				getSubscription: () => this.getSubscription(),
-				ensureSession: () => this.ensureSession(false, source),
-				refreshSubscription: async session => {
-					await this.checkInAndValidate(session, source, { force: true });
-				},
-			},
-			source,
-		);
+	autoResetTrialIfEligible(_source: Source): Promise<void> {
+		// Nothing to do: there is no GitKraken trial to reset.
+		return Promise.resolve();
 	}
 
 	@debug()
@@ -1256,161 +1237,18 @@ export class SubscriptionService implements Disposable {
 	private _sessionPromise: Promise<AuthenticationSession | null> | undefined;
 	private _session: AuthenticationSession | null | undefined;
 
-	@gate()
-	@trace()
-	private async ensureSession(
-		createIfNeeded: boolean,
-		source: Source | undefined,
-		options?: {
+	/** Git Free has no GitKraken account: there is no session and nothing here ever prompts for one. */
+	private ensureSession(
+		_createIfNeeded: boolean,
+		_source: Source | undefined,
+		_options?: {
 			force?: boolean;
 			signUp?: boolean;
 			signIn?: { code: string; state?: string };
 			context?: TrackingContext;
 		},
 	): Promise<AuthenticationSession | undefined> {
-		if (this._sessionPromise != null) {
-			void (await this._sessionPromise);
-		}
-
-		if (!options?.force && this._session != null) return this._session;
-		if (this._session === null && !createIfNeeded) return undefined;
-
-		this._sessionPromise ??= this.getOrCreateSession(createIfNeeded, source, {
-			signUp: options?.signUp,
-			signIn: options?.signIn,
-			context: options?.context,
-		}).then(
-			s => {
-				this._session = s;
-				this._sessionPromise = undefined;
-				return this._session;
-			},
-			() => {
-				this._session = null;
-				this._sessionPromise = undefined;
-				return this._session;
-			},
-		);
-
-		const session = await this._sessionPromise;
-		return session ?? undefined;
-	}
-
-	@trace()
-	private async getOrCreateSession(
-		createIfNeeded: boolean,
-		source: Source | undefined,
-		options?: { signUp?: boolean; signIn?: { code: string; state?: string }; context?: TrackingContext },
-	): Promise<AuthenticationSession | null> {
-		const scope = getScopedLogger();
-
-		let session: AuthenticationSession | null | undefined;
-		try {
-			if (options != null && createIfNeeded) {
-				this.container.accountAuthentication.setOptionsForScopes(authenticationProviderScopes, options);
-			}
-			session = await this.container.accountAuthentication.getOrCreateSession(
-				authenticationProviderScopes,
-				createIfNeeded,
-			);
-		} catch (ex) {
-			session = null;
-			if (options != null && createIfNeeded) {
-				this.container.accountAuthentication.clearOptionsForScopes(authenticationProviderScopes);
-			}
-
-			if (ex instanceof Error && ex.message.includes('User did not consent')) {
-				scope?.addExitInfo('User declined authentication');
-				await this.logoutCore(source);
-				return null;
-			}
-
-			scope?.error(ex);
-		}
-
-		if (session == null) {
-			scope?.addExitInfo('No valid session was found');
-			await this.logoutCore(source);
-			return session ?? null;
-		}
-
-		try {
-			await this.checkInAndValidate(session, source, { showSlowProgress: createIfNeeded, force: createIfNeeded });
-		} catch (ex) {
-			scope?.error(ex);
-			debugger;
-
-			this.container.telemetry.sendEvent('account/validation/failed', {
-				'account.id': session.account.id,
-				exception: String(ex),
-				code: ex.original?.code,
-				statusCode: ex.statusCode,
-			});
-
-			scope?.addExitInfo(`Account validation failed (${ex.statusCode ?? ex.original?.code})`);
-			scope?.setFailed('FAILED');
-
-			if (ex instanceof AccountValidationError) {
-				const name = session.account.label;
-
-				// if (
-				// 	(ex.statusCode != null && ex.statusCode < 500) ||
-				// 	(ex.statusCode == null && (ex.original as any)?.code !== 'ENOTFOUND')
-				// ) {
-				if (
-					(ex.original as any)?.code !== 'ENOTFOUND' &&
-					ex.statusCode != null &&
-					ex.statusCode < 500 &&
-					ex.statusCode >= 400
-				) {
-					session = null;
-					await this.logoutCore(source);
-
-					if (createIfNeeded) {
-						const unauthorized = ex.statusCode === 401;
-						queueMicrotask(async () => {
-							const confirm: MessageItem = { title: l10n.t('Retry Sign In') };
-							const result = await window.showErrorMessage(
-								unauthorized
-									? l10n.t(
-											'Unable to sign in to your ({0}) account. Please try again. If this issue persists, please contact support.',
-											name,
-										)
-									: l10n.t(
-											'Unable to sign in to your ({0}) account. Please try again. If this issue persists, please contact support. Error={1}',
-											name,
-											getPresentableErrorMessage(ex),
-										),
-								confirm,
-							);
-
-							if (result === confirm) {
-								void this.loginOrSignUp(false, {
-									source: 'subscription',
-									detail: {
-										error: 'validation-failed',
-										// oxlint-disable-next-line @gitlens/no-raw-error-message -- telemetry (source.detail attributes, never shown to the user)
-										'error.message': ex.message,
-									},
-								});
-							}
-						});
-					}
-				} else {
-					session = session ?? null;
-
-					// if ((ex.original as any)?.code !== 'ENOTFOUND') {
-					// 	void window.showErrorMessage(
-					// 		`Unable to sign in to your (${name}) account right now. Please try again in a few minutes. If this issue persists, please contact support. Error=${ex.message}`,
-					// 		'OK',
-					// 	);
-					// }
-				}
-			}
-		}
-
-		this.connection.resetRequestExceptionCount();
-		return session;
+		return Promise.resolve(undefined);
 	}
 
 	@trace({
@@ -1507,27 +1345,9 @@ export class SubscriptionService implements Disposable {
 	}
 
 	private getStoredSubscription(): Subscription | undefined {
-		const storedSubscription = this.container.storage.get('premium:subscription');
-
-		let lastValidatedAt: number | undefined;
-		let subscription: Subscription | undefined;
-		if (storedSubscription?.data != null) {
-			({ lastValidatedAt, ...subscription } = storedSubscription.data);
-			this._lastValidatedDate = lastValidatedAt != null ? new Date(lastValidatedAt) : undefined;
-		} else {
-			subscription = undefined;
-		}
-
-		if (subscription != null) {
-			// Migrate the plan names to the latest names
-			(subscription.plan.actual as Mutable<Subscription['plan']['actual']>).name = getSubscriptionProductPlanName(
-				subscription.plan.actual.id,
-			);
-			(subscription.plan.effective as Mutable<Subscription['plan']['effective']>).name =
-				getSubscriptionProductPlanName(subscription.plan.effective.id);
-		}
-
-		return subscription;
+		// Git Free has no GitKraken account or plan. A subscription persisted by a pre-fork install is
+		// ignored so the extension always starts in its own local, fully-unlocked state.
+		return undefined;
 	}
 
 	private async storeSubscription(subscription: Subscription): Promise<void> {

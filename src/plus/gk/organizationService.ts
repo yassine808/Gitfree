@@ -31,17 +31,10 @@ export class OrganizationService implements Disposable {
 		private readonly connection: ServerConnection,
 	) {
 		this._disposable = Disposable.from(
-			once(container.onReady)(async () => {
-				// Always resolve org permissions on ready — including no account/org (orgId undefined),
-				// which applies the fallback defaults (AI allowed). Guard the lookup so a failure still
-				// applies those defaults rather than leaving the org context unset (which would gate AI off).
-				let orgId: string | undefined;
-				try {
-					orgId = await this.getActiveOrganizationId();
-				} catch {
-					orgId = undefined;
-				}
-				void this.updateOrganizationPermissions(orgId);
+			once(container.onReady)(() => {
+				// Git Free orgs are not a thing: apply the local defaults (AI allowed, cloud drafts off)
+				// without ever asking GitKraken for permissions.
+				void this.updateOrganizationPermissions(undefined);
 			}),
 			container.subscription.onDidCheckIn(this.onUserCheckedIn, this),
 			container.subscription.onDidChange(this.onSubscriptionChanged, this),
@@ -198,7 +191,9 @@ export class OrganizationService implements Disposable {
 		void setContext('gitlens:gk:organization:ai:enforceProviders', enforceAiProviders);
 		void setContext('gitlens:gk:organization:ai:providers', aiProviders);
 		void setContext('gitlens:gk:organization:drafts:byob', settings?.draftsSettings.bucket != null);
-		void setContext('gitlens:gk:organization:drafts:enabled', settings?.draftsSettings.enabled ?? true);
+		// Git Free has no GitKraken cloud, so Cloud Patches are off unless an org explicitly enables
+		// them (which can no longer happen - the defaults are the only source).
+		void setContext('gitlens:gk:organization:drafts:enabled', settings?.draftsSettings.enabled ?? false);
 	}
 
 	@gate()

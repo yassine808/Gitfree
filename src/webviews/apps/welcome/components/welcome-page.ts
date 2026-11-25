@@ -36,14 +36,12 @@ const walkthroughSteps: WalkthroughStep[] = [
 	{
 		id: 'get-started-community',
 		walkthroughKey: 'gettingStarted',
-		title: l10n.t('Welcome to GitLens'),
+		title: l10n.t('Welcome to Git Free'),
 		body: html`
 			<p>
-				${l10n.t('The GitLens Community edition lets you track code changes and see who made them with inline blame annotations, hovers, and more—completely free.')}
+				${l10n.t('Git Free brings Git into VS Code: inline blame annotations, hovers, CodeLens, rich history views, and comparisons - all local, with no account required.')}
 			</p>
-			<p>
-				${localizedContent(l10n.t('With {emphasis} (Free 14-Day Trial), you’ll get full access to advanced visualization, collaboration, and built-in AI:'), { emphasis: html`<strong>GitLens Pro</strong>` })}
-			</p>
+			<p>${l10n.t('Everything below is available in every repository:')}</p>
 			<ul>
 				<li>
 					${localizedContent(l10n.t('{emphasis} visualize every branch and commit relationship'), { emphasis: html`<strong>${l10n.t('Commit Graph:')}</strong>` })}
@@ -55,17 +53,12 @@ const walkthroughSteps: WalkthroughStep[] = [
 					${localizedContent(l10n.t('{emphasis} manage PRs and branches in one hub'), { emphasis: html`<strong>${l10n.t('Launchpad & Worktrees:')}</strong>` })}
 				</li>
 				<li>
-					${localizedContent(l10n.t('{emphasis} writes commits, PRs & changelogs for you.'), { emphasis: html`<strong>${l10n.t('GitKraken AI:')}</strong>` })}
+					${localizedContent(l10n.t('{emphasis} generate commit messages with your own AI provider key.'), { emphasis: html`<strong>${l10n.t('AI:')}</strong>` })}
 				</li>
 			</ul>
 			<div class="card-part--centered">
-				<gl-button class="start-trial-button" href="command:gitlens.welcome.plus.signUp"
-					>${l10n.t('Get Started with GitLens Pro')}</gl-button
-				>
+				<gl-button href="#continue-walkthrough">${l10n.t('Continue the Walkthrough')}</gl-button>
 			</div>
-			<p>
-				${localizedContent(l10n.t('or {link}'), { link: html`<a href="command:gitlens.welcome.plus.login">${l10n.t('sign in')}</a>` })}
-			</p>
 		`,
 		condition: state => !state.plusState || state.plusState < SubscriptionState.Trial,
 	},

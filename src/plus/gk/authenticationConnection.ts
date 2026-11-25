@@ -75,12 +75,16 @@ export class AuthenticationConnection implements Disposable {
 			Uri.parse(`${env.uriScheme}://${this.container.context.extension.id}/${AuthenticationUriPathPrefix}`),
 		);
 
-		const url = await this.container.urls.getGkDevUrl(
-			signUp ? 'register' : 'login',
-			`${
-				context != null ? `context=${context}&` : ''
-			}state=${encodeURIComponent(gkstate)}&redirect_uri=${encodeURIComponent(callbackUri.toString(true))}`,
-		);
+		// Git Free has no GitKraken account, so there is no GitKraken login page to open; the URL
+		// provider rejects instead, so the caller reports a normal cancelled sign-in.
+		let url: string;
+		try {
+			url = await this.container.urls.getLoginUrl(signUp, gkstate, callbackUri, context);
+		} catch (ex) {
+			this._pendingStates.delete(scopeKey);
+			this.updateStatusBarItem(false);
+			throw ex;
+		}
 
 		if (!(await openUrl(url))) {
 			const clipboard = await env.clipboard.readText();

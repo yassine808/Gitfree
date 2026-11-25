@@ -77,6 +77,14 @@ export class ServerConnection implements Disposable {
 	async fetch(url: string | URL | Request, init?: RequestInit, options?: FetchOptions): Promise<Response> {
 		const scope = getScopedLogger();
 
+		// Git Free never talks to GitKraken. This is the last line of defense for any call path that
+		// still reaches the server connection: fail locally instead of sending data to GitKraken.
+		const target = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+		if (isGitKrakenUrl(target)) {
+			scope?.warn(`Blocked GitKraken request: ${target}`);
+			throw new Error('GitKraken services are disabled in Git Free');
+		}
+
 		if (options?.cancellation?.isCancellationRequested) throw new CancellationError();
 
 		const aborter = new AbortController();
@@ -374,4 +382,19 @@ export interface GraphQLRequest {
 
 export function getUrl(base: Uri, ...pathSegments: string[]): string {
 	return Uri.joinPath(base, ...pathSegments).toString();
+}
+
+/** True for every GitKraken-owned host (`gitkraken.dev`, `gitkraken.com`, status pages, …). */
+export function isGitKrakenUrl(url: string): boolean {
+	try {
+		const host = new URL(url).hostname.toLowerCase();
+		return (
+			host === 'gitkraken.dev' ||
+			host.endsWith('.gitkraken.dev') ||
+			host === 'gitkraken.com' ||
+			host.endsWith('.gitkraken.com')
+		);
+	} catch {
+		return false;
+	}
 }

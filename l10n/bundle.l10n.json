@@ -5,7 +5,7 @@
 	"\n\nShowing all repos\\\nClick to filter by a repo or worktree": "\n\nShowing all repos\\\nClick to filter by a repo or worktree",
 	"\n\nShowing {0} of {1} repos / worktrees\\\nClick to change filtering": "\n\nShowing {0} of {1} repos / worktrees\\\nClick to change filtering",
 	"\n\nShowing {0} of {1} repos\\\nClick to change filtering": "\n\nShowing {0} of {1} repos\\\nClick to change filtering",
-	"\n\n[Message truncated here — the full text was sent to GitKraken with your feedback.]": "\n\n[Message truncated here — the full text was sent to GitKraken with your feedback.]",
+	"\n\n[Message truncated here - the full text is in the editor.]": "\n\n[Message truncated here - the full text is in the editor.]",
 	"\nYou can always access Launchpad using the \"GitLens: Open Launchpad\" command, and can re-enable the indicator with the \"GitLens: Toggle Launchpad Indicator\" command.": "\nYou can always access Launchpad using the \"GitLens: Open Launchpad\" command, and can re-enable the indicator with the \"GitLens: Toggle Launchpad Indicator\" command.",
 	"\u001b[1mGitLens attempted to run this Git command and it failed:\u001b[0m\r\n\u001b[31m{0}\u001b[0m\r\n\u001b[3mYou can run it again or modify it to diagnose the issue.\u001b[0m\r\n": "\u001b[1mGitLens attempted to run this Git command and it failed:\u001b[0m\r\n\u001b[31m{0}\u001b[0m\r\n\u001b[3mYou can run it again or modify it to diagnose the issue.\u001b[0m\r\n",
 	"      {0} by @{1}{2}": "      {0} by @{1}{2}",
@@ -82,7 +82,6 @@
 	"$(pass) No conflicts, and passed CI checks": "$(pass) No conflicts, and passed CI checks",
 	"$(robot) Open in an agent": "$(robot) Open in an agent",
 	"$(star-full) Favorited": "$(star-full) Favorited",
-	"$(star-full) Save up to 50% on GitLens Pro": "$(star-full) Save up to 50% on GitLens Pro",
 	"$(warning) Force": "$(warning) Force",
 	"$(warning) No agents available": "$(warning) No agents available",
 	"'{0}' authentication is required for this operation": "'{0}' authentication is required for this operation",
@@ -159,7 +158,9 @@
 	"A tag named '{0}' already exists": "A tag named '{0}' already exists",
 	"ADV/Short account badge abbreviation for GitLens Advanced.": {
 		"message": "ADV",
-		"comment": ["Short account badge abbreviation for GitLens Advanced."]
+		"comment": [
+			"Short account badge abbreviation for GitLens Advanced."
+		]
 	},
 	"AGENT ACTIVITY": "AGENT ACTIVITY",
 	"AI": "AI",
@@ -194,6 +195,7 @@
 	"AI took its pass at every file — now it's your call:": "AI took its pass at every file — now it's your call:",
 	"AI will analyze your working changes and unpushed commits to create a clean, logical commit sequence.": "AI will analyze your working changes and unpushed commits to create a clean, logical commit sequence.",
 	"AI-assisted": "AI-assisted",
+	"AI:": "AI:",
 	"Abort": "Abort",
 	"Abort > Recompose": "Abort > Recompose",
 	"Abort Cherry Pick": "Abort Cherry Pick",
@@ -351,9 +353,6 @@
 	"Agents — manage in GitLens Settings": "Agents — manage in GitLens Settings",
 	"Ahead": "Ahead",
 	"All": "All",
-	"All Access Week - now until July 11th!": "All Access Week - now until July 11th!",
-	"All Access Week - now until July 11th! Opt in now to get unlimited GitKraken AI until July 11th!": "All Access Week - now until July 11th! Opt in now to get unlimited GitKraken AI until July 11th!",
-	"All Access Week - now until July 11th! Opt in now to try all Advanced GitLens features with unlimited GitKraken AI for FREE until July 11th!": "All Access Week - now until July 11th! Opt in now to try all Advanced GitLens features with unlimited GitKraken AI for FREE until July 11th!",
 	"All Branches": "All Branches",
 	"All Files": "All Files",
 	"All GitLens data has been reset. Reload the window to finish clearing any state still held in memory.": "All GitLens data has been reset. Reload the window to finish clearing any state still held in memory.",
@@ -378,7 +377,9 @@
 	"Allowance used": "Allowance used",
 	"Allowance used/Warns that the GitKraken AI allowance is fully spent.": {
 		"message": "Allowance used",
-		"comment": ["Warns that the GitKraken AI allowance is fully spent."]
+		"comment": [
+			"Warns that the GitKraken AI allowance is fully spent."
+		]
 	},
 	"Almost there": "Almost there",
 	"Alphanumeric": "Alphanumeric",
@@ -549,7 +550,9 @@
 	"Away": "Away",
 	"BIZ/Short account badge abbreviation for GitLens Business.": {
 		"message": "BIZ",
-		"comment": ["Short account badge abbreviation for GitLens Business."]
+		"comment": [
+			"Short account badge abbreviation for GitLens Business."
+		]
 	},
 	"Back": "Back",
 	"Back to Repository": "Back to Repository",
@@ -643,7 +646,9 @@
 	"CLI agent '{0}' has no executable path": "CLI agent '{0}' has no executable path",
 	"COM/Short account badge abbreviation for GitLens Community.": {
 		"message": "COM",
-		"comment": ["Short account badge abbreviation for GitLens Community."]
+		"comment": [
+			"Short account badge abbreviation for GitLens Community."
+		]
 	},
 	"COMMITS": "COMMITS",
 	"CRITICAL": "CRITICAL",
@@ -823,7 +828,9 @@
 	"Check the URL, or add the remote anyway": "Check the URL, or add the remote anyway",
 	"Check the files to include, then {resolve}/{resolve} is the styled label “Resolve”.": {
 		"message": "Check the files to include, then {resolve}",
-		"comment": ["{resolve} is the styled label “Resolve”."]
+		"comment": [
+			"{resolve} is the styled label “Resolve”."
+		]
 	},
 	"Check your inbox to verify your email": "Check your inbox to verify your email",
 	"Check your spelling, or try a setting name like {setting}.": "Check your spelling, or try a setting name like {setting}.",
@@ -1576,7 +1583,9 @@
 	"Create pull request (optional)": "Create pull request (optional)",
 	"Create {product}/Cloud Patch is a product feature name and must not be translated.": {
 		"message": "Create {product}",
-		"comment": ["Cloud Patch is a product feature name and must not be translated."]
+		"comment": [
+			"Cloud Patch is a product feature name and must not be translated."
+		]
 	},
 	"Created": "Created",
 	"Created by Me": "Created by Me",
@@ -1639,7 +1648,9 @@
 	"Default — {model}": "Default — {model}",
 	"Default/Pill label on the row of the agent currently set as the default.": {
 		"message": "Default",
-		"comment": ["Pill label on the row of the agent currently set as the default."]
+		"comment": [
+			"Pill label on the row of the agent currently set as the default."
+		]
 	},
 	"Delete": "Delete",
 	"Delete Branch": "Delete Branch",
@@ -1752,7 +1763,9 @@
 	"Duplicate hunks found: {0}": "Duplicate hunks found: {0}",
 	"ENT/Short account badge abbreviation for GitLens Enterprise.": {
 		"message": "ENT",
-		"comment": ["Short account badge abbreviation for GitLens Enterprise."]
+		"comment": [
+			"Short account badge abbreviation for GitLens Enterprise."
+		]
 	},
 	"Each pill is a worktree — its changes, its agents, its branch — one click from anywhere.": "Each pill is a worktree — its changes, its agents, its branch — one click from anywhere.",
 	"Edit {0} Filter": "Edit {0} Filter",
@@ -1825,6 +1838,7 @@
 	"Every active agent session shows up alongside your work. See a status pill for each session on the branch cards in the Graph sidebar, or see associated agents in the details panel when viewing working changes. See what needs attention. Hover for the full picture. Take action — resume, respond, switch — straight from the status. No more rotating through terminal tabs or chat panes to figure out which agent needs you.": "Every active agent session shows up alongside your work. See a status pill for each session on the branch cards in the Graph sidebar, or see associated agents in the details panel when viewing working changes. See what needs attention. Hover for the full picture. Take action — resume, respond, switch — straight from the status. No more rotating through terminal tabs or chat panes to figure out which agent needs you.",
 	"Every agent session is a card, columned by what it needs from you.": "Every agent session is a card, columned by what it needs from you.",
 	"Every pull request in this stack has already been merged.": "Every pull request in this stack has already been merged.",
+	"Everything below is available in every repository:": "Everything below is available in every repository:",
 	"Everything in Advanced": "Everything in Advanced",
 	"Everything in Business": "Everything in Business",
 	"Everything in Pro": "Everything in Pro",
@@ -1896,8 +1910,8 @@
 	"Failed to get branch from worktree: {branch}": "Failed to get branch from worktree: {branch}",
 	"Failed to get exchange token: ({0}) {1}": "Failed to get exchange token: ({0}) {1}",
 	"Failed to initialize": "Failed to initialize",
-	"Failed to install GitKraken Hooks for {0}: {1}": "Failed to install GitKraken Hooks for {0}: {1}",
-	"Failed to install GitKraken Hooks: {0}": "Failed to install GitKraken Hooks: {0}",
+	"Failed to install Git Free Hooks for {0}: {1}": "Failed to install Git Free Hooks for {0}: {1}",
+	"Failed to install Git Free Hooks: {0}": "Failed to install Git Free Hooks: {0}",
 	"Failed to install GitKraken MCP for {0}: {1}": "Failed to install GitKraken MCP for {0}: {1}",
 	"Failed to load cloud workspaces.": "Failed to load cloud workspaces.",
 	"Failed to load repositories": "Failed to load repositories",
@@ -1914,8 +1928,8 @@
 	"Failed to start work: No local repository found for {repository}. Please clone the repository first.": "Failed to start work: No local repository found for {repository}. Please clone the repository first.",
 	"Failed to start work: No local repository found. Please clone the repository first.": "Failed to start work: No local repository found. Please clone the repository first.",
 	"Failed to start work: {error}": "Failed to start work: {error}",
-	"Failed to uninstall GitKraken Hooks for {0}: {1}": "Failed to uninstall GitKraken Hooks for {0}: {1}",
-	"Failed to uninstall GitKraken Hooks: {0}": "Failed to uninstall GitKraken Hooks: {0}",
+	"Failed to uninstall Git Free Hooks for {0}: {1}": "Failed to uninstall Git Free Hooks for {0}: {1}",
+	"Failed to uninstall Git Free Hooks: {0}": "Failed to uninstall Git Free Hooks: {0}",
 	"Failed to uninstall GitKraken MCP for '{0}': {1}": "Failed to uninstall GitKraken MCP for '{0}': {1}",
 	"Failed to uninstall GitKraken MCP for {0}: {1}": "Failed to uninstall GitKraken MCP for {0}: {1}",
 	"Failed to write the allowed_signers file.": "Failed to write the allowed_signers file.",
@@ -2103,7 +2117,6 @@
 	"Get More Credits": "Get More Credits",
 	"Get Started": "Get Started",
 	"Get Started with GitLens": "Get Started with GitLens",
-	"Get Started with GitLens Pro": "Get Started with GitLens Pro",
 	"Get Started with the Commit Graph →": "Get Started with the Commit Graph →",
 	"Get Started with the Graph": "Get Started with the Graph",
 	"Get a remote repository onto your machine": "Get a remote repository onto your machine",
@@ -2118,6 +2131,17 @@
 	"Getting token failed: No access token returned": "Getting token failed: No access token returned",
 	"Git CodeLens": "Git CodeLens",
 	"Git CodeLens is off": "Git CodeLens is off",
+	"Git Free Hooks: Failed for {0}.": "Git Free Hooks: Failed for {0}.",
+	"Git Free Hooks: Failed for {0}. {1}": "Git Free Hooks: Failed for {0}. {1}",
+	"Git Free Hooks: Installed for {0}.": "Git Free Hooks: Installed for {0}.",
+	"Git Free Hooks: Installed for {0}. Failed for {1}.": "Git Free Hooks: Installed for {0}. Failed for {1}.",
+	"Git Free Hooks: Installed for {0}. Failed for {1}. {2}": "Git Free Hooks: Installed for {0}. Failed for {1}. {2}",
+	"Git Free Hooks: Installed for {0}. {1}": "Git Free Hooks: Installed for {0}. {1}",
+	"Git Free Hooks: Uninstalled for {0}.": "Git Free Hooks: Uninstalled for {0}.",
+	"Git Free Hooks: Uninstalled for {0}. Failed for {1}.": "Git Free Hooks: Uninstalled for {0}. Failed for {1}.",
+	"Git Free Hooks: Uninstalled for {0}. Failed for {1}. {2}": "Git Free Hooks: Uninstalled for {0}. Failed for {1}. {2}",
+	"Git Free Hooks: Uninstalled for {0}. {1}": "Git Free Hooks: Uninstalled for {0}. {1}",
+	"Git Free brings Git into VS Code: inline blame annotations, hovers, CodeLens, rich history views, and comparisons - all local, with no account required.": "Git Free brings Git into VS Code: inline blame annotations, hovers, CodeLens, rich history views, and comparisons - all local, with no account required.",
 	"Git before 2.13 and older external tools that read the Git index directly cannot read index v4.": "Git before 2.13 and older external tools that read the Git index directly cannot read index v4.",
 	"Git command did not run": "Git command did not run",
 	"Git remembers each directory's modification time and skips re-scanning directories that haven't changed when looking for new files, so status checks stop re-walking the whole tree.": "Git remembers each directory's modification time and skips re-scanning directories that haven't changed when looking for new files, so status checks stop re-walking the whole tree.",
@@ -2131,19 +2155,8 @@
 	"GitKraken AI usage: {0} — open in GitLens Settings": "GitKraken AI usage: {0} — open in GitLens Settings",
 	"GitKraken AI usage: {0}, allowance used — open in GitLens Settings": "GitKraken AI usage: {0}, allowance used — open in GitLens Settings",
 	"GitKraken AI usage: {0}, nearly out — open in GitLens Settings": "GitKraken AI usage: {0}, nearly out — open in GitLens Settings",
-	"GitKraken AI:": "GitKraken AI:",
 	"GitKraken CLI (Installation)...": "GitKraken CLI (Installation)...",
 	"GitKraken DevEx platform": "GitKraken DevEx platform",
-	"GitKraken Hooks: Failed for {0}.": "GitKraken Hooks: Failed for {0}.",
-	"GitKraken Hooks: Failed for {0}. {1}": "GitKraken Hooks: Failed for {0}. {1}",
-	"GitKraken Hooks: Installed for {0}.": "GitKraken Hooks: Installed for {0}.",
-	"GitKraken Hooks: Installed for {0}. Failed for {1}.": "GitKraken Hooks: Installed for {0}. Failed for {1}.",
-	"GitKraken Hooks: Installed for {0}. Failed for {1}. {2}": "GitKraken Hooks: Installed for {0}. Failed for {1}. {2}",
-	"GitKraken Hooks: Installed for {0}. {1}": "GitKraken Hooks: Installed for {0}. {1}",
-	"GitKraken Hooks: Uninstalled for {0}.": "GitKraken Hooks: Uninstalled for {0}.",
-	"GitKraken Hooks: Uninstalled for {0}. Failed for {1}.": "GitKraken Hooks: Uninstalled for {0}. Failed for {1}.",
-	"GitKraken Hooks: Uninstalled for {0}. Failed for {1}. {2}": "GitKraken Hooks: Uninstalled for {0}. Failed for {1}. {2}",
-	"GitKraken Hooks: Uninstalled for {0}. {1}": "GitKraken Hooks: Uninstalled for {0}. {1}",
 	"GitKraken Insights & Git training": "GitKraken Insights & Git training",
 	"GitKraken MCP": "GitKraken MCP",
 	"GitKraken MCP installed for {0}.": "GitKraken MCP installed for {0}.",
@@ -2498,7 +2511,9 @@
 	"Learn more about {category}": "Learn more about {category}",
 	"Learn more about {product}/Cloud Patches is a product feature name and must not be translated.": {
 		"message": "Learn more about {product}",
-		"comment": ["Cloud Patches is a product feature name and must not be translated."]
+		"comment": [
+			"Cloud Patches is a product feature name and must not be translated."
+		]
 	},
 	"Learn more in the Help Center": "Learn more in the Help Center",
 	"Learn the why behind every code Line": "Learn the why behind every code Line",
@@ -2727,7 +2742,9 @@
 	"Nearly out": "Nearly out",
 	"Nearly out/Warns that GitKraken AI credits are nearly exhausted.": {
 		"message": "Nearly out",
-		"comment": ["Warns that GitKraken AI credits are nearly exhausted."]
+		"comment": [
+			"Warns that GitKraken AI credits are nearly exhausted."
+		]
 	},
 	"Need Help or Want to Collaborate?": "Need Help or Want to Collaborate?",
 	"Needs Input": "Needs Input",
@@ -2770,7 +2787,7 @@
 	"No agent sessions found for this worktree.": "No agent sessions found for this worktree.",
 	"No agent sessions found for {0}.": "No agent sessions found for {0}.",
 	"No agents available": "No agents available",
-	"No agents currently have GitKraken Hooks installed.": "No agents currently have GitKraken Hooks installed.",
+	"No agents currently have Git Free Hooks installed.": "No agents currently have Git Free Hooks installed.",
 	"No agents detected. Install a supported chat, extension, or CLI agent to configure it here.": "No agents detected. Install a supported chat, extension, or CLI agent to configure it here.",
 	"No applicable resolutions were selected.": "No applicable resolutions were selected.",
 	"No auto-detected or configured remote providers found": "No auto-detected or configured remote providers found",
@@ -2931,7 +2948,6 @@
 	"No working tree changes": "No working tree changes",
 	"No worktrees could be found.": "No worktrees could be found.",
 	"No worktrees found in {0}": "No worktrees found in {0}",
-	"No, Thanks": "No, Thanks",
 	"None": "None",
 	"None of the selected files have changes to discard.": "None of the selected files have changes to discard.",
 	"None of the selected repositories have remotes": "None of the selected repositories have remotes",
@@ -2942,13 +2958,17 @@
 	"Not in open pull requests": "Not in open pull requests",
 	"Not quite right? {recomposeChanges} with feedback/{recomposeChanges} is the styled label “Recompose Changes”.": {
 		"message": "Not quite right? {recomposeChanges} with feedback",
-		"comment": ["{recomposeChanges} is the styled label “Recompose Changes”."]
+		"comment": [
+			"{recomposeChanges} is the styled label “Recompose Changes”."
+		]
 	},
 	"Not registered with a provider": "Not registered with a provider",
 	"Not relevant": "Not relevant",
 	"Not right? {refineResolutions} with feedback/{refineResolutions} is the styled label “Refine Resolutions”.": {
 		"message": "Not right? {refineResolutions} with feedback",
-		"comment": ["{refineResolutions} is the styled label “Refine Resolutions”."]
+		"comment": [
+			"{refineResolutions} is the styled label “Refine Resolutions”."
+		]
 	},
 	"Not signed in": "Not signed in",
 	"Not started": "Not started",
@@ -3216,10 +3236,6 @@
 	"Opening workspace...": "Opening workspace...",
 	"Opens in this window": "Opens in this window",
 	"Operation was canceled": "Operation was canceled",
-	"Opt in and Switch to GitKraken AI": "Opt in and Switch to GitKraken AI",
-	"Opt in for Unlimited AI": "Opt in for Unlimited AI",
-	"Opt in now to get unlimited GitKraken AI until July 11th!": "Opt in now to get unlimited GitKraken AI until July 11th!",
-	"Opt in now to try all Advanced GitLens features with unlimited GitKraken AI for FREE until July 11th!": "Opt in now to try all Advanced GitLens features with unlimited GitKraken AI for FREE until July 11th!",
 	"Optimizations": "Optimizations",
 	"Optional guidance for the AI explanation...": "Optional guidance for the AI explanation...",
 	"Optional guidance — e.g. \"prefer incoming for generated files\"": "Optional guidance — e.g. \"prefer incoming for generated files\"",
@@ -3248,7 +3264,9 @@
 	"PR head repository URL not found": "PR head repository URL not found",
 	"PRO/Short account badge abbreviation for GitLens Pro.": {
 		"message": "PRO",
-		"comment": ["Short account badge abbreviation for GitLens Pro."]
+		"comment": [
+			"Short account badge abbreviation for GitLens Pro."
+		]
 	},
 	"Page up / down": "Page up / down",
 	"Paid": "Paid",
@@ -3552,7 +3570,9 @@
 	"Refine all — e.g. \"prefer incoming for generated files\"": "Refine all — e.g. \"prefer incoming for generated files\"",
 	"Refine, then {commitChanges} — reorder, move files, regenerate any message/{commitChanges} is the styled label “Commit Changes”.": {
 		"message": "Refine, then {commitChanges} — reorder, move files, regenerate any message",
-		"comment": ["{commitChanges} is the styled label “Commit Changes”."]
+		"comment": [
+			"{commitChanges} is the styled label “Commit Changes”."
+		]
 	},
 	"Refining commits…": "Refining commits…",
 	"Refresh": "Refresh",
@@ -3732,7 +3752,6 @@
 	"Resume in {provider} Extension": "Resume in {provider} Extension",
 	"Resume with AI": "Resume with AI",
 	"Retry": "Retry",
-	"Retry Sign In": "Retry Sign In",
 	"Retry with feedback": "Retry with feedback",
 	"Retry {file} with feedback": "Retry {file} with feedback",
 	"Returns malformed content (Composer triggers retry)": "Returns malformed content (Composer triggers retry)",
@@ -3833,14 +3852,15 @@
 	"SSH Allowed Signers": "SSH Allowed Signers",
 	"STU/Short account badge abbreviation for GitLens Student.": {
 		"message": "STU",
-		"comment": ["Short account badge abbreviation for GitLens Student."]
+		"comment": [
+			"Short account badge abbreviation for GitLens Student."
+		]
 	},
 	"SUGGESTION": "SUGGESTION",
 	"Safe Hard Reset": "Safe Hard Reset",
 	"Safe to delete": "Safe to delete",
 	"Save for": "Save for",
 	"Save settings for": "Save settings for",
-	"Save up to 50% on GitLens Pro": "Save up to 50% on GitLens Pro",
 	"Saved the current Commit Graph layout as your default. New workspaces will open with it.": "Saved the current Commit Graph layout as your default. New workspaces will open with it.",
 	"Saving…": "Saving…",
 	"Scheduled maintenance": "Scheduled maintenance",
@@ -3969,7 +3989,10 @@
 	"Set Upstream…": "Set Upstream…",
 	"Set a {base} and a {compare} ref, then pick a tab:/{base} is the styled label “Base”.{compare} is the styled label “Compare”.": {
 		"message": "Set a {base} and a {compare} ref, then pick a tab:",
-		"comment": ["{base} is the styled label “Base”.", "{compare} is the styled label “Compare”."]
+		"comment": [
+			"{base} is the styled label “Base”.",
+			"{compare} is the styled label “Compare”."
+		]
 	},
 	"Set as Default Remote": "Set as Default Remote",
 	"Set as Default Task": "Set as Default Task",
@@ -4331,7 +4354,9 @@
 	"Suggestion": "Suggestion",
 	"Supercharge Git and stay in control of {aiAssisted} development by connecting coding agents, worktrees, commits, and reviews directly into the Git workflow./{aiAssisted} is the styled phrase “AI-assisted”, kept on one line.": {
 		"message": "Supercharge Git and stay in control of {aiAssisted} development by connecting coding agents, worktrees, commits, and reviews directly into the Git workflow.",
-		"comment": ["{aiAssisted} is the styled phrase “AI-assisted”, kept on one line."]
+		"comment": [
+			"{aiAssisted} is the styled phrase “AI-assisted”, kept on one line."
+		]
 	},
 	"Supercharge Git and unlock untapped knowledge within your repo to better understand, write, and review code.": "Supercharge Git and unlock untapped knowledge within your repo to better understand, write, and review code.",
 	"Supports {features}": "Supports {features}",
@@ -4394,7 +4419,9 @@
 	"Synchronize Status": "Synchronize Status",
 	"TRIAL/Short account badge abbreviation for GitLens Pro Trial.": {
 		"message": "TRIAL",
-		"comment": ["Short account badge abbreviation for GitLens Pro Trial."]
+		"comment": [
+			"Short account badge abbreviation for GitLens Pro Trial."
+		]
 	},
 	"Tag": "Tag",
 	"Tag $(tag) {0}": "Tag $(tag) {0}",
@@ -4436,7 +4463,6 @@
 	"The Commit Graph will focus on your current branch.": "The Commit Graph will focus on your current branch.",
 	"The Commit Graph will focus on {subject}.": "The Commit Graph will focus on {subject}.",
 	"The GitKraken MCP server is currently running and can't be replaced while in use. Reload the VS Code window to stop it, then try Reinstall again. Reloading will close any unsaved editors.": "The GitKraken MCP server is currently running and can't be replaced while in use. Reload the VS Code window to stop it, then try Reinstall again. Reloading will close any unsaved editors.",
-	"The GitLens Community edition lets you track code changes and see who made them with inline blame annotations, hovers, and more—completely free.": "The GitLens Community edition lets you track code changes and see who made them with inline blame annotations, hovers, and more—completely free.",
 	"The `gitlens.remotes` setting in this workspace includes an avatar URL template that will be requested for every commit author.\n\nTemplate: {0}\n\nDo you trust this workspace to make these requests?": "The `gitlens.remotes` setting in this workspace includes an avatar URL template that will be requested for every commit author.\n\nTemplate: {0}\n\nDo you trust this workspace to make these requests?",
 	"The agent GitLens uses by default for AI features": "The agent GitLens uses by default for AI features",
 	"The all-new Commit Graph has moved here, replacing the Home view.": "The all-new Commit Graph has moved here, replacing the Home view.",
@@ -5299,8 +5325,6 @@
 	"Unable to sign in to GitKraken with that link. Please try clicking the link again. If this issue persists, please contact support.": "Unable to sign in to GitKraken with that link. Please try clicking the link again. If this issue persists, please contact support.",
 	"Unable to sign in to GitKraken: request timed out. Please try again. If this issue persists, please contact support.": "Unable to sign in to GitKraken: request timed out. Please try again. If this issue persists, please contact support.",
 	"Unable to sign in to GitKraken: {0}. Please try again. If this issue persists, please contact support.": "Unable to sign in to GitKraken: {0}. Please try again. If this issue persists, please contact support.",
-	"Unable to sign in to your ({0}) account. Please try again. If this issue persists, please contact support.": "Unable to sign in to your ({0}) account. Please try again. If this issue persists, please contact support.",
-	"Unable to sign in to your ({0}) account. Please try again. If this issue persists, please contact support. Error={1}": "Unable to sign in to your ({0}) account. Please try again. If this issue persists, please contact support. Error={1}",
 	"Unable to sign out of GitKraken: request timed out": "Unable to sign out of GitKraken: request timed out",
 	"Unable to sign out of GitKraken: {0}": "Unable to sign out of GitKraken: {0}",
 	"Unable to skip the cherry-pick operation": "Unable to skip the cherry-pick operation",
@@ -5449,7 +5473,6 @@
 	"Updated {0}": "Updated {0}",
 	"Updating review…": "Updating review…",
 	"Upgrade": "Upgrade",
-	"Upgrade now and Save up to 50% on GitLens Pro": "Upgrade now and Save up to 50% on GitLens Pro",
 	"Upgrade to GitLens Pro": "Upgrade to GitLens Pro",
 	"Upgrade to Pro": "Upgrade to Pro",
 	"Upgrade to {0}": "Upgrade to {0}",
@@ -5572,6 +5595,7 @@
 	"Weekly allowance resets {date}": "Weekly allowance resets {date}",
 	"Welcome": "Welcome",
 	"Welcome shows as a sidebar view (current default)": "Welcome shows as a sidebar view (current default)",
+	"Welcome to Git Free": "Welcome to Git Free",
 	"Welcome to GitLens": "Welcome to GitLens",
 	"Welcome to GitLens Pro": "Welcome to GitLens Pro",
 	"Welcome to the Commit Graph": "Welcome to the Commit Graph",
@@ -5753,7 +5777,6 @@
 	"Will unstage your changes and reset {0} to {1}": "Will unstage your changes and reset {0} to {1}",
 	"With GitLens Pro, you can accelerate PR reviews, visualize code history in-depth, and enhance collaboration across your team. It's the perfect upgrade to streamline your VS Code workflow.": "With GitLens Pro, you can accelerate PR reviews, visualize code history in-depth, and enhance collaboration across your team. It's the perfect upgrade to streamline your VS Code workflow.",
 	"With agents running across multiple worktrees, working changes used to mean opening another window or directory just to remember what you (or your agent) left half-finished. Not anymore. {emphasis} every worktree's working changes are visible at the same time, in the same Graph. {emphasis2} when you're heads-down on one branch, scope the Graph to just the commits that matter — the bigger picture is always one click away.": "With agents running across multiple worktrees, working changes used to mean opening another window or directory just to remember what you (or your agent) left half-finished. Not anymore. {emphasis} every worktree's working changes are visible at the same time, in the same Graph. {emphasis2} when you're heads-down on one branch, scope the Graph to just the commits that matter — the bigger picture is always one click away.",
-	"With {emphasis} (Free 14-Day Trial), you’ll get full access to advanced visualization, collaboration, and built-in AI:": "With {emphasis} (Free 14-Day Trial), you’ll get full access to advanced visualization, collaboration, and built-in AI:",
 	"Work with a repository without cloning it locally": "Work with a repository without cloning it locally",
 	"Working": "Working",
 	"Working Changes": "Working Changes",
@@ -5862,7 +5885,9 @@
 	"Your {0}-day Commit Graph preview for privately hosted repos has ended — sign in or start a free Pro trial to keep using it here. Public and local repos stay free.": "Your {0}-day Commit Graph preview for privately hosted repos has ended — sign in or start a free Pro trial to keep using it here. Public and local repos stay free.",
 	"Your {cloudPatch} will be securely stored in your organization's self-hosted storage/{cloudPatch} is a link to the Cloud Patch product page.": {
 		"message": "Your {cloudPatch} will be securely stored in your organization's self-hosted storage",
-		"comment": ["{cloudPatch} is a link to the Cloud Patch product page."]
+		"comment": [
+			"{cloudPatch} is a link to the Cloud Patch product page."
+		]
 	},
 	"Your {plan} plan is active.": "Your {plan} plan is active.",
 	"Your {plan} plan provides access to all Pro features.": "Your {plan} plan provides access to all Pro features.",
@@ -6085,7 +6110,6 @@
 	"opens line changes with the working file": "opens line changes with the working file",
 	"opens the commit on the remote service (when available)": "opens the commit on the remote service (when available)",
 	"opens the file revision on the remote service (when available)": "opens the file revision on the remote service (when available)",
-	"or {link}": "or {link}",
 	"owner": "owner",
 	"paused at step {current} of {total}": "paused at step {current} of {total}",
 	"prunes remote branches on the specified remote": "prunes remote branches on the specified remote",
@@ -6133,7 +6157,9 @@
 	"searches for commits within the range": "searches for commits within the range",
 	"securely stored/Link text within the Cloud Patch storage sentence.": {
 		"message": "securely stored",
-		"comment": ["Link text within the Cloud Patch storage sentence."]
+		"comment": [
+			"Link text within the Cloud Patch storage sentence."
+		]
 	},
 	"see less": "see less",
 	"see more": "see more",
@@ -6253,7 +6279,7 @@
 	"{0, plural, one{Force Delete Branch} other{Force Delete Branches}}": "{0, plural, one{Force Delete Branch} other{Force Delete Branches}}",
 	"{0, plural, one{Force Prune Branch} other{Force Prune Branches}}": "{0, plural, one{Force Prune Branch} other{Force Prune Branches}}",
 	"{0, plural, one{Get {0} day of GitLens Pro for free — no credit card required.} other{Get {0} days of GitLens Pro for free — no credit card required.}}": "{0, plural, one{Get {0} day of GitLens Pro for free — no credit card required.} other{Get {0} days of GitLens Pro for free — no credit card required.}}",
-	"{0, plural, one{Installing GitKraken Hooks for {0} agent...} other{Installing GitKraken Hooks for {0} agents...}}": "{0, plural, one{Installing GitKraken Hooks for {0} agent...} other{Installing GitKraken Hooks for {0} agents...}}",
+	"{0, plural, one{Installing Git Free Hooks for {0} agent...} other{Installing Git Free Hooks for {0} agents...}}": "{0, plural, one{Installing Git Free Hooks for {0} agent...} other{Installing Git Free Hooks for {0} agents...}}",
 	"{0, plural, one{Installing GitKraken MCP for {0} agent...} other{Installing GitKraken MCP for {0} agents...}}": "{0, plural, one{Installing GitKraken MCP for {0} agent...} other{Installing GitKraken MCP for {0} agents...}}",
 	"{0, plural, one{Lane collapsed. {0} commit hidden.} other{Lane collapsed. {0} commits hidden.}}": "{0, plural, one{Lane collapsed. {0} commit hidden.} other{Lane collapsed. {0} commits hidden.}}",
 	"{0, plural, one{None of the {0} conflicted file can be resolved by staging the current side.} other{None of the {0} conflicted files can be resolved by staging the current side.}}": "{0, plural, one{None of the {0} conflicted file can be resolved by staging the current side.} other{None of the {0} conflicted files can be resolved by staging the current side.}}",
@@ -6267,7 +6293,7 @@
 	"{0, plural, one{This will DELETE {0} staged file added to the index — Git cannot restore it because it isn't in HEAD.} other{This will DELETE {0} staged files added to the index — Git cannot restore them because they aren't in HEAD.}}": "{0, plural, one{This will DELETE {0} staged file added to the index — Git cannot restore it because it isn't in HEAD.} other{This will DELETE {0} staged files added to the index — Git cannot restore them because they aren't in HEAD.}}",
 	"{0, plural, one{This will DELETE {0} untracked file.} other{This will DELETE {0} untracked files.}}": "{0, plural, one{This will DELETE {0} untracked file.} other{This will DELETE {0} untracked files.}}",
 	"{0, plural, one{Unable to move that file; please regenerate the plan.} other{Unable to move those files; please regenerate the plan.}}": "{0, plural, one{Unable to move that file; please regenerate the plan.} other{Unable to move those files; please regenerate the plan.}}",
-	"{0, plural, one{Uninstalling GitKraken Hooks for {0} agent...} other{Uninstalling GitKraken Hooks for {0} agents...}}": "{0, plural, one{Uninstalling GitKraken Hooks for {0} agent...} other{Uninstalling GitKraken Hooks for {0} agents...}}",
+	"{0, plural, one{Uninstalling Git Free Hooks for {0} agent...} other{Uninstalling Git Free Hooks for {0} agents...}}": "{0, plural, one{Uninstalling Git Free Hooks for {0} agent...} other{Uninstalling Git Free Hooks for {0} agents...}}",
 	"{0, plural, one{Visual History timeline showing {0} commit. Use arrow keys to navigate.} other{Visual History timeline showing {0} commits. Use arrow keys to navigate.}}": "{0, plural, one{Visual History timeline showing {0} commit. Use arrow keys to navigate.} other{Visual History timeline showing {0} commits. Use arrow keys to navigate.}}",
 	"{0, plural, one{Will combine {0} commit from {1} into one set of staged changes, stopping before committing} other{Will combine {0} commits from {1} into one set of staged changes, stopping before committing}}": "{0, plural, one{Will combine {0} commit from {1} into one set of staged changes, stopping before committing} other{Will combine {0} commits from {1} into one set of staged changes, stopping before committing}}",
 	"{0, plural, one{Will delete {1} and its upstream branch from the remote} other{Will delete {1} and its upstream branches from the remote}}": "{0, plural, one{Will delete {1} and its upstream branch from the remote} other{Will delete {1} and its upstream branches from the remote}}",
@@ -6582,7 +6608,9 @@
 	"{afterDate} or {sinceDate}": "{afterDate} or {sinceDate}",
 	"{agentActivityTreemap} — files light up as agents read and edit them/{agentActivityTreemap} is the styled label “Agent Activity Treemap”.": {
 		"message": "{agentActivityTreemap} — files light up as agents read and edit them",
-		"comment": ["{agentActivityTreemap} is the styled label “Agent Activity Treemap”."]
+		"comment": [
+			"{agentActivityTreemap} is the styled label “Agent Activity Treemap”."
+		]
 	},
 	"{ahead, plural, one{Current branch $(git-branch) {branch} (Rebasing) is $(arrow-up) {ahead} commit ahead of $(git-branch) {upstream} on {provider}} other{Current branch $(git-branch) {branch} (Rebasing) is $(arrow-up) {ahead} commits ahead of $(git-branch) {upstream} on {provider}}}": "{ahead, plural, one{Current branch $(git-branch) {branch} (Rebasing) is $(arrow-up) {ahead} commit ahead of $(git-branch) {upstream} on {provider}} other{Current branch $(git-branch) {branch} (Rebasing) is $(arrow-up) {ahead} commits ahead of $(git-branch) {upstream} on {provider}}}",
 	"{ahead, plural, one{Current branch $(git-branch) {branch} (Rebasing) is $(arrow-up) {ahead} commit ahead of $(git-branch) {upstream}} other{Current branch $(git-branch) {branch} (Rebasing) is $(arrow-up) {ahead} commits ahead of $(git-branch) {upstream}}}": "{ahead, plural, one{Current branch $(git-branch) {branch} (Rebasing) is $(arrow-up) {ahead} commit ahead of $(git-branch) {upstream}} other{Current branch $(git-branch) {branch} (Rebasing) is $(arrow-up) {ahead} commits ahead of $(git-branch) {upstream}}}",
@@ -6609,15 +6637,21 @@
 	"{aheadCount, plural, one{{aheadIcon}{aheadCount} commit ahead} other{{aheadIcon}{aheadCount} commits ahead}}": "{aheadCount, plural, one{{aheadIcon}{aheadCount} commit ahead} other{{aheadIcon}{aheadCount} commits ahead}}",
 	"{ahead} — what Compare added/{ahead} is the styled label “Ahead”.": {
 		"message": "{ahead} — what Compare added",
-		"comment": ["{ahead} is the styled label “Ahead”."]
+		"comment": [
+			"{ahead} is the styled label “Ahead”."
+		]
 	},
 	"{allFiles} — everything, as one diff/{allFiles} is the styled label “All Files”.": {
 		"message": "{allFiles} — everything, as one diff",
-		"comment": ["{allFiles} is the styled label “All Files”."]
+		"comment": [
+			"{allFiles} is the styled label “All Files”."
+		]
 	},
 	"{applyResolutions} updates and stages the files/{applyResolutions} is the styled label “Apply Resolutions”.": {
 		"message": "{applyResolutions} updates and stages the files",
-		"comment": ["{applyResolutions} is the styled label “Apply Resolutions”."]
+		"comment": [
+			"{applyResolutions} is the styled label “Apply Resolutions”."
+		]
 	},
 	"{arrows} matches · {enter} selects": "{arrows} matches · {enter} selects",
 	"{author} or {authorAlias}": "{author} or {authorAlias}",
@@ -6651,12 +6685,8 @@
 	"{behindCount, plural, one{{behindIcon}{behindCount} commit behind} other{{behindIcon}{behindCount} commits behind}}": "{behindCount, plural, one{{behindIcon}{behindCount} commit behind} other{{behindIcon}{behindCount} commits behind}}",
 	"{behind} — what it's missing from Base/{behind} is the styled label “Behind”.": {
 		"message": "{behind} — what it's missing from Base",
-		"comment": ["{behind} is the styled label “Behind”."]
-	},
-	"{boldStart}Save up to 50%{boldEnd} on GitLens Pro/The placeholders mark the beginning and end of bold emphasis. Keep them balanced around the discount phrase.": {
-		"message": "{boldStart}Save up to 50%{boldEnd} on GitLens Pro",
 		"comment": [
-			"The placeholders mark the beginning and end of bold emphasis. Keep them balanced around the discount phrase."
+			"{behind} is the styled label “Behind”."
 		]
 	},
 	"{branch} has diverged from its upstream": "{branch} has diverged from its upstream",
@@ -6677,7 +6707,9 @@
 	"{branch} onto {upstream}": "{branch} onto {upstream}",
 	"{branch} {count}/{branch} and {count} are independently styled UI groups.": {
 		"message": "{branch} {count}",
-		"comment": ["{branch} and {count} are independently styled UI groups."]
+		"comment": [
+			"{branch} and {count} are independently styled UI groups."
+		]
 	},
 	"{branch} {relation} {count}/{branch}, {relation}, and {count} are independently styled UI groups. {relation} identifies the target commit and includes the word “onto”.": {
 		"message": "{branch} {relation} {count}",
@@ -6691,7 +6723,9 @@
 	"{changes} in the working tree": "{changes} in the working tree",
 	"{cloudPatches} are {securelyStored} by GitKraken./{cloudPatches} is a link to Cloud Patches. {securelyStored} is a link to GitKraken security.": {
 		"message": "{cloudPatches} are {securelyStored} by GitKraken.",
-		"comment": ["{cloudPatches} is a link to Cloud Patches. {securelyStored} is a link to GitKraken security."]
+		"comment": [
+			"{cloudPatches} is a link to Cloud Patches. {securelyStored} is a link to GitKraken security."
+		]
 	},
 	"{column} installed for {agent}": "{column} installed for {agent}",
 	"{column} installed for {agent} — activation required": "{column} installed for {agent} — activation required",
@@ -6699,24 +6733,34 @@
 	"{column} not installed for {agent}": "{column} not installed for {agent}",
 	"{commitChanges} when it reads right/{commitChanges} is the styled label “Commit Changes”.": {
 		"message": "{commitChanges} when it reads right",
-		"comment": ["{commitChanges} is the styled label “Commit Changes”."]
+		"comment": [
+			"{commitChanges} is the styled label “Commit Changes”."
+		]
 	},
 	"{commits, plural, one{{files, plural, one{{commits} commit · {files} file} other{{commits} commit · {files} files}}} other{{files, plural, one{{commits} commits · {files} file} other{{commits} commits · {files} files}}}}": "{commits, plural, one{{files, plural, one{{commits} commit · {files} file} other{{commits} commit · {files} files}}} other{{files, plural, one{{commits} commits · {files} file} other{{commits} commits · {files} files}}}}",
 	"{commitsTreemap} — heat shows where the churn lives/{commitsTreemap} is the styled label “Commits Treemap”.": {
 		"message": "{commitsTreemap} — heat shows where the churn lives",
-		"comment": ["{commitsTreemap} is the styled label “Commits Treemap”."]
+		"comment": [
+			"{commitsTreemap} is the styled label “Commits Treemap”."
+		]
 	},
 	"{compare} — diff any two refs/{compare} is the styled label “Compare”.": {
 		"message": "{compare} — diff any two refs",
-		"comment": ["{compare} is the styled label “Compare”."]
+		"comment": [
+			"{compare} is the styled label “Compare”."
+		]
 	},
 	"{compose} — AI groups your changes into draft commits/{compose} is the styled label “Compose”.": {
 		"message": "{compose} — AI groups your changes into draft commits",
-		"comment": ["{compose} is the styled label “Compose”."]
+		"comment": [
+			"{compose} is the styled label “Compose”."
+		]
 	},
 	"{compose} — turn a WIP into clean commits/{compose} is the styled label “Compose”.": {
 		"message": "{compose} — turn a WIP into clean commits",
-		"comment": ["{compose} is the styled label “Compose”."]
+		"comment": [
+			"{compose} is the styled label “Compose”."
+		]
 	},
 	"{configureLink} to linkify external references, like Jira or Zendesk tickets, in commit messages.": "{configureLink} to linkify external references, like Jira or Zendesk tickets, in commit messages.",
 	"{conflicts, plural, one{({conflicts} has conflicts)} other{({conflicts} have conflicts)}}": "{conflicts, plural, one{({conflicts} has conflicts)} other{({conflicts} have conflicts)}}",
@@ -6726,7 +6770,9 @@
 	"{connected} of {total} connected": "{connected} of {total} connected",
 	"{connected}/{total}/Compact status showing connected integrations out of all available integrations.": {
 		"message": "{connected}/{total}",
-		"comment": ["Compact status showing connected integrations out of all available integrations."]
+		"comment": [
+			"Compact status showing connected integrations out of all available integrations."
+		]
 	},
 	"{count, plural, one{({count} other pull request)} other{({count} other pull requests)}}": "{count, plural, one{({count} other pull request)} other{({count} other pull requests)}}",
 	"{count, plural, one{AI confidence was too low for {file}.} other{AI confidence was too low for {count} files.}}": "{count, plural, one{AI confidence was too low for {file}.} other{AI confidence was too low for {count} files.}}",
@@ -6911,7 +6957,9 @@
 	"{count}+ without the message terms": "{count}+ without the message terms",
 	"{critical} — fix before pushing/{critical} is the styled label “Critical”.": {
 		"message": "{critical} — fix before pushing",
-		"comment": ["{critical} is the styled label “Critical”."]
+		"comment": [
+			"{critical} is the styled label “Critical”."
+		]
 	},
 	"{current} of {total}": "{current} of {total}",
 	"{date} by @unknown": "{date} by @unknown",
@@ -6922,11 +6970,15 @@
 	"{days}d {hours}h": "{days}d {hours}h",
 	"{dot} — uncommitted changes sitting there/{dot} is the styled label “Dot”.": {
 		"message": "{dot} — uncommitted changes sitting there",
-		"comment": ["{dot} is the styled label “Dot”."]
+		"comment": [
+			"{dot} is the styled label “Dot”."
+		]
 	},
 	"{doubleClick} a pill to scope the graph to that worktree/{doubleClick} is the styled label “Double-click”.": {
 		"message": "{doubleClick} a pill to scope the graph to that worktree",
-		"comment": ["{doubleClick} is the styled label “Double-click”."]
+		"comment": [
+			"{doubleClick} is the styled label “Double-click”."
+		]
 	},
 	"{emphasis} Launch, monitor, and interact with agents directly from the graph to approve permissions and review execution plans inline.": "{emphasis} Launch, monitor, and interact with agents directly from the graph to approve permissions and review execution plans inline.",
 	"{emphasis} Navigate complex repositories with a searchable, color-coded commit timeline. Instantly understand branch relationships, authorship patterns, and commit sequences.": "{emphasis} Navigate complex repositories with a searchable, color-coded commit timeline. Instantly understand branch relationships, authorship patterns, and commit sequences.",
@@ -6936,6 +6988,7 @@
 	"{emphasis} code, test, and review on multiple branches in parallel": "{emphasis} code, test, and review on multiple branches in parallel",
 	"{emphasis} connect PRs and issues from GitHub, GitLab, Jira, Azure DevOps & more": "{emphasis} connect PRs and issues from GitHub, GitLab, Jira, Azure DevOps & more",
 	"{emphasis} free for another 14 days.": "{emphasis} free for another 14 days.",
+	"{emphasis} generate commit messages with your own AI provider key.": "{emphasis} generate commit messages with your own AI provider key.",
 	"{emphasis} instantly generate a sequence of commits with descriptive summaries in an interactive editor": "{emphasis} instantly generate a sequence of commits with descriptive summaries in an interactive editor",
 	"{emphasis} manage PRs and branches in one hub": "{emphasis} manage PRs and branches in one hub",
 	"{emphasis} save reviewers 10+ minutes per review": "{emphasis} save reviewers 10+ minutes per review",
@@ -6943,7 +6996,6 @@
 	"{emphasis} understand changes without wasting time diving into the diffs": "{emphasis} understand changes without wasting time diving into the diffs",
 	"{emphasis} view and manage all your PRs and branches from one hub": "{emphasis} view and manage all your PRs and branches from one hub",
 	"{emphasis} visualize every branch and commit relationship": "{emphasis} visualize every branch and commit relationship",
-	"{emphasis} writes commits, PRs & changelogs for you.": "{emphasis} writes commits, PRs & changelogs for you.",
 	"{enter} steps · {escape} leaves": "{enter} steps · {escape} leaves",
 	"{escape} closes": "{escape} closes",
 	"{estimatedTokens, plural, one{This request will use approximately {estimatedTokens} token, which exceeds the configured {threshold} token threshold for large prompts.\n\nDo you want to continue?} other{This request will use approximately {estimatedTokens} tokens, which exceeds the configured {threshold} token threshold for large prompts.\n\nDo you want to continue?}}": "{estimatedTokens, plural, one{This request will use approximately {estimatedTokens} token, which exceeds the configured {threshold} token threshold for large prompts.\n\nDo you want to continue?} other{This request will use approximately {estimatedTokens} tokens, which exceeds the configured {threshold} token threshold for large prompts.\n\nDo you want to continue?}}",
@@ -6952,18 +7004,24 @@
 	"{files, plural, one{{steps, plural, one{{files} conflicted file resolved across {steps} step} other{{files} conflicted file resolved across {steps} steps}}} other{{steps, plural, one{{files} conflicted files resolved across {steps} step} other{{files} conflicted files resolved across {steps} steps}}}}": "{files, plural, one{{steps, plural, one{{files} conflicted file resolved across {steps} step} other{{files} conflicted file resolved across {steps} steps}}} other{{steps, plural, one{{files} conflicted files resolved across {steps} step} other{{files} conflicted files resolved across {steps} steps}}}}",
 	"{filesTreemap} — your tree, sized by file size/{filesTreemap} is the styled label “Files Treemap”.": {
 		"message": "{filesTreemap} — your tree, sized by file size",
-		"comment": ["{filesTreemap} is the styled label “Files Treemap”."]
+		"comment": [
+			"{filesTreemap} is the styled label “Files Treemap”."
+		]
 	},
 	"{files}; {threshold}": "{files}; {threshold}",
 	"{file} is no longer conflicted.": "{file} is no longer conflicted.",
 	"{file}: inspecting {tool}…": "{file}: inspecting {tool}…",
 	"{fixManually} — open any file below to see both sides./{fixManually} is the styled label “Fix manually”.": {
 		"message": "{fixManually} — open any file below to see both sides.",
-		"comment": ["{fixManually} is the styled label “Fix manually”."]
+		"comment": [
+			"{fixManually} is the styled label “Fix manually”."
+		]
 	},
 	"{focusOnBranch} only narrows the rows — nothing else changes/{focusOnBranch} is the styled label “Focus on Branch”.": {
 		"message": "{focusOnBranch} only narrows the rows — nothing else changes",
-		"comment": ["{focusOnBranch} is the styled label “Focus on Branch”."]
+		"comment": [
+			"{focusOnBranch} is the styled label “Focus on Branch”."
+		]
 	},
 	"{format} Fingerprint:": "{format} Fingerprint:",
 	"{format} Key ID:": "{format} Key ID:",
@@ -6976,11 +7034,16 @@
 	"{hours}h {minutes}m": "{hours}h {minutes}m",
 	"{idle} / {inactive} — awaiting direction, or wound down/{idle} is the styled label “Idle”.{inactive} is the styled label “Inactive”.": {
 		"message": "{idle} / {inactive} — awaiting direction, or wound down",
-		"comment": ["{idle} is the styled label “Idle”.", "{inactive} is the styled label “Inactive”."]
+		"comment": [
+			"{idle} is the styled label “Idle”.",
+			"{inactive} is the styled label “Inactive”."
+		]
 	},
 	"{idle} — finished or awaiting direction/{idle} is the styled label “Idle”.": {
 		"message": "{idle} — finished or awaiting direction",
-		"comment": ["{idle} is the styled label “Idle”."]
+		"comment": [
+			"{idle} is the styled label “Idle”."
+		]
 	},
 	"{item} can be merged": "{item} can be merged",
 	"{item} failed CI checks": "{item} failed CI checks",
@@ -7009,13 +7072,17 @@
 	},
 	"{link} about formatting options/{link} is the “Learn more” action.": {
 		"message": "{link} about formatting options",
-		"comment": ["{link} is the “Learn more” action."]
+		"comment": [
+			"{link} is the “Learn more” action."
+		]
 	},
 	"{link} organizes your pull requests into actionable groups to help you focus and keep your team unblocked.": "{link} organizes your pull requests into actionable groups to help you focus and keep your team unblocked.",
 	"{link} to get started.": "{link} to get started.",
 	"{link} to search every GitLens setting./{link} is the “Open in Settings UI” action.": {
 		"message": "{link} to search every GitLens setting.",
-		"comment": ["{link} is the “Open in Settings UI” action."]
+		"comment": [
+			"{link} is the “Open in Settings UI” action."
+		]
 	},
 	"{link} — give 50% off and get up to $20": "{link} — give 50% off and get up to $20",
 	"{messageOperator} {dash} excludes commits whose message contains the term": "{messageOperator} {dash} excludes commits whose message contains the term",
@@ -7035,21 +7102,29 @@
 	"{name} — {phase} ({elapsed})": "{name} — {phase} ({elapsed})",
 	"{needsInput} — approve, deny, or answer right on the card/{needsInput} is the styled label “Needs Input”.": {
 		"message": "{needsInput} — approve, deny, or answer right on the card",
-		"comment": ["{needsInput} is the styled label “Needs Input”."]
+		"comment": [
+			"{needsInput} is the styled label “Needs Input”."
+		]
 	},
 	"{needsInput} — approve, deny, or open it right here/{needsInput} is the styled label “Needs Input”.": {
 		"message": "{needsInput} — approve, deny, or open it right here",
-		"comment": ["{needsInput} is the styled label “Needs Input”."]
+		"comment": [
+			"{needsInput} is the styled label “Needs Input”."
+		]
 	},
 	"{needsYourInput} — AI wasn't confident; give these your eyes first/{needsYourInput} is the styled label “Needs your input”.": {
 		"message": "{needsYourInput} — AI wasn't confident; give these your eyes first",
-		"comment": ["{needsYourInput} is the styled label “Needs your input”."]
+		"comment": [
+			"{needsYourInput} is the styled label “Needs your input”."
+		]
 	},
 	"{note} You may have a duplicate entry in your Cursor {config}. Remove {key} to clean it up.": "{note} You may have a duplicate entry in your Cursor {config}. Remove {key} to clean it up.",
 	"{on} of {total} on": "{on} of {total} on",
 	"{on}/{total}/Compact status showing enabled settings out of all settings in a category.": {
 		"message": "{on}/{total}",
-		"comment": ["Compact status showing enabled settings out of all settings in a category."]
+		"comment": [
+			"Compact status showing enabled settings out of all settings in a category."
+		]
 	},
 	"{operation}{step}{references}/Paused Git operation status bar. Each placeholder is an independently displayed group; references can be hidden at narrow widths.": {
 		"message": "{operation}{step}{references}",
@@ -7059,7 +7134,9 @@
 	},
 	"{optimizations} — each one's state, who set it, and Undo for anything GitLens applied/{optimizations} is the styled label “Optimizations”.": {
 		"message": "{optimizations} — each one's state, who set it, and Undo for anything GitLens applied",
-		"comment": ["{optimizations} is the styled label “Optimizations”."]
+		"comment": [
+			"{optimizations} is the styled label “Optimizations”."
+		]
 	},
 	"{path} (nested repository)": "{path} (nested repository)",
 	"{path} (submodule)": "{path} (submodule)",
@@ -7087,13 +7164,17 @@
 	"{ref} — not loaded, press Enter to fetch it": "{ref} — not loaded, press Enter to fetch it",
 	"{repositoryHealth} — one-click tune-ups that keep git fast/{repositoryHealth} is the styled label “Repository Health”.": {
 		"message": "{repositoryHealth} — one-click tune-ups that keep git fast",
-		"comment": ["{repositoryHealth} is the styled label “Repository Health”."]
+		"comment": [
+			"{repositoryHealth} is the styled label “Repository Health”."
+		]
 	},
 	"{resolved, plural, one{Resolved {resolved} file — {skipped} skipped (no longer conflicted).} other{Resolved {resolved} files — {skipped} skipped (no longer conflicted).}}": "{resolved, plural, one{Resolved {resolved} file — {skipped} skipped (no longer conflicted).} other{Resolved {resolved} files — {skipped} skipped (no longer conflicted).}}",
 	"{resolved} of {total} resolved": "{resolved} of {total} resolved",
 	"{resolved} — clean proposals; open a file to inspect the result/{resolved} is the styled label “Resolved”.": {
 		"message": "{resolved} — clean proposals; open a file to inspect the result",
-		"comment": ["{resolved} is the styled label “Resolved”."]
+		"comment": [
+			"{resolved} is the styled label “Resolved”."
+		]
 	},
 	"{reviewers, plural, one{({reviewers} needs reviewers)} other{({reviewers} need reviewers)}}": "{reviewers, plural, one{({reviewers} needs reviewers)} other{({reviewers} need reviewers)}}",
 	"{reviewers, plural, one{({reviewers} needs reviewers, {failedChecks} failed CI checks)} other{({reviewers} need reviewers, {failedChecks} failed CI checks)}}": "{reviewers, plural, one{({reviewers} needs reviewers, {failedChecks} failed CI checks)} other{({reviewers} need reviewers, {failedChecks} failed CI checks)}}",
@@ -7106,15 +7187,21 @@
 	"{reviewer} requested changes": "{reviewer} requested changes",
 	"{review} — AI-check changes before you push/{review} is the styled label “Review”.": {
 		"message": "{review} — AI-check changes before you push",
-		"comment": ["{review} is the styled label “Review”."]
+		"comment": [
+			"{review} is the styled label “Review”."
+		]
 	},
 	"{robot} — live agent sessions, with a count/{robot} is the styled label “Robot”.": {
 		"message": "{robot} — live agent sessions, with a count",
-		"comment": ["{robot} is the styled label “Robot”."]
+		"comment": [
+			"{robot} is the styled label “Robot”."
+		]
 	},
 	"{runMaintenanceNow} — repack, prune, and refresh caches on demand/{runMaintenanceNow} is the styled label “Run Maintenance Now”.": {
 		"message": "{runMaintenanceNow} — repack, prune, and refresh caches on demand",
-		"comment": ["{runMaintenanceNow} is the styled label “Run Maintenance Now”."]
+		"comment": [
+			"{runMaintenanceNow} is the styled label “Run Maintenance Now”."
+		]
 	},
 	"{scope} in the `{repository}` repository (main worktree)": "{scope} in the `{repository}` repository (main worktree)",
 	"{scope} in the `{worktree}` worktree": "{scope} in the `{worktree}` worktree",
@@ -7156,11 +7243,15 @@
 	"{status}{statusSuffix} {fileIcon} {filePath} (submodule){originalPath}{changesDetail}": "{status}{statusSuffix} {fileIcon} {filePath} (submodule){originalPath}{changesDetail}",
 	"{suggested} — optimizations this repo would benefit from/{suggested} is the styled label “Suggested”.": {
 		"message": "{suggested} — optimizations this repo would benefit from",
-		"comment": ["{suggested} is the styled label “Suggested”."]
+		"comment": [
+			"{suggested} is the styled label “Suggested”."
+		]
 	},
 	"{suggestion} — nice to have/{suggestion} is the styled label “Suggestion”.": {
 		"message": "{suggestion} — nice to have",
-		"comment": ["{suggestion} is the styled label “Suggestion”."]
+		"comment": [
+			"{suggestion} is the styled label “Suggestion”."
+		]
 	},
 	"{target} can't be shown on the graph right now": "{target} can't be shown on the graph right now",
 	"{target} is hidden by the search filter": "{target} is hidden by the search filter",
@@ -7188,33 +7279,45 @@
 	"{total} Staged": "{total} Staged",
 	"{unscope} — this glyph on the pill, or the same one on the worktree's row/{unscope} is the styled label “Unscope”.": {
 		"message": "{unscope} — this glyph on the pill, or the same one on the worktree's row",
-		"comment": ["{unscope} is the styled label “Unscope”."]
+		"comment": [
+			"{unscope} is the styled label “Unscope”."
+		]
 	},
 	"{used} of {limit} credits": "{used} of {limit} credits",
 	"{value} (default)": "{value} (default)",
 	"{visualHistory} — every commit plotted across time/{visualHistory} is the styled label “Visual History”.": {
 		"message": "{visualHistory} — every commit plotted across time",
-		"comment": ["{visualHistory} is the styled label “Visual History”."]
+		"comment": [
+			"{visualHistory} is the styled label “Visual History”."
+		]
 	},
 	"{warning} — worth a look/{warning} is the styled label “Warning”.": {
 		"message": "{warning} — worth a look",
-		"comment": ["{warning} is the styled label “Warning”."]
+		"comment": [
+			"{warning} is the styled label “Warning”."
+		]
 	},
 	"{weeks}w": "{weeks}w",
 	"{weeks}w {days}d": "{weeks}w {days}d",
 	"{working} — heads-down; check back later/{working} is the styled label “Working”.": {
 		"message": "{working} — heads-down; check back later",
-		"comment": ["{working} is the styled label “Working”."]
+		"comment": [
+			"{working} is the styled label “Working”."
+		]
 	},
 	"{working} — heads-down; nothing to do/{working} is the styled label “Working”.": {
 		"message": "{working} — heads-down; nothing to do",
-		"comment": ["{working} is the styled label “Working”."]
+		"comment": [
+			"{working} is the styled label “Working”."
+		]
 	},
 	" No autolinks found": " No autolinks found",
 	"· not affected — the working tree is untouched": "· not affected — the working tree is untouched",
 	"ᴘʀᴇᴠɪᴇᴡ/Short preview-status badge shown beside the Patch Details view title.": {
 		"message": "ᴘʀᴇᴠɪᴇᴡ",
-		"comment": ["Short preview-status badge shown beside the Patch Details view title."]
+		"comment": [
+			"Short preview-status badge shown beside the Patch Details view title."
+		]
 	},
 	"— no matcher yet": "— no matcher yet",
 	"— not connected": "— not connected",

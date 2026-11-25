@@ -14,7 +14,7 @@
 		"name": "yassine808",
 		"email": "yassine808@gmail.com"
 	},
-	"homepage": "https://gitkraken.com/gitlens",
+	"homepage": "https://github.com/yassine808/Gitfree#readme",
 	"bugs": {
 		"url": "https://github.com/yassine808/Gitfree/issues"
 	},
@@ -30822,7 +30822,7 @@
 				{
 					"id": "gitlens.views.drafts",
 					"name": "%view.gitlens.views.drafts.name%",
-					"when": "!gitlens:untrusted && !gitlens:hasVirtualFolders && gitlens:gk:organization:drafts:enabled && config.gitlens.cloudPatches.enabled",
+					"when": "false",
 					"contextualTitle": "%view.gitlens.views.drafts.contextualTitle%",
 					"icon": "$(gitlens-cloud-patch)",
 					"initialSize": 2,
@@ -30831,7 +30831,7 @@
 				{
 					"id": "gitlens.views.workspaces",
 					"name": "%view.gitlens.views.workspaces.name%",
-					"when": "!gitlens:untrusted && !gitlens:hasVirtualFolders",
+					"when": "false",
 					"contextualTitle": "%view.gitlens.views.workspaces.contextualTitle%",
 					"icon": "$(gitlens-workspaces-view)",
 					"initialSize": 2,
@@ -30855,7 +30855,7 @@
 					"type": "webview",
 					"id": "gitlens.views.patchDetails",
 					"name": "%view.gitlens.views.patchDetails.name%",
-					"when": "!gitlens:untrusted && config.gitlens.cloudPatches.enabled && gitlens:views:patchDetails:mode",
+					"when": "false",
 					"contextualTitle": "%view.gitlens.views.patchDetails.contextualTitle%",
 					"icon": "$(gitlens-cloud-patch)",
 					"initialSize": 24

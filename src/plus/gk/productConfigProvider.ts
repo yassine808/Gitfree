@@ -1,5 +1,3 @@
-import { l10n } from 'vscode';
-import { encodeHtmlWeak } from '@gitlens/utils/string.js';
 import type { Validator } from '@gitlens/utils/validation.js';
 import { createValidator, Is } from '@gitlens/utils/validation.js';
 import type { GlExtensionCommands } from '../../constants.commands.js';
@@ -47,46 +45,9 @@ type PromoV2PlusJson = PromoV2Json | PromoV3Json | PromoFutureJson;
 
 const maxKnownPromoVersion = 3;
 
-// Promo content crosses the existing server-authored HTML boundary. Escape every translated
-// character before inserting only these fixed formatting tags; catalog text never supplies markup.
-function getFallbackPromoHtml(): string {
-	return encodeHtmlWeak(
-		l10n.t({
-			message: '{boldStart}Save up to 50%{boldEnd} on GitLens Pro',
-			args: { boldStart: '{boldStart}', boldEnd: '{boldEnd}' },
-			comment:
-				'The placeholders mark the beginning and end of bold emphasis. Keep them balanced around the discount phrase.',
-		}),
-	)
-		.replaceAll('{boldStart}', '<b>')
-		.replaceAll('{boldEnd}', '</b>');
-}
-
+// Git Free has no promotions: nothing is ever upsold from this build.
 const fallbackConfig: Config = {
-	promos: [
-		{
-			key: 'pro50',
-			plan: 'pro',
-			states: [
-				SubscriptionState.Community,
-				SubscriptionState.Trial,
-				SubscriptionState.TrialExpired,
-				SubscriptionState.TrialReactivationEligible,
-			],
-			locations: ['home', 'account', 'badge', 'gate'],
-			content: {
-				modal: { detail: l10n.t('Save up to 50% on GitLens Pro') },
-				quickpick: { detail: l10n.t('$(star-full) Save up to 50% on GitLens Pro') },
-				webview: {
-					info: { html: getFallbackPromoHtml() },
-					link: {
-						html: getFallbackPromoHtml(),
-						title: l10n.t('Upgrade now and Save up to 50% on GitLens Pro'),
-					},
-				},
-			},
-		} satisfies Promo,
-	],
+	promos: [],
 	cli: {
 		minimumCoreVersion: '3.1.63',
 		minimumProxyVersion: '3.1.53',

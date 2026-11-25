@@ -6,6 +6,8 @@
 - [x] Minimal app: make everything simple and clean (header + WIP row + details header decluttered)
 - [x] Delete dead code (the layout-prompt surface)
 - [ ] Optimize start-up (baseline measured; fix not chosen yet)
+- [x] Make the app fully standalone: no GitKraken network calls, account, CLI auto-install, MCP, GitKraken AI, cloud services
+- [ ] Rebrand every visible GitKraken name/link to Git Free (display name, description, view containers and the welcome page are done; docs links and settings copy remain)
 - [x] Make AI commit-message generation faster
 - [x] Make `install.py` always build into `dist/` and refuse to package a missing bundle
 - [x] Make the production build succeed locally (the `docs/` folder it generated into was deleted)
@@ -117,3 +119,10 @@
 - Done: `renderAvatar` (`packages/plus/commit-graph-ui/src/rows/render.ts`) now passes `--gl-graph-avatar-color` = `colorForColumn(row.column)` + `--gl-graph-avatar-on-color` = `contrastColor(...)` on the initials span (the same lane-fill + contrast-color pairing the ref pills use); `graph.scss`'s `.gl-graph__avatar--initials` backgrounds with that var (toolbar-hover grey stays only as the last-resort fallback) and colors the glyph from the on-color var.
 - Verified: UI `tsc -p tsconfig.json` clean; `pnpm test` in `commit-graph-ui` 69 passing; `oxfmt --check` clean on both files; build + install of `19.7.5`.
 - Next: none.
+
+### 2026-11-25 - Fully standalone: every GitKraken runtime path is gone
+
+- Goal: Yassine asked for the app to be "100% ours, not dependable on gitkraken" - chosen scope was full standalone plus rebrand, keeping local Git features and BYOK AI.
+- Done: `FeatureFlagService` is now `StaticFeatureFlagService` (no ConfigCat fetch; flags keep local defaults, `whenReady` resolves immediately). `CliBinaryInstaller` no longer downloads, installs or updates anything - only a user-supplied `gitlens.gitkraken.cli.localPath` binary is resolved, and `reset()` still deletes a binary left by an older install. `GkCliService` lost its 3s auto-install timer, insiders reinstall block and token authentication. MCP auto-registration is hard-wired off. `ServerConnection.fetch` rejects every `gitkraken.dev` / `gitkraken.com` host as a last line of defence, and `UrlsProvider.getLoginUrl` rejects instead of opening a GitKraken sign-in page. Subscription service ignores persisted GitKraken subscriptions, `ensureSession` is an always-`undefined` stub, and the startup check-in plus the Pro-trial auto-reset are gone (the latter is a no-op for its remaining callers). GitKraken AI was dropped from the provider map, along with the usage endpoint, AI All Access promo and its notification. Feedback no longer posts anything. Product config ships an empty promo list, and the org service applies local defaults (AI allowed, cloud drafts off) without asking GitKraken. Cloud Patches, Patch details and Workspaces views are contributed with `when: false`. `GitKraken Hooks` reads `Git Free Hooks` in the agent surfaces. `package.json` homepage points at the fork, and `package.nls.json` carries the Git Free display name, description and view-container titles; the welcome walkthrough no longer offers a trial. Runtime and translated l10n catalogs regenerated/pruned.
+- Verified: `npx tsc -b tsconfig.node.json` reports only the 4 documented baseline errors (`packages/utils/src/plural.ts`, `src/webviews/apps/shared/events.ts`) and nothing from the changed files; `oxlint` exit 0 on all 15 changed sources; `oxfmt --check` clean; `pnpm run check:l10n` validated 6959 runtime and 2310 manifest messages; `pnpm run generate:contributions` regenerated `package.json` from `contributions.json`.
+- Next: finish item 10 - the remaining `help.gitkraken.com` learn-more links, the settings account panel copy and the `gitkraken.dev` quick-wizard tooltip still name GitKraken.

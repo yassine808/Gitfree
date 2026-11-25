@@ -21951,7 +21951,7 @@
 		},
 		"gitlens.views.drafts": {
 			"name": "Cloud Patches",
-			"when": "!gitlens:untrusted && !gitlens:hasVirtualFolders && gitlens:gk:organization:drafts:enabled && config.gitlens.cloudPatches.enabled",
+			"when": "false",
 			"contextualTitle": "GitLens",
 			"icon": "$(gitlens-cloud-patch)",
 			"initialSize": 2,
@@ -22062,7 +22062,7 @@
 		"gitlens.views.patchDetails": {
 			"type": "webview",
 			"name": "Patch",
-			"when": "!gitlens:untrusted && config.gitlens.cloudPatches.enabled && gitlens:views:patchDetails:mode",
+			"when": "false",
 			"contextualTitle": "GitLens",
 			"icon": "$(gitlens-cloud-patch)",
 			"initialSize": 24,
@@ -22286,7 +22286,7 @@
 		},
 		"gitlens.views.workspaces": {
 			"name": "Cloud Workspaces",
-			"when": "!gitlens:untrusted && !gitlens:hasVirtualFolders",
+			"when": "false",
 			"contextualTitle": "GitLens",
 			"icon": "$(gitlens-workspaces-view)",
 			"initialSize": 2,

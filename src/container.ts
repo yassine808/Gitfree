@@ -32,7 +32,7 @@ import { extensionPrefix } from './constants.js';
 import { MarkdownContentProvider } from './documents/markdown.js';
 import { EventBus } from './eventBus.js';
 import type { FeatureFlagService } from './featureFlags/featureFlagService.js';
-import { ConfigCatFeatureFlagService } from './featureFlags/featureFlagService.js';
+import { StaticFeatureFlagService } from './featureFlags/featureFlagService.js';
 import { GitFileSystemProvider } from './git/fsProvider.js';
 import { GitHealthService } from './git/gitHealthService.js';
 import { GitOperationOriginTracker } from './git/gitOperationOriginTracker.js';
@@ -531,7 +531,7 @@ export class Container {
 	private _featureFlags: FeatureFlagService | undefined;
 	get featureFlags(): FeatureFlagService {
 		if (this._featureFlags == null) {
-			this._disposables.push((this._featureFlags = new ConfigCatFeatureFlagService(this)));
+			this._disposables.push((this._featureFlags = new StaticFeatureFlagService()));
 		}
 		return this._featureFlags;
 	}
@@ -604,7 +604,7 @@ export class Container {
 	private _feedback: FeedbackService | undefined;
 	get feedback(): FeedbackService {
 		if (this._feedback == null) {
-			this._disposables.push((this._feedback = new FeedbackService(this, this._connection)));
+			this._disposables.push((this._feedback = new FeedbackService()));
 		}
 
 		return this._feedback;

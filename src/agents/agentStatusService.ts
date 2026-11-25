@@ -118,7 +118,7 @@ export class AgentStatusService implements Disposable {
 
 	private readonly _onDidChangeHooksInstallState = new EventEmitter<void>();
 	/**
-	 * Fires after the user installs or uninstalls GitKraken Hooks for an agent. Webviews subscribe so banners
+	 * Fires after the user installs or uninstalls Git Free Hooks for an agent. Webviews subscribe so banners
 	 * and integration chips reflect the new state without waiting for the 30s cache to expire.
 	 */
 	readonly onDidChangeHooksInstallState = this._onDidChangeHooksInstallState.event;
@@ -368,8 +368,8 @@ export class AgentStatusService implements Disposable {
 			const error = getPresentableErrorMessage(ex);
 			void window.showErrorMessage(
 				op === 'install'
-					? l10n.t('Failed to install GitKraken Hooks: {0}', error)
-					: l10n.t('Failed to uninstall GitKraken Hooks: {0}', error),
+					? l10n.t('Failed to install Git Free Hooks: {0}', error)
+					: l10n.t('Failed to uninstall Git Free Hooks: {0}', error),
 			);
 		}
 	}
@@ -401,8 +401,8 @@ export class AgentStatusService implements Disposable {
 			const error = getPresentableErrorMessage(ex);
 			void window.showErrorMessage(
 				op === 'install'
-					? l10n.t('Failed to install GitKraken Hooks for {0}: {1}', name, error)
-					: l10n.t('Failed to uninstall GitKraken Hooks for {0}: {1}', name, error),
+					? l10n.t('Failed to install Git Free Hooks for {0}: {1}', name, error)
+					: l10n.t('Failed to uninstall Git Free Hooks for {0}: {1}', name, error),
 			);
 		}
 	}
@@ -424,7 +424,7 @@ export class AgentStatusService implements Disposable {
 			void window.showInformationMessage(
 				op === 'install'
 					? l10n.t('No additional hook-ready agents were detected on your machine.')
-					: l10n.t('No agents currently have GitKraken Hooks installed.'),
+					: l10n.t('No agents currently have Git Free Hooks installed.'),
 			);
 			return;
 		}
@@ -450,13 +450,13 @@ export class AgentStatusService implements Disposable {
 					op === 'install'
 						? formatPlural(
 								l10n.t(
-									'{0, plural, one{Installing GitKraken Hooks for {0} agent...} other{Installing GitKraken Hooks for {0} agents...}}',
+									'{0, plural, one{Installing Git Free Hooks for {0} agent...} other{Installing Git Free Hooks for {0} agents...}}',
 								),
 								[targets.length],
 							)
 						: formatPlural(
 								l10n.t(
-									'{0, plural, one{Uninstalling GitKraken Hooks for {0} agent...} other{Uninstalling GitKraken Hooks for {0} agents...}}',
+									'{0, plural, one{Uninstalling Git Free Hooks for {0} agent...} other{Uninstalling Git Free Hooks for {0} agents...}}',
 								),
 								[targets.length],
 							),
@@ -513,39 +513,35 @@ export class AgentStatusService implements Disposable {
 				if (op === 'install') {
 					message = activationHint
 						? l10n.t(
-								'GitKraken Hooks: Installed for {0}. Failed for {1}. {2}',
+								'Git Free Hooks: Installed for {0}. Failed for {1}. {2}',
 								succeededAgents,
 								failedAgents,
 								activationHint,
 							)
-						: l10n.t('GitKraken Hooks: Installed for {0}. Failed for {1}.', succeededAgents, failedAgents);
+						: l10n.t('Git Free Hooks: Installed for {0}. Failed for {1}.', succeededAgents, failedAgents);
 				} else {
 					message = activationHint
 						? l10n.t(
-								'GitKraken Hooks: Uninstalled for {0}. Failed for {1}. {2}',
+								'Git Free Hooks: Uninstalled for {0}. Failed for {1}. {2}',
 								succeededAgents,
 								failedAgents,
 								activationHint,
 							)
-						: l10n.t(
-								'GitKraken Hooks: Uninstalled for {0}. Failed for {1}.',
-								succeededAgents,
-								failedAgents,
-							);
+						: l10n.t('Git Free Hooks: Uninstalled for {0}. Failed for {1}.', succeededAgents, failedAgents);
 				}
 			} else if (op === 'install') {
 				message = activationHint
-					? l10n.t('GitKraken Hooks: Installed for {0}. {1}', succeededAgents, activationHint)
-					: l10n.t('GitKraken Hooks: Installed for {0}.', succeededAgents);
+					? l10n.t('Git Free Hooks: Installed for {0}. {1}', succeededAgents, activationHint)
+					: l10n.t('Git Free Hooks: Installed for {0}.', succeededAgents);
 			} else {
 				message = activationHint
-					? l10n.t('GitKraken Hooks: Uninstalled for {0}. {1}', succeededAgents, activationHint)
-					: l10n.t('GitKraken Hooks: Uninstalled for {0}.', succeededAgents);
+					? l10n.t('Git Free Hooks: Uninstalled for {0}. {1}', succeededAgents, activationHint)
+					: l10n.t('Git Free Hooks: Uninstalled for {0}.', succeededAgents);
 			}
 		} else {
 			message = activationHint
-				? l10n.t('GitKraken Hooks: Failed for {0}. {1}', failedAgents, activationHint)
-				: l10n.t('GitKraken Hooks: Failed for {0}.', failedAgents);
+				? l10n.t('Git Free Hooks: Failed for {0}. {1}', failedAgents, activationHint)
+				: l10n.t('Git Free Hooks: Failed for {0}.', failedAgents);
 		}
 
 		// A button can only ever point at ONE agent — with two hinted agents there's no single

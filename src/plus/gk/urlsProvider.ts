@@ -63,4 +63,18 @@ export class UrlsProvider {
 
 		return uri.toString(true);
 	}
+
+	/**
+	 * Git Free has no GitKraken account, so there is no login or sign-up page to open.
+	 * Rejects so callers behave exactly like a user-cancelled sign-in — no browser is launched
+	 * and nothing is ever sent to GitKraken.
+	 */
+	getLoginUrl(
+		_signUp: boolean,
+		_state: string,
+		_redirectUri: { toString(skipEncoding?: boolean): string },
+		_context?: string,
+	): Promise<string> {
+		return Promise.reject(new Error('Git Free does not use a GitKraken account - sign-in is disabled'));
+	}
 }
