@@ -67,8 +67,9 @@ export function renderGitLensGraphRefFinder(context: GraphRefFinderRenderContext
  * wanted first, but they're unadvertised: typing more is the primary way to narrow.
  *
  * Candidates come from the sidebar panels (which carry every ref's tip sha), not from the loaded
- * rows, so refs below the paged window are still findable. Candidates also include WIP ("Working
- * Changes") rows, one per worktree, sourced from `wipRowsById` rather than a sidebar panel.
+ * rows, so refs below the paged window are still findable. Candidates also include the WIP ("Working
+ * Changes") row — the graph renders exactly one — plus the scoped worktree's row when another worktree
+ * holds the focal branch; both come from `wipRowsById` rather than a sidebar panel.
  */
 @customElement('gl-graph-ref-find')
 export class GlGraphRefFind extends SignalWatcher(LitElement) {

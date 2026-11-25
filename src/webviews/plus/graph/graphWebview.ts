@@ -987,7 +987,6 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 				await this._data.updateGraphWithMoreRows(id, undefined, limitOverride);
 			},
 			notifyDidChangeRows: sendSelectedRows => this._data.notifyDidChangeRows(sendSelectedRows),
-			getWipRows: async () => (await this._wip.getWipRows()).rows,
 		};
 	}
 

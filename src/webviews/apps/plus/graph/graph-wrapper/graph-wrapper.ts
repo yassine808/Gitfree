@@ -73,7 +73,7 @@ import {
 import { GraphSelectIntent } from '../utils/selectIntent.js';
 import {
 	buildWipRowInfoByRowSha,
-	filterSecondariesForScopeAndVisibility,
+	filterSecondariesForScope,
 	isScopeFocalHead,
 	shouldShowPrimaryWipRow,
 } from '../utils/wip.utils.js';
@@ -653,14 +653,10 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 		const rows = this.graphState.rows;
 		// PEER rows only — the graph's own is passed separately below as the flagged `primaryWip`
 		// candidate (keyed by `uncommitted`, which is what `navigateToCommit` resolves back to its row).
-		// Filtered exactly as the decoration filters them, so the search can't target a peer whose row
-		// isn't rendered (scope / branch visibility) — that jump would silently wait out its deferral.
-		const peerWipRows = filterSecondariesForScopeAndVisibility(
-			this.getPeerWipRows(),
-			this.graphState.scope,
-			this.graphState.branchesVisibility,
-			this.graphState.includeOnlyRefs,
-		);
+		// Only the active scope's focal worktree gets a peer row (see `getDecoratedRows`), so that is
+		// the only peer this search may target — anything else would silently wait out its deferral.
+		const scope = this.graphState.scope;
+		const peerWipRows = scope != null ? filterSecondariesForScope(this.getPeerWipRows(), scope) : undefined;
 		const primaryAnchor = this.graphState.branch?.sha;
 		// The engine-side search is host-agnostic — it takes the primary WIP as a flagged candidate
 		// rather than knowing GitLens' `uncommitted` sentinel. The flag is what wins its tie-breaks.
@@ -731,7 +727,7 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 	// working-tree tick that only moves counts leaves this memo (and the whole decorated-rows identity
 	// it gates) intact. `primaryRepoPath` is in the key because the synthesized primary WIP row's id is
 	// derived from it. Scope must be
-	// in the key because `filterSecondariesForScopeAndVisibility` reads `scope.branchRef`/`upstreamRef`/
+	// in the key because `filterSecondariesForScope` reads `scope.branchRef`/`upstreamRef`/
 	// `additionalBranchRefs` AND switches off the visibility filter entirely when scope is active,
 	// AND `shouldShowPrimaryWipRow` reads `scope.branchRef` to enforce the "primary WIP belongs
 	// only to the focal branch when focal === current" convention; `branchesVisibility` +
@@ -889,10 +885,10 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 		return byRowSha;
 	}
 
-	// Injects a synthetic WIP row for the graph's own worktree at [0] and one per peer worktree
-	// immediately above the commit it's anchored at, so the graph renders one row per worktree. Every
-	// one of them is identified by `createWipRowId(<its worktree path>)`. Under a scope, the peer whose
-	// branch IS the focal branch is pinned at the top instead — see the note below.
+	// Injects a synthetic WIP row for the graph's own worktree at [0] — exactly one Working Changes row,
+	// identified by `createWipRowId(<its worktree path>)`. A scoped branch that is checked out in a
+	// PEER worktree gets that worktree's WIP row pinned at the top instead of the primary (see below),
+	// so a scoped view still leads with its subject's working changes; other peers never add rows.
 	private getDecoratedRows(): {
 		rows: GitGraphRow[] | undefined;
 		showPrimary: boolean;
@@ -936,54 +932,47 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 		// The row's id IS its worktree path, so an unresolved repo path means there's no row to
 		// synthesize yet — the next render (once `repositories`/`selectedRepository` land) shows it.
 		const primaryWipRowId = primaryRepoPath != null ? createWipRowId(primaryRepoPath) : undefined;
-		// One uniform plane, three PLACEMENT rules — the only place the primary (and, under a scope, the
+		// One uniform plane, two PLACEMENT rules — the only place the primary (and, under a scope, the
 		// focal peer) still fork. Every worktree's row is built the same way from the same record; the
 		// graph's own is pinned at [0] and anchored via the rows' HEAD decoration (so it survives a scope
-		// re-root, and shows even when HEAD isn't in the loaded page), while peers are interleaved above
-		// their own `parentSha` and dropped when it isn't anchorable. Their VISIBILITY rules differ for the
-		// same reason: the primary belongs to HEAD, peers to their branch. Partitioning on the row id also
-		// guarantees the two can't emit the same sha twice. Under a scope, the peer whose branch IS the
-		// focal branch is pulled out of the interleave and pinned at the top instead, right after the
-		// primary: the scoped view leads with its subject, and pinning it pre-layout (rather than letting it
-		// sort wherever its anchor commit falls) is what lets the engine give the focal chain lane 0 ahead of
-		// the merge target's line — otherwise a merge target with a newer tip sorts above the WIP row.
+		// re-root, and shows even when HEAD isn't in the loaded page). Under a scope, the peer whose
+		// branch IS the focal branch is pinned right after the primary instead: the scoped view leads
+		// with its subject, and pinning it pre-layout (rather than letting it sort wherever its anchor
+		// commit falls) is what lets the engine give the focal chain lane 0 ahead of the merge target's
+		// line — otherwise a merge target with a newer tip sorts above the WIP row. Git Free draws no
+		// other WIP rows, so no peer is ever interleaved into the history. Partitioning on the row id
+		// also guarantees the two can't emit the same sha twice.
 		const peerWipRows = partitionOutPrimaryWipRow(wipRowsById, primaryWipRowId);
 		const showPrimary =
 			primaryWipRowId != null &&
 			shouldShowPrimaryWipRow(branchesVisibility, includeOnlyRefs, currentBranch, scope, scopeFocalIsHead);
 
-		const filteredPeers = filterSecondariesForScopeAndVisibility(
-			peerWipRows,
-			scope,
-			branchesVisibility,
-			includeOnlyRefs,
-		);
+		// Peers are only ever consulted to find the scope's focal worktree, so scope-filter them — and
+		// skip the walk entirely when nothing is scoped, since no peer row can render then.
+		const scopedPeers = scope != null ? filterSecondariesForScope(peerWipRows, scope) : undefined;
 
-		// Pull the focal peer (the one whose branch IS the scope) out of the interleave set — at most one
-		// can match, since a branch is checked out in at most one worktree.
+		// Pull the focal peer (the one whose branch IS the scope) out — at most one can match, since a
+		// branch is checked out in at most one worktree. Git Free renders exactly one Working Changes
+		// row, so this is the only thing peers are used for: a scoped branch checked out in another
+		// worktree still surfaces that worktree's working changes, and nothing else does. Interleaving a
+		// row per worktree buried the history under a stack of identical "Working Changes" rows;
+		// worktree awareness lives in the overview bar and the sidebar instead.
 		let focalPeerId: string | undefined;
 		let focalPeerWipRow: GraphWipRow | undefined;
-		let remainingPeers: GraphWipRowsById | undefined = filteredPeers;
-		if (scope != null && filteredPeers != null) {
-			for (const [id, wipRow] of Object.entries(filteredPeers)) {
+		if (scope != null && scopedPeers != null) {
+			for (const [id, wipRow] of Object.entries(scopedPeers)) {
 				if (wipRow.branchRef !== scope.branchRef) continue;
 
 				focalPeerId = id;
 				focalPeerWipRow = wipRow;
 				break;
 			}
-
-			if (focalPeerId != null) {
-				const { [focalPeerId]: _focal, ...rest } = filteredPeers;
-				remainingPeers = rest;
-			}
 		}
 
 		// The engine never auto-injects a primary WIP row, so whenever one should show we must
-		// synthesize it here — not only when peers force the interleave path.
-		const hasSecondaryWips = remainingPeers != null && Object.keys(remainingPeers).length > 0;
+		// synthesize it here.
 		let resultRows: GitGraphRow[] | undefined;
-		if (rows != null && (hasSecondaryWips || showPrimary || focalPeerId != null)) {
+		if (rows != null && (showPrimary || focalPeerId != null)) {
 			// Anchor the primary on the SAME row the scope re-root projection roots its spine at — that
 			// walk resolves the focal tip by branch NAME (`computeScopeAnchors`) while this one uses the
 			// `isCurrentHead` flag, and `computeScopeProjection` drops any workdir row whose parent isn't
@@ -1034,45 +1023,8 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 				pinned.push(focalPeer);
 			}
 
-			// No (remaining) peers to interleave: the result is just the pinned row(s) ahead of the host
-			// rows, so skip the index map and the interleave walk below — both are O(loaded) per cache miss.
-			if (!hasSecondaryWips) {
-				resultRows = pinned.length > 0 ? [...pinned, ...rows] : rows.slice();
-			} else {
-				// Group peer WIP rows by the index of their parent commit in `rows`, so each
-				// worktree's WIP row renders directly above the commit it's anchored at. Worktrees whose
-				// HEAD isn't in the loaded/visible rows (hidden branch, beyond paging limit) are dropped —
-				// a floating WIP row with no anchor in the graph is more confusing than missing one.
-				const rowIndexBySha = new Map<string, number>();
-				for (let i = 0; i < rows.length; i++) {
-					rowIndexBySha.set(rows[i].sha, i);
-				}
-
-				const secondariesByParentIdx = new Map<number, GitGraphRow[]>();
-				for (const [sha, wipRow] of Object.entries(remainingPeers ?? {})) {
-					const idx = wipRow.parentSha != null ? rowIndexBySha.get(wipRow.parentSha) : undefined;
-					if (idx == null) continue;
-
-					const row = this.buildWipRow(sha, wipRow.parentSha);
-					const existing = secondariesByParentIdx.get(idx);
-					if (existing != null) {
-						existing.push(row);
-					} else {
-						secondariesByParentIdx.set(idx, [row]);
-					}
-				}
-
-				const interleaved: GitGraphRow[] = [...pinned];
-				for (let i = 0; i < rows.length; i++) {
-					const atThisIdx = secondariesByParentIdx.get(i);
-					if (atThisIdx != null) {
-						interleaved.push(...atThisIdx);
-					}
-					interleaved.push(rows[i]);
-				}
-
-				resultRows = interleaved;
-			}
+			// Nothing interleaves any more: the result is just the pinned row(s) ahead of the host rows.
+			resultRows = pinned.length > 0 ? [...pinned, ...rows] : rows.slice();
 		} else {
 			// Nothing to synthesize — pass the host rows through (fresh array so the decorated
 			// generation's identity stays distinct from `graphState.rows`).
@@ -2086,9 +2038,9 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 			this._selectIntent.defer(sha, generation);
 			litGraph?.scrollToSha(sha, reveal);
 
-			// A peer worktree's WIP row is only synthesized once its ANCHOR commit is loaded — the
-			// interleave drops it otherwise — so deferring alone would wait for a row that can never
-			// appear, and time out. Page the anchor in: it is a real commit, so that walk is bounded.
+			// A peer worktree's WIP row is only synthesized while its branch IS the scope, and its row
+			// anchors at the worktree's HEAD — so page that commit in rather than deferring onto a row
+			// that can't be placed yet. It is a real commit, so the walk is bounded.
 			const anchorSha = this.graphState.wipRowsById?.[sha]?.parentSha;
 			if (anchorSha != null && rowBySha?.get(anchorSha) == null) {
 				this._endEnsureLoading = this.graphState.beginEnsureLoading();
@@ -2406,9 +2358,9 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 	 * Whether a WIP row that isn't on screen could still be synthesized onto it — i.e. whether waiting for
 	 * it is waiting for something. False means the active view excludes it and no amount of paging helps.
 	 *
-	 * Answers with the SAME helpers `getDecoratedRows` places rows with, so the two can't drift: the
-	 * primary follows `shouldShowPrimaryWipRow`, a peer follows `filterSecondariesForScopeAndVisibility`
-	 * plus the anchor the interleave needs (no `parentSha` ⇒ nothing to page toward).
+	 * Answers with the SAME rule `getDecoratedRows` places rows with: the primary follows
+	 * `shouldShowPrimaryWipRow`, and a peer only ever renders as the active scope's focal worktree (see
+	 * the note there) — so a non-focal peer is answered `false` no matter how much history pages in.
 	 *
 	 * Callers reach this only for a row that ISN'T currently rendered — a rendered one is answered by the
 	 * `row != null` path far above.
@@ -2423,13 +2375,10 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 
 		if (wipRow.parentSha == null) return false;
 
-		const surviving = filterSecondariesForScopeAndVisibility(
-			{ [sha]: wipRow },
-			this.graphState.scope,
-			this.graphState.branchesVisibility,
-			this.graphState.includeOnlyRefs,
-		);
-		return surviving?.[sha] != null;
+		// Peers only reach the row plane as the scope's focal worktree, and then their row needs the
+		// anchor commit paged in.
+		const scope = this.graphState.scope;
+		return scope != null && wipRow.branchRef != null && wipRow.branchRef === scope.branchRef;
 	}
 
 	/** {@link countRenderedSearchResults} against the decorated-rows sha index — the number the results

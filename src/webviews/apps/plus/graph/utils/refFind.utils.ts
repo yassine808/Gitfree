@@ -15,7 +15,7 @@ import type {
 	GraphWipRowsById,
 } from '../../../../plus/graph/protocol.js';
 import { parseFilterTerms } from '../../../shared/utils/filter-match.js';
-import { filterSecondariesForScopeAndVisibility, shouldShowPrimaryWipRow, wipBranchName } from './wip.utils.js';
+import { shouldShowPrimaryWipRow, wipBranchName } from './wip.utils.js';
 
 /**
  * Ref find ("jump to a ref by name") vocabulary, shared by the header trigger and the find widget.
@@ -301,36 +301,32 @@ export function buildRefFindCandidates(sources: RefFindSources, filters?: RefFin
 			}
 		}
 
-		const peers: GraphWipRowsById = {};
-		for (const [id, meta] of Object.entries(wip.wipRowsById)) {
-			if (id === primaryWipRowId) continue;
+		// Git Free renders exactly one Working Changes row, so only a peer that actually has a row is
+		// offered: the scope's focal branch, when another worktree has it checked out. Every other peer
+		// would be a hit that lands nowhere.
+		if (wip.scope != null) {
+			for (const [id, meta] of Object.entries(wip.wipRowsById)) {
+				if (id === primaryWipRowId) continue;
+				if (meta.branchRef == null || meta.branchRef !== wip.scope.branchRef) continue;
+				// An unborn-HEAD worktree never gets a graph row, so offering it would land nowhere.
+				if (meta.parentSha == null) continue;
 
-			peers[id] = meta;
-		}
-		const filteredPeers = filterSecondariesForScopeAndVisibility(
-			peers,
-			wip.scope,
-			wip.branchesVisibility,
-			filters?.includeOnlyRefs,
-		);
-		for (const [id, meta] of Object.entries(filteredPeers ?? {})) {
-			// An unborn-HEAD worktree never gets a graph row, so offering it would land nowhere.
-			if (meta.parentSha == null) continue;
+				const key = refPillKey({ kind: 'wip', name: meta.repoPath });
+				if (seen.has(key)) continue;
 
-			const key = refPillKey({ kind: 'wip', name: meta.repoPath });
-			if (seen.has(key)) continue;
-
-			seen.add(key);
-			const searchAlias = `Working Changes (${meta.label})`;
-			const label = l10n.t('Working Changes ({worktree})', { worktree: meta.label });
-			candidates.push({
-				kind: 'wip',
-				name: meta.repoPath,
-				label: label,
-				sha: id,
-				date: meta.parentDate,
-				aliases: wipAliases([wipBranchName(meta), meta.label, 'wip', searchAlias], label),
-			});
+				seen.add(key);
+				const searchAlias = `Working Changes (${meta.label})`;
+				const label = l10n.t('Working Changes ({worktree})', { worktree: meta.label });
+				candidates.push({
+					kind: 'wip',
+					name: meta.repoPath,
+					label: label,
+					sha: id,
+					date: meta.parentDate,
+					aliases: wipAliases([wipBranchName(meta), meta.label, 'wip', searchAlias], label),
+				});
+				break;
+			}
 		}
 	}
 

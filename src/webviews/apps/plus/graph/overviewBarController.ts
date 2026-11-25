@@ -209,13 +209,20 @@ export class OverviewBarController implements ReactiveController {
 		// between the mode switch and the visibility check, so capture both up front.
 		const wasVisible = gs.details?.visible === true;
 		this.deps.ensureGraphDisplayMode();
+		// Git Free draws exactly one Working Changes row (see `getDecoratedRows`): the graph's own,
+		// plus a peer worktree's only while that peer's branch IS the active scope. A peer pill whose
+		// row can't render is a details-only target — clearing the scope wouldn't materialize it, and
+		// navigating would end in a "no working changes row" toast. The primary always can once the
+		// scope stops hiding it, so it keeps the original clear-then-reveal flow.
+		const rowRenders =
+			id === uncommitted || (gs.scope != null && gs.wipRowsById?.[id]?.branchRef === gs.scope.branchRef);
 		// Drop the active scope when the clicked WIP isn't part of it, so the worktree's row
 		// materializes in the now-unscoped graph and `navigateToCommit` below can reveal it.
 		// Leave the scope untouched when the pill already matches it. Uses the canonical clear
 		// (`deferScopeClear` + the filters reset): the host's filter-reset reloads unscoped rows and pushes
 		// the snapshot that fires the deferred clear. (Pills hidden purely by `branchesVisibility` are out
 		// of this rule's scope — the product decision is scope-only.)
-		const scopeCleared = gs.scope != null && !this.isWipPillInScope(id, gs.scope);
+		const scopeCleared = rowRenders && gs.scope != null && !this.isWipPillInScope(id, gs.scope);
 		let resetFilters: Promise<void> | undefined;
 		if (scopeCleared) {
 			gs.deferScopeClear();
@@ -254,10 +261,13 @@ export class OverviewBarController implements ReactiveController {
 			);
 		}
 		// Select + reveal the WIP row in the graph itself — the bar's stated intent, and the user's
-		// immediate feedback — BEFORE opening the details panel. The `id` is `uncommitted` for the
-		// graph's own worktree and the peer's WIP row id otherwise; `navigateToCommit` handles both
-		// and waits through the render + scope catch-up.
-		void this.deps.graph()?.navigateToCommit(id, { source: 'overview', flash: true });
+		// immediate feedback — BEFORE opening the details panel. Only when that row can render: a peer
+		// whose row can't (see `rowRenders`) still gets its details panel below, without a jump that
+		// would fail. The `id` is `uncommitted` for the graph's own worktree and the peer's WIP row id
+		// otherwise; `navigateToCommit` handles both and waits through the render + scope catch-up.
+		if (rowRenders) {
+			void this.deps.graph()?.navigateToCommit(id, { source: 'overview', flash: true });
+		}
 
 		// Open the details panel on the NEXT frame, after the row highlight commits — the panel
 		// render is heavy for a worktree with many agent sessions, and sequencing it in front of the

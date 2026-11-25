@@ -35,11 +35,12 @@ export interface SelectionBranch {
 /** Returns the graph-row SHA to select when the user picks a branch from a webview-side panel
  *  (overview cards, agents sidebar, header popover, etc.). Cascade:
  *    1. Peer worktree (path differs from `branch.repoPath`) AND a `wipRowsById` entry
- *       for that path exists AND its `parentSha` is in loaded rows → that worktree's WIP row.
- *    2. `wipRowsById` has any PEER entry whose `branchRef` matches `branch.id` AND its
- *       `parentSha` is in loaded rows → that worktree's WIP row. Picks up worktree WIPs whose
- *       OverviewBranch lost its `worktree` field at the graph-provider boundary (the host
- *       strips the default worktree from `worktreesByBranch`), so case (1) misses them.
+ *       for that path exists AND that worktree is the active scope's focal one AND its `parentSha`
+ *       is in loaded rows → that worktree's WIP row.
+ *    2. `wipRowsById` has a PEER entry whose `branchRef` matches `branch.id`, is the active scope's
+ *       focal branch, AND its `parentSha` is in loaded rows → that worktree's WIP row. Picks up
+ *       worktree WIPs whose OverviewBranch lost its `worktree` field at the graph-provider boundary
+ *       (the host strips the default worktree from `worktreesByBranch`), so case (1) misses them.
  *    3. Picked branch IS the currently-opened branch AND the primary "Working Changes" row will
  *       actually render → `uncommitted`. Mirrors the wrapper's `shouldShowPrimaryWipRow`: with a
  *       scope on this branch the row ALWAYS renders (focus outranks `branchesVisibility`); with a
@@ -49,6 +50,10 @@ export interface SelectionBranch {
  *       row that cannot materialize — or, desynced the other way, the tip while the WIP row was
  *       on screen.
  *    4. Otherwise → the branch's tip commit.
+ *
+ *  Git Free draws exactly one Working Changes row: the primary, plus a peer only when that peer's
+ *  branch IS the active scope (see `getDecoratedRows`). Cases (1) and (2) therefore only answer with
+ *  a peer WIP sha when the scope makes it render; otherwise they fall through to the tip.
  *
  *  The "parentSha in loaded rows" gate on (1) and (2) prevents the same silent-failure mode:
  *  the wrapper drops a WIP row from `decoratedRows` when its parent isn't anchorable, so
@@ -60,6 +65,10 @@ export function getOverviewBranchSelectionSha(branch: SelectionBranch, ctx: Sele
 	const { wipRowsById, primaryWipRowId, rows, branchesVisibility, includeOnlyRefs, scope, currentBranch } = ctx;
 	const loadedShas: Set<string> | undefined = rows != null ? new Set(rows.map(r => r.sha)) : undefined;
 
+	// A peer's WIP row only reaches the row plane as the active scope's focal worktree.
+	const peerRowRenders = (branchRef: string | undefined): boolean =>
+		scope != null && branchRef != null && branchRef === scope.branchRef;
+
 	if (branch.worktree != null && branch.worktree.path !== branch.repoPath) {
 		const wipSha = createWipRowId(branch.worktree.path);
 		const row = wipSha !== primaryWipRowId ? wipRowsById?.[wipSha] : undefined;
@@ -67,7 +76,11 @@ export function getOverviewBranchSelectionSha(branch: SelectionBranch, ctx: Sele
 		// promise the synthetic row exists in `decoratedRows`, and the `row == null` short-
 		// circuit would otherwise hand back an unselectable sha that `navigateToCommit` would
 		// wait to materialize. Falls through to case (2) / tip when the topology is cold.
-		if (row?.parentSha != null && (loadedShas == null || loadedShas.has(row.parentSha))) {
+		if (
+			row?.parentSha != null &&
+			peerRowRenders(row.branchRef) &&
+			(loadedShas == null || loadedShas.has(row.parentSha))
+		) {
 			return wipSha;
 		}
 	}
@@ -76,6 +89,7 @@ export function getOverviewBranchSelectionSha(branch: SelectionBranch, ctx: Sele
 		for (const [sha, row] of Object.entries(wipRowsById)) {
 			if (sha === primaryWipRowId) continue;
 			if (row.branchRef !== branch.id) continue;
+			if (!peerRowRenders(row.branchRef)) continue;
 			if (row.parentSha == null) continue;
 			if (loadedShas != null && !loadedShas.has(row.parentSha)) continue;
 

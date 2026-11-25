@@ -455,7 +455,7 @@ suite('buildRefFindCandidates', () => {
 });
 
 suite('buildRefFindCandidates: WIP rows', () => {
-	test("emits a primary candidate for the graph's own worktree and a peer candidate for another", () => {
+	test("emits only the primary candidate for the graph's own worktree, never a peer", () => {
 		const primaryId = createWipRowId('/repo');
 		const peerId = createWipRowId('/repo-peer');
 
@@ -474,10 +474,7 @@ suite('buildRefFindCandidates: WIP rows', () => {
 
 		assert.deepStrictEqual(
 			candidates.map(c => [c.kind, c.label, c.sha, c.current]),
-			[
-				['wip', 'Working Changes', primaryId, true],
-				['wip', 'Working Changes (peer)', peerId, undefined],
-			],
+			[['wip', 'Working Changes', primaryId, true]],
 		);
 	});
 
@@ -495,7 +492,7 @@ suite('buildRefFindCandidates: WIP rows', () => {
 		assert.deepStrictEqual(candidates, []);
 	});
 
-	test('query "wip" matches every WIP candidate', () => {
+	test('query "wip" matches the single WIP candidate', () => {
 		const candidates = buildRefFindCandidates({
 			wip: {
 				wipRowsById: {
@@ -513,11 +510,11 @@ suite('buildRefFindCandidates: WIP rows', () => {
 		});
 
 		const matches = matchRefs('wip', candidates, () => undefined);
-		assert.strictEqual(matches.length, 2);
+		assert.strictEqual(matches.length, 1);
 		assert.ok(matches.every(m => m.score === 1));
 	});
 
-	test('a peer candidate is findable by its branch name and worktree label', () => {
+	test('the focal peer of the active scope is findable by its branch name and worktree label', () => {
 		const candidates = buildRefFindCandidates({
 			wip: {
 				wipRowsById: {
@@ -528,7 +525,7 @@ suite('buildRefFindCandidates: WIP rows', () => {
 				},
 				primaryRepoPath: undefined,
 				currentBranch: undefined,
-				scope: undefined,
+				scope: { branchName: 'feature-x', branchRef: '/repo-peer|heads/feature-x' },
 				branchesVisibility: undefined,
 			},
 		});
@@ -575,15 +572,18 @@ suite('buildRefFindCandidates: WIP rows', () => {
 		assert.deepStrictEqual(candidates, []);
 	});
 
-	test('a peer WIP row with no parentSha (unborn HEAD) is dropped', () => {
+	test('a focal peer WIP row with no parentSha (unborn HEAD) is dropped', () => {
 		const candidates = buildRefFindCandidates({
 			wip: {
 				wipRowsById: {
-					[createWipRowId('/repo-peer')]: wipRow('/repo-peer', { unborn: true }),
+					[createWipRowId('/repo-peer')]: wipRow('/repo-peer', {
+						branchRef: '/repo-peer|heads/feature-x',
+						unborn: true,
+					}),
 				},
 				primaryRepoPath: undefined,
 				currentBranch: undefined,
-				scope: undefined,
+				scope: { branchName: 'feature-x', branchRef: '/repo-peer|heads/feature-x' },
 				branchesVisibility: undefined,
 			},
 		});
@@ -607,33 +607,26 @@ suite('buildRefFindCandidates: WIP rows', () => {
 		assert.deepStrictEqual(candidates, []);
 	});
 
-	test('an include-only refs filter does not drop a WIP candidate whose branch is included, but still drops the rest', () => {
-		const includedId = createWipRowId('/repo-included');
-		const excludedId = createWipRowId('/repo-excluded');
-
+	test('an include-only refs filter still hides the primary WIP candidate whose branch is excluded', () => {
 		const candidates = buildRefFindCandidates(
 			{
 				wip: {
 					wipRowsById: {
-						[includedId]: wipRow('/repo-included', { label: 'included', branchRef: '/repo|heads/main' }),
-						[excludedId]: wipRow('/repo-excluded', { label: 'excluded', branchRef: '/repo|heads/other' }),
+						[createWipRowId('/repo')]: wipRow('/repo', { branchRef: '/repo|heads/main' }),
 					},
-					primaryRepoPath: undefined,
-					currentBranch: undefined,
+					primaryRepoPath: '/repo',
+					currentBranch: { id: '/repo|heads/main', name: 'main' },
 					scope: undefined,
 					branchesVisibility: 'current',
 				},
 			},
-			{ includeOnlyRefs: { '/repo|heads/main': optData('main', 'head') } },
+			{ includeOnlyRefs: { '/repo|heads/other': optData('other', 'head') } },
 		);
 
-		assert.deepStrictEqual(
-			candidates.map(c => c.label),
-			['Working Changes (included)'],
-		);
+		assert.deepStrictEqual(candidates, []);
 	});
 
-	test('building candidates twice from the same WIP sources yields one candidate per worktree each time', () => {
+	test('building candidates twice from the same WIP sources yields the single WIP candidate each time', () => {
 		const wipRowsById: GraphWipRowsById = {
 			[createWipRowId('/repo')]: wipRow('/repo', { branchRef: '/repo|heads/main' }),
 		};

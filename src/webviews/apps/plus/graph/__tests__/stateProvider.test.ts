@@ -1255,13 +1255,22 @@ suite('getOverviewBranchSelectionSha', () => {
 		return r;
 	}
 
-	test('case 1: secondary worktree on different path + parent in loaded rows → worktree WIP sha', () => {
+	test('case 1: scoped peer worktree on a different path + parent in loaded rows → worktree WIP sha', () => {
+		const wipMeta: GraphWipRowsById = { 'wip::/wt': wipRow('feature', tipSha, branchId) };
+		const result = getOverviewBranchSelectionSha(
+			branchFor({ worktree: { path: '/wt' } }),
+			ctxFor({ wipRowsById: wipMeta, rows: [row(tipSha)], scope: scopeFor(branchId) }),
+		);
+		assert.strictEqual(result, 'wip::/wt');
+	});
+
+	test('case 1: unscoped peer worktree → tip (its WIP row is not drawn)', () => {
 		const wipMeta: GraphWipRowsById = { 'wip::/wt': wipRow('feature', tipSha, branchId) };
 		const result = getOverviewBranchSelectionSha(
 			branchFor({ worktree: { path: '/wt' } }),
 			ctxFor({ wipRowsById: wipMeta, rows: [row(tipSha)] }),
 		);
-		assert.strictEqual(result, 'wip::/wt');
+		assert.strictEqual(result, tipSha);
 	});
 
 	test('case 1: worktree exists but metadata is missing → falls through (does NOT return unselectable WIP)', () => {
@@ -1283,15 +1292,25 @@ suite('getOverviewBranchSelectionSha', () => {
 		assert.strictEqual(result, tipSha, 'parent not in loaded rows → tip');
 	});
 
-	test('case 2: default-worktree fallback via wipRowsById branchRef match', () => {
+	test('case 2: scoped default-worktree fallback via wipRowsById branchRef match', () => {
 		// OverviewBranch.worktree is undefined (default-worktree strip at provider boundary),
-		// but wipRowsById has an entry whose branchRef matches branch.id. Should select WIP.
+		// but wipRowsById has an entry whose branchRef matches branch.id AND is the scope's focal
+		// branch. Should select WIP.
+		const wipMeta: GraphWipRowsById = { 'wip::/default': wipRow('feature', tipSha, branchId) };
+		const result = getOverviewBranchSelectionSha(
+			branchFor({ worktree: undefined }),
+			ctxFor({ wipRowsById: wipMeta, rows: [row(tipSha)], scope: scopeFor(branchId) }),
+		);
+		assert.strictEqual(result, 'wip::/default');
+	});
+
+	test('case 2: unscoped default-worktree entry → tip (its WIP row is not drawn)', () => {
 		const wipMeta: GraphWipRowsById = { 'wip::/default': wipRow('feature', tipSha, branchId) };
 		const result = getOverviewBranchSelectionSha(
 			branchFor({ worktree: undefined }),
 			ctxFor({ wipRowsById: wipMeta, rows: [row(tipSha)] }),
 		);
-		assert.strictEqual(result, 'wip::/default');
+		assert.strictEqual(result, tipSha);
 	});
 
 	test('case 2: parent NOT in loaded rows → falls through', () => {

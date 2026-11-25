@@ -120,6 +120,13 @@
 - Verified: UI `tsc -p tsconfig.json` clean; `pnpm test` in `commit-graph-ui` 69 passing; `oxfmt --check` clean on both files; build + install of `19.7.5`.
 - Next: none.
 
+### 2026-11-25 - One Working Changes row, not one per worktree
+
+- Goal: Yassine's graph showed a "Working Changes" row for every branch lane (`main`, `fix/opencode`, `fix/upstream`, `fix/data`, `fix/ui`, `fix/controller`, `fix/datapath`) - the graph synthesized one WIP row per worktree and interleaved each above its anchor commit. It should show exactly one.
+- Done: `getDecoratedRows` (`src/webviews/apps/plus/graph/graph-wrapper/graph-wrapper.ts`) no longer interleaves peer worktree WIP rows; it pins only the graph's own row, plus - when a scope is active - the scope's focal worktree's row (a branch checked out in another worktree still leads its own scoped view). The interleave index map/walk is gone, the peer filter is `filterSecondariesForScope` (skipped entirely when unscoped), and `canSynthesizeWipRow` answers peers with the same focal-only rule. The ref finder (`refFind.utils.ts`) and its tests offer only the primary row plus that focal peer; the `type:wip` search (`graphSearchService.ts`) resolves to the single row and no longer walks every worktree (`getWipRows` dropped from its context and from `graphWebview.ts`). Branch selection (`branchSelection.utils.ts`) and the overview bar (`overviewBarController.ts`) no longer target a peer row that isn't drawn: picking such a branch selects its tip, and a peer pill opens that worktree's details without a failed jump. Worktree awareness stays in the overview bar, sidebar and minimap.
+- Verified: `npx tsc -b tsconfig.browser.json` reports only the 3 documented baseline errors (`resets.ts`, `rpc/constants.ts`, `rpcHost.ts`); `oxlint` exit 0 and `oxfmt --check` clean on all 10 touched files; `pnpm run build:tests` compiled the unit-test bundle successfully; `pnpm run check:l10n` validated 6959 runtime and 2310 manifest messages; `python install.py` packaged and installed `19.7.7`.
+- Next: reload the window and confirm the graph leads with a single Working Changes row.
+
 ### 2026-11-25 - Fully standalone: every GitKraken runtime path is gone
 
 - Goal: Yassine asked for the app to be "100% ours, not dependable on gitkraken" - chosen scope was full standalone plus rebrand, keeping local Git features and BYOK AI.

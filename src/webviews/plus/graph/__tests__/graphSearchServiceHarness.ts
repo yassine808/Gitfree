@@ -311,7 +311,6 @@ export function createSearchHarness(options?: SearchHarnessOptions): SearchHarne
 		updateState: sinon.stub(),
 		updateGraphWithMoreRows: sinon.stub().resolves(undefined),
 		notifyDidChangeRows: notifyDidChangeRowsStub,
-		getWipRows: () => Promise.resolve({}),
 		nlConversionTimeoutMs: options?.nlConversionTimeoutMs,
 	};
 
