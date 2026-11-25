@@ -122,8 +122,7 @@
 	--color-graph-stats-track: color-mix(in srgb, transparent 82%, var(--color-graph-text-selected));
 
 	// ROW-MARKER role palette — the one place the "where am I" vocabulary's colors are defined, so the rail,
-	// the ref-pill emphasis, and the overview bar's legs can never drift. Inherited custom properties pierce
-	// shadow DOM, so the overview-bar component reads these too.
+	// the ref-pill emphasis, and the header's jump legs can never drift.
 	// HEAD and its UPSTREAM are one branch in two places, so they're one hue FAMILY — a synced branch (where
 	// they collapse onto the same row) then reads as a single coherent unit instead of two unrelated colors
 	// jammed together. They separate on LIGHTNESS at equal chroma: upstream is the DEEPER green, not a
