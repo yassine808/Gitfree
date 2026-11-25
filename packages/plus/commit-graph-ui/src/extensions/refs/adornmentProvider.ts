@@ -471,7 +471,7 @@ export interface RefPillRowMarker {
 	jumpSha?: Sha;
 	/** Names the branch's tracked upstream (provider glyph + remote) in place of the ahead/behind segment.
 	 *  The WIP-row pill is a navigation proxy, so it says WHERE the branch pushes rather than how far it's
-	 *  drifted — the counts belong to the row's hover. Same treatment as the overview bar's upstream leg.
+	 *  drifted — the counts belong to the row's hover. Same treatment as the header's upstream jump.
 	 *  `hostingServiceType` is only known once the upstream's row has paged in; without it the segment falls
 	 *  back to the generic cloud glyph rather than waiting. `jumpSha` (the upstream tip, likewise only once
 	 *  loaded) turns the segment into a jump button. */
@@ -842,7 +842,7 @@ function renderOnePill(
 	// jump button uses — onClick handles it early (jump + stopPropagation), so the pill navigates to the branch WITHOUT pinning
 	// or opening its sheet. That makes the NAME half a jump zone in its own right, so it takes the same lit-up
 	// band + "Jump to …" tooltip the upstream/merge-target segments carry — otherwise the pill's largest zone
-	// was the only one that never signalled where it goes. Tooltip wording mirrors the overview bar's legs.
+	// was the only one that never signalled where it goes. Tooltip wording mirrors the header's jump legs.
 	const nameJump = rowMarker?.jumpSha != null;
 	const nameTip = nameJump ? l10n.t('Jump to HEAD ({0})', ref.name) : undefined;
 	// The overlay copy's name zone needs the same wrapper to hang that band on (the resting pill has `-main`);
@@ -1164,9 +1164,9 @@ function renderNamedSegment(
 /**
  * The row-marker pill's upstream segment (see `RefPillRowMarker.upstream`): the tracked remote alone
  * (`origin`) when the upstream is same-named — the pill already shows that name — else the full
- * `origin/other`. Same rule as the in-sync combine and the overview bar's upstream leg, so all three agree.
+ * `origin/other`. Same rule as the in-sync combine and the header's upstream jump, so all three agree.
  * With the upstream tip loaded it's a jump button (the `--jump` chrome brings the lit-up sub-zone band);
- * without one it degrades to a static indicator, exactly like the overview bar's leg.
+ * without one it degrades to a static indicator, exactly like the header's jump leg.
  */
 function renderNamedUpstreamSegment(
 	ref: ParsedRef,
@@ -1201,7 +1201,7 @@ function renderTargetSegment(
 ): TemplateResult {
 	const short = name != null && name.length > 0 ? shortRefName(name) : undefined;
 	const label = short ?? l10n.t('Merge Target');
-	// Named in the same "Jump to <role> (<ref>)" shape as the overview bar's legs — and NOT via
+	// Named in the same "Jump to <role> (<ref>)" shape as the header's jump legs — and NOT via
 	// `data-tooltip-action`, which the tooltip resolver only honours alongside a `data-tooltip-icon` (without
 	// one it fell through and the tooltip read as the bare ref name).
 	const tip = short != null ? l10n.t('Jump to Merge Target ({0})', short) : l10n.t('Jump to Merge Target');

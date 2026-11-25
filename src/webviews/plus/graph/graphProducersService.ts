@@ -986,7 +986,7 @@ export class GraphProducersService {
 
 			// Preserve the previously-resolved PR and upstream tip sha so neither flickers between full-state
 			// passes — the fast path computes neither (only the full build does), so without this the PR pill
-			// and the overview bar's upstream jump leg would drop out on every branch-state-only pass. The
+			// and the header's upstream jump leg would drop out on every branch-state-only pass. The
 			// next full build refreshes both. ONLY for the SAME upstream: after a branch switch both describe
 			// the previous branch — a wrong PR pill, and a wrong (jumpable) tip — so drop them and let the
 			// full build supply the new ones.

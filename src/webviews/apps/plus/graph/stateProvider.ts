@@ -1968,7 +1968,7 @@ export class GraphStateProvider implements Disposable {
 			return;
 		}
 
-		// Blank another branch's target before the async resolve — until it lands, the overview bar's jump
+		// Blank another branch's target before the async resolve — until it lands, the header's jump
 		// leg and the row adornments would otherwise still point at the PREVIOUS branch's target. Skipped on
 		// an invalidation re-arm for the same branch: that value still describes this branch, so blanking it
 		// would churn the ref-pill adornments (and blink the leg) for nothing.

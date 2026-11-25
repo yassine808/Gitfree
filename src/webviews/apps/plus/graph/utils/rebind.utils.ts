@@ -83,10 +83,9 @@ export interface WorktreeGestureInput {
 	/**
 	 * Which VERB the user invoked — the only thing that may close a perspective on this row (see
 	 * `perspectiveExit`). Declared by the surface rather than inferred from `origin`, because the two
-	 * genuinely differ: the overview bar omits the origin on the PRIMARY pill even under the Scope verb
-	 * (that pill's worktree is already the graph's binding, so there is no rebind to ask for), and the
-	 * sidebar's home row omits it too (the gesture means "go home", not "perspective to home"). Reading
-	 * the verb off `origin` would strand the scoped worktree's own pill with no way to exit.
+	 * genuinely differ: the sidebar's home row omits the origin even under the Scope verb (the gesture
+	 * means "go home", not "perspective to home"). Reading the verb off `origin` would strand the
+	 * scoped worktree's row with no way to exit.
 	 *
 	 * Defaults to `'scope'` when omitted — surfaces with only one verb (the host commands, an ordinary
 	 * branch row that has no worktree at all) keep the full-exit behavior.

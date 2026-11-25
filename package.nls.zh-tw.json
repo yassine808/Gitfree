@@ -1464,7 +1464,7 @@
 	"config.graph.dimMergeCommits.markdownDescription": "指定是否在 _認可圖_ 中淡化（弱化）合併認可行",
 	"config.graph.doubleClickWorktreeAction.enumDescriptions.0": "根據 `#gitlens.graph.scopeBehavior#` 將認可圖的透視重新撰寫到該工作樹",
 	"config.graph.doubleClickWorktreeAction.enumDescriptions.1": "切換經典分支焦點，不涉及透視",
-	"config.graph.doubleClickWorktreeAction.markdownDescription": "指定在 _認可圖_ 中雙擊次要工作樹的工作樹變更行、其概覽欄標籤或其側邊欄行時的行為",
+	"config.graph.doubleClickWorktreeAction.markdownDescription": "指定在 _提交圖_ 中雙擊次要工作樹的工作變更列或其側邊欄列時的行為",
 	"config.graph.editorOpeningBehavior.enumDescriptions.0": "當認可圖是活動編輯器時在其旁邊開啟編輯器；否則在活動編輯器組中開啟",
 	"config.graph.editorOpeningBehavior.enumDescriptions.1": "始終在活動編輯器組中開啟編輯器",
 	"config.graph.editorOpeningBehavior.markdownDescription": "指定當圖形位於編輯器索引標籤中時，從 _認可圖_ 開啟的編輯器（檔案、差異等）應出現在哪個編輯器組中。當圖形以檢視形式顯示時無效。",

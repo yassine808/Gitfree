@@ -564,7 +564,7 @@ function samePullConflictPreview(a: PullConflictPreview | undefined, b: PullConf
 /** One footer-bar destination. `resolve` runs lazily, only when the leg is actually clicked — the ones
  *  that scan rows (oldest unpushed/unpulled) never pay that cost just because the popover opened.
  *  `label` is omitted for an icon-only leg (HEAD); `tooltip` still carries the full `Jump to …` text for
- *  `aria-label`, matching the overview bar's ref-leg convention. */
+ *  `aria-label`, matching the header's ref-jump convention. */
 type FooterJumpLeg = { resolve: () => string | undefined; label?: string; tooltip?: string; icon: string };
 
 @customElement('gl-push-pull-button')
@@ -1043,7 +1043,7 @@ export class PushPullButton extends SignalWatcher(LitElement) {
 	}
 
 	/** HEAD's own sha — the ref a push moves *from*, mirroring `incomingSha`'s "moves to". Already on
-	 *  the wire (`graph-app.ts` feeds the overview bar's HEAD leg from the same field), so no resolution
+	 *  the wire (`graph-app.ts` feeds the header's HEAD jump from the same field), so no resolution
 	 *  step is needed. */
 	private get headSha(): string | undefined {
 		return this.state.branch?.sha;
@@ -1195,7 +1195,7 @@ export class PushPullButton extends SignalWatcher(LitElement) {
 	}
 
 	private jumpTo(sha: string): void {
-		// Same path the WIP row's jump and the overview bar's legs use — it pages the row in when it isn't
+		// Same path the WIP row's jump and the header's jump legs use — it pages the row in when it isn't
 		// loaded, then selects and reveals it.
 		//
 		// A landing: this fires from a popover in the HEADER, so the user isn't looking at the rows, and a
@@ -1373,7 +1373,7 @@ export class PushPullButton extends SignalWatcher(LitElement) {
 		const upstreamName = branchState?.upstream;
 		if (upstreamName != null) {
 			// Bare remote name (`origin`) when the upstream tracks a same-named branch — the pill already
-			// shows that name. Otherwise the full `origin/other`. Same rule as the overview bar's leg.
+			// shows that name. Otherwise the full `origin/other`. Same rule as the header's jump leg.
 			const remote = getRemoteNameFromBranchName(upstreamName);
 			const upstreamLegLabel =
 				remote.length > 0 && getBranchNameWithoutRemote(upstreamName) === this.branchName
@@ -1425,9 +1425,9 @@ export class PushPullButton extends SignalWatcher(LitElement) {
 		const legs: FooterJumpLeg[] = [];
 		const headSha = this.headSha;
 		if (headSha != null) {
-			// Icon-only, matching the overview bar's HEAD leg — there's no ref to name beyond "HEAD" itself,
+			// Icon-only, matching the header's HEAD jump — there's no ref to name beyond "HEAD" itself,
 			// so a label would only repeat the icon. The ref stays in parentheses in the tooltip the way the
-			// overview bar's legs name theirs — but only when there is one to name, or a detached/unresolved
+			// header's jump legs name theirs — but only when there is one to name, or a detached/unresolved
 			// branch reads "Jump to HEAD (undefined)".
 			legs.push({
 				resolve: () => this.headSha,

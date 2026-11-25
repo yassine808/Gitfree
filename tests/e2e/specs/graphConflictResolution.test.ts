@@ -66,7 +66,7 @@ async function getGraphState(webview: FrameLocator): Promise<GraphStateInfo | nu
 
 /**
  * WIP context that carries `+hasConflicts`, carried by the WIP details header's overflow chip. This
- * fixture used to also see the overview bar's WIP pill, but that bar is gone; the details header is
+ * fixture used to also see a WIP pill, but that surface is gone; the details header is
  * the only carrier now. That is why `openGraphWithConflict` has to put the WIP row in the selection
  * before gating on this.
  */

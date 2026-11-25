@@ -687,7 +687,7 @@ export interface State extends WebviewState<'gitlens.graph' | 'gitlens.views.gra
 export interface BranchState extends GitTrackingState {
 	upstream?: string;
 	/** Tip sha of the current branch's upstream, when tracked and resolvable (in-memory branch-map
-	 *  lookup, ~free). Feeds the overview bar's upstream jump leg — including to an unpushed/unloaded
+	 *  lookup, ~free). Feeds the header's upstream jump leg — including to an unpushed/unloaded
 	 *  tip the client's `refRowIndex` can't see. Absent for detached / local-only / missing upstream. */
 	upstreamSha?: string;
 	provider?: {
@@ -848,7 +848,7 @@ export interface GraphComponentConfig {
 	detailsLocation?: 'auto' | 'right' | 'bottom';
 	detailsMaximizeOnMode?: boolean;
 	dimMergeCommits?: boolean;
-	/** Double-clicking a secondary worktree (WIP row, overview bar pill, sidebar row) — `'scope'`
+	/** Double-clicking a secondary worktree (WIP row, sidebar row) — `'scope'`
 	 *  re-perspectives the graph onto it; `'focus'` is the classic branch-focus toggle. Backed by
 	 *  `gitlens.graph.doubleClickWorktreeAction`. */
 	doubleClickWorktreeAction?: 'scope' | 'focus';

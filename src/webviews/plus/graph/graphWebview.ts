@@ -5939,7 +5939,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 				}
 			}
 
-			// RowMarker: the current branch's upstream tip sha, for the overview bar's upstream jump leg.
+			// RowMarker: the current branch's upstream tip sha, for the header's upstream jump leg.
 			// In-memory branch-map lookup (the same source `computeScopeAnchor` uses), falling back to a
 			// cheap single-branch fetch — no merge-target work here (that's pulled client-side via the
 			// scope-anchor pipeline). Absent for detached / local-only / missing upstream.

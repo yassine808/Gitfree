@@ -1464,7 +1464,7 @@
 	"config.graph.dimMergeCommits.markdownDescription": "指定是否在 _提交图_ 中淡化（弱化）合并提交行",
 	"config.graph.doubleClickWorktreeAction.enumDescriptions.0": "根据 `#gitlens.graph.scopeBehavior#` 将提交图的透视重新组合到该工作树",
 	"config.graph.doubleClickWorktreeAction.enumDescriptions.1": "切换经典分支焦点，不涉及透视",
-	"config.graph.doubleClickWorktreeAction.markdownDescription": "指定在 _提交图_ 中双击次要工作树的工作树更改行、其概览栏标签或其侧边栏行时的行为",
+	"config.graph.doubleClickWorktreeAction.markdownDescription": "指定在 _提交图_ 中双击次要工作树的工作树更改行或其侧边栏行时的行为",
 	"config.graph.editorOpeningBehavior.enumDescriptions.0": "当提交图是活动编辑器时在其旁边打开编辑器；否则在活动编辑器组中打开",
 	"config.graph.editorOpeningBehavior.enumDescriptions.1": "始终在活动编辑器组中打开编辑器",
 	"config.graph.editorOpeningBehavior.markdownDescription": "指定当图形位于编辑器标签页中时，从 _提交图_ 打开的编辑器（文件、差异等）应出现在哪个编辑器组中。当图形以视图形式显示时无效。",

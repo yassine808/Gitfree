@@ -1476,7 +1476,7 @@
 	"config.graph.dimMergeCommits.markdownDescription": "Specifies whether to dim (deemphasize) merge commit rows in the _Commit Graph_",
 	"config.graph.doubleClickWorktreeAction.enumDescriptions.0": "Re-perspectives the Commit Graph onto the worktree, composed per `#gitlens.graph.scopeBehavior#`",
 	"config.graph.doubleClickWorktreeAction.enumDescriptions.1": "Toggles the classic branch focus, with no perspective involved",
-	"config.graph.doubleClickWorktreeAction.markdownDescription": "Specifies what double-clicking a secondary worktree's working changes row, its overview bar pill, or its sidebar row does in the _Commit Graph_",
+	"config.graph.doubleClickWorktreeAction.markdownDescription": "Specifies what double-clicking a secondary worktree's working changes row or its sidebar row does in the _Commit Graph_",
 	"config.graph.editorOpeningBehavior.enumDescriptions.0": "Opens editors beside the Commit Graph when it is the active editor; otherwise opens in the active editor group",
 	"config.graph.editorOpeningBehavior.enumDescriptions.1": "Always opens editors in the active editor group",
 	"config.graph.editorOpeningBehavior.markdownDescription": "Specifies which editor group editors (files, diffs, etc.) opened from the _Commit Graph_ should appear in when the graph is in an editor tab. Has no effect when the graph is shown as a view.",

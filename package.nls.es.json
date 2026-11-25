@@ -1464,7 +1464,7 @@
 	"config.graph.dimMergeCommits.markdownDescription": "Especifica si se atenúan (se da menor importancia a) las filas de commits de fusión en el _Grafo de commits_",
 	"config.graph.doubleClickWorktreeAction.enumDescriptions.0": "Vuelve a enfocar el Grafo de commits sobre el árbol de trabajo, compuesto según `#gitlens.graph.scopeBehavior#`",
 	"config.graph.doubleClickWorktreeAction.enumDescriptions.1": "Alterna el enfoque clásico de la rama, sin que intervenga un enfoque",
-	"config.graph.doubleClickWorktreeAction.markdownDescription": "Especifica qué sucede al hacer doble clic en la fila de cambios de trabajo de un árbol de trabajo secundario, en su píldora de la barra de descripción general o en su fila de la barra lateral en el _Grafo de commits_",
+	"config.graph.doubleClickWorktreeAction.markdownDescription": "Especifica qué sucede al hacer doble clic en la fila de cambios de trabajo de un árbol de trabajo secundario o en su fila de la barra lateral en el _Grafo de commits_",
 	"config.graph.editorOpeningBehavior.enumDescriptions.0": "Abre los editores junto al Grafo de commits cuando este es el editor activo; de lo contrario, los abre en el grupo de editores activo",
 	"config.graph.editorOpeningBehavior.enumDescriptions.1": "Abre siempre los editores en el grupo de editores activo",
 	"config.graph.editorOpeningBehavior.markdownDescription": "Especifica en qué grupo de editores aparecerán los editores (archivos, diffs, etc.) abiertos desde el _Grafo de commits_ cuando el grafo está en una pestaña del editor. No tiene efecto cuando el grafo se muestra como una vista.",

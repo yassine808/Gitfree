@@ -282,7 +282,7 @@ export class GlGraphCoachMark extends SignalWatcher(LitElement) {
 			background: var(--vscode-descriptionForeground);
 		}
 
-		/* Matches the overview bar's own .pill__dot (uncommitted-changes indicator) exactly. */
+		/* Uncommitted-changes indicator. */
 		.dot--dirty {
 			background: var(--gl-agent-working-color);
 		}
