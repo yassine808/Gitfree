@@ -418,6 +418,15 @@ export class GraphAppHost extends SignalWatcherWebviewApp {
 		return html`<gl-graph-app></gl-graph-app>`;
 	}
 
+	override firstUpdated(): void {
+		// This host renders into its own light DOM (`createRenderRoot` returns `this`), and Lit appends
+		// after pre-existing children instead of replacing them — so the static boot splash in
+		// graph.html would otherwise survive forever. It occupies a full viewport above the app,
+		// doubling the document height; focusing the graph then scrolls the document, which clips the
+		// virtualizer's viewport to zero and leaves the commit list blank. The app has rendered by now.
+		this.querySelector('.boot-splash')?.remove();
+	}
+
 	protected override onThemeUpdated(e: ThemeChangeEvent) {
 		// Refresh the graph engine's HSL token vars so lane colors follow theme switches. Cheap (one
 		// `getComputedStyle` plus a handful of variable reads + color conversions) and idempotent.
