@@ -10,4 +10,4 @@
 - [x] show the app version when clicking the settings button in the top right
 - [x] show a lock icon next to the repo name in the graph header when the repository is private (GitHub-style)
 - [x] remove the overview bar (worktree pill row) from the Commit Graph
-- [ ] make the extension 100% independent of GitKraken (no accounts, servers, CLI, or cloud calls)
+- [x] make the extension 100% independent of GitKraken at runtime (no accounts, servers, CLI, or cloud calls)
