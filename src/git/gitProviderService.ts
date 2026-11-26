@@ -1090,9 +1090,7 @@ export class GitProviderService implements UnifiedDisposable {
 		if (visibilityInfo == null) return undefined;
 
 		const now = Date.now();
-		// Re-probe at least every 10 minutes. A repo flipped between public and private on its host
-		// otherwise keeps the stale verdict (and the graph's stale lock/globe) for the old 30-day TTL.
-		if (now - visibilityInfo.timestamp > 1000 * 60 * 10) {
+		if (now - visibilityInfo.timestamp > 1000 * 60 * 60 * 24 * 30 /* TTL is 30 days */) {
 			void this.clearRepoVisibilityCache([key]);
 			return undefined;
 		}
@@ -1187,8 +1185,8 @@ export class GitProviderService implements UnifiedDisposable {
 
 	/**
 	 * Forces a fresh visibility probe for the repo, bypassing (and replacing) the cached verdict.
-	 * The graph calls this on its 10-minute re-check so a repo that was flipped between public and
-	 * private on its host stops showing a stale lock/globe without waiting for the cache TTL.
+	 * The graph calls this once when it becomes ready, so a repo that was flipped between public and
+	 * private on its host corrects on the next start without waiting for the cache TTL.
 	 */
 	@trace()
 	async refreshVisibility(repoPath: string | Uri): Promise<RepositoryVisibility> {

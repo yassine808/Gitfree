@@ -603,11 +603,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 	// for inclusion in the graph.
 	private static readonly agentBranchesIdleThresholdMs = 24 * 60 * 60 * 1000;
 
-	// How often the graph re-probes the selected repo's public/private visibility. Kept short
-	// enough that flipping a repo on its host corrects the header icon without a reload, and long
-	// enough that the extra HEAD/API request is negligible.
-	private static readonly repositoryVisibilityRefreshIntervalMs = 10 * 60 * 1000;
-	/** The last visibility the webview was told about, so a re-probe only pushes on a real flip. */
+	/** The last visibility the webview was told about, so the startup re-probe only pushes on a real flip. */
 	private _lastRepositoryVisibility: RepositoryVisibility | undefined;
 
 	private get graphRowProcessor(): GlGraphRowProcessor {
@@ -779,11 +775,6 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 			this.container.worktreeTasks.onDidChange(
 				() => this._runningWorktreeTasksEvent.fire(this.container.worktreeTasks.getRunning()),
 				this,
-			),
-			// Periodic visibility re-check so the header's lock/globe follows a repo flipped on its host.
-			disposableInterval(
-				() => void this.refreshRepositoryVisibility(),
-				GraphWebviewProvider.repositoryVisibilityRefreshIntervalMs,
 			),
 		);
 
@@ -1078,13 +1069,13 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 		}
 
 		// Correct a stale cached verdict (e.g. the repo was made public since the last probe) as
-		// soon as the app can paint it, rather than waiting up to a full refresh interval.
+		// soon as the app can paint it — this is the only visibility probe per graph start.
 		void this.refreshRepositoryVisibility();
 	}
 
-	/** Re-probes the selected repo's visibility and pushes a flip to the app. Runs once on ready and
-	 *  every 10 minutes (see `repositoryVisibilityRefreshIntervalMs`) so a repo flipped between public
-	 *  and private on its host stops showing a stale lock/globe without a reload. */
+	/** Re-probes the selected repo's visibility once, when the graph becomes ready, and pushes a flip
+	 *  to the app. This is the only probe per start, so a repo flipped between public and private on
+	 *  its host corrects on the next VS Code start without a reload. */
 	@trace()
 	private async refreshRepositoryVisibility(): Promise<void> {
 		const repo = this.repository;
@@ -1095,8 +1086,8 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 		try {
 			visibility = await this.container.git.refreshVisibility(repoPath);
 		} catch {
-			// A transient probe failure must not flip the icon — keep the last known verdict and
-			// retry on the next tick.
+			// A transient probe failure must not flip the icon — keep the last known verdict; the
+			// next graph start retries.
 			return;
 		}
 
@@ -6101,7 +6092,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 
 		const overviewData = this._panels.getOverviewData();
 
-		// Baseline for the periodic re-check's change detection: the app is about to receive this value.
+		// Baseline for the startup re-check's change detection: the app is about to receive this value.
 		this._lastRepositoryVisibility = visibility;
 
 		const result: State = {

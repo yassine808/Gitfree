@@ -1244,6 +1244,18 @@ export class GlGraphHeader extends SignalWatcher(LitElement) {
 
 		return html`<div class="titlebar__row titlebar__row--wrap">
 			<div class="titlebar__group">
+				<gl-repo-button-group
+					?disabled=${loading || !hasMultipleRepositories}
+					.hasMultipleRepositories=${hasMultipleRepositories}
+					.repository=${repo}
+					.source=${{ source: 'graph' } as const}
+					@gl-click=${this.onRepositorySelectorClicked}
+					><span slot="tooltip">
+						${l10n.t('Switch to Another Repository...')}
+						<hr />
+						${repo?.name}
+					</span></gl-repo-button-group
+				>
 				${when(
 					repoVisibility === 'private',
 					() =>
@@ -1266,18 +1278,6 @@ export class GlGraphHeader extends SignalWatcher(LitElement) {
 							><code-icon icon="globe"></code-icon
 						></span>`,
 				)}
-				<gl-repo-button-group
-					?disabled=${loading || !hasMultipleRepositories}
-					.hasMultipleRepositories=${hasMultipleRepositories}
-					.repository=${repo}
-					.source=${{ source: 'graph' } as const}
-					@gl-click=${this.onRepositorySelectorClicked}
-					><span slot="tooltip">
-						${l10n.t('Switch to Another Repository...')}
-						<hr />
-						${repo?.name}
-					</span></gl-repo-button-group
-				>
 				${when(
 					allowed && repo,
 					() => html`

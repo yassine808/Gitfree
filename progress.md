@@ -18,7 +18,7 @@
 - [ ] Color graph branch lanes per branch (each lane keeps its color, GitKraken/PR style) — blocked on confirming what Yassine sees today
 - [x] Give every branch its own line in the graph, merging back into the trunk when the branch is merged
 - [ ] Background settings panel (gradient ASCII on/off + image import + solid colors)
-- [x] Make the header's privacy icon follow the repository (lock/globe) and re-check every 10 minutes
+- [x] Make the header's privacy icon follow the repository (lock/globe, right of the repo icon) and check once at startup
 
 ## Log
 
@@ -169,3 +169,10 @@
 - Done: `getVisibilityInfoFromCache` now expires after 10 minutes (was 30 days); added `GitProviderService.refreshVisibility(repoPath)` to clear that repo's cached entry and probe again. `GraphWebviewProvider` runs a 10-minute `disposableInterval` and one refresh on `onReady`, compares the result with the last value it sent, and fires a new `repositoryVisibilityChanged` RPC event (`{ repoPath, visibility }`) only on a flip. `GraphStateProvider` applies it when the event names the selected repo. The header renders a lock for `private` and a globe for `public` (localized labels); the old `titlebar__private-lock` style became `titlebar__repo-visibility`. Version `19.7.8`.
 - Verified: `npx tsc -b tsconfig.browser.json` reports only the 3 documented baseline errors (`resets.ts`, `rpc/constants.ts`, `rpcHost.ts`); `npx tsc -b tsconfig.node.json` only the 4 documented baseline errors (`plural.ts` x2, `events.ts` x2); `oxlint --type-aware --type-check` exit 0 and `oxfmt --check` clean on all 6 touched sources; `pnpm run check:l10n` validated 6946 runtime and 2305 manifest messages; `pnpm run build:webviews:quick` compiled; `python install.py` packaged 230 files (4.39 MB) and force-installed `yassine.gitlens@19.7.8`; `dist/gitlens.js` contains `repositoryVisibilityChanged`/`refreshVisibility` and `dist/webviews/graph.js` contains both visibility labels.
 - Next: reload the window and confirm the lock on a private repo and the globe after making it public (the icon should flip within 10 minutes without a reload).
+
+### 2026-11-26 — Privacy icon moved right of the repo icon, checked only at startup
+
+- Goal: Yassine asked for the lock/globe to sit on the RIGHT side of the GitHub/repo icon, and to stop the every-10-minutes re-check — one check when VS Code starts is enough.
+- Done: moved both visibility spans after `<gl-repo-button-group>` in `graph-header.ts`, so the order is repo icon → lock/globe → chevron → branch. Removed the `disposableInterval` and its 10-minute constant from `GraphWebviewProvider`; the single `onReady` probe (and its `repositoryVisibilityChanged` push) stays, and `getVisibilityInfoFromCache` is back to its 30-day TTL so no later state build re-probes. Comments in `gitProviderService.ts`, `graphService.ts` and `stateProvider.ts` now say "once at startup". Version `19.7.9`.
+- Verified: `npx tsc -b tsconfig.browser.json` reports only the 3 documented baseline errors; `oxlint --type-aware --type-check` exit 0 and `oxfmt --check` clean on the touched files; `pnpm run build:webviews:quick` compiled; `python install.py` packaged and installed `yassine.gitlens@19.7.9`.
+- Next: reload the window and confirm the icon sits right of the GitHub icon.

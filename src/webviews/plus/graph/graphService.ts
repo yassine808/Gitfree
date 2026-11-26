@@ -1466,8 +1466,8 @@ export interface GraphRefsMetadataService {
 export interface GraphStateService {
 	readonly onStateChanged: RpcEventSubscription<DidChangeParams>;
 	/** Fires when the selected repo's visibility flips between public and private. The host re-probes
-	 *  every 10 minutes (and once the app is ready), so a repo flipped on its host corrects without a
-	 *  full state rebuild. Carries `repoPath` so the app ignores a repo it no longer shows. */
+	 *  once when the app becomes ready, so a repo flipped on its host corrects without a full state
+	 *  rebuild. Carries `repoPath` so the app ignores a repo it no longer shows. */
 	readonly onRepositoryVisibilityChanged: RpcEventSubscription<{
 		repoPath: string;
 		visibility: RepositoryVisibility;

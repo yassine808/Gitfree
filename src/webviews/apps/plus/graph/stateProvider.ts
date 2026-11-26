@@ -2421,7 +2421,7 @@ export class GraphStateProvider implements Disposable {
 		});
 	}
 
-	/** Applies the host's periodic visibility re-probe from `GraphStateService.onRepositoryVisibilityChanged`.
+	/** Applies the host's startup visibility re-probe from `GraphStateService.onRepositoryVisibilityChanged`.
 	 *  Ignores an event for a repo other than the one currently selected, so a background repo's probe
 	 *  can't relabel the header. */
 	applyRepositoryVisibility(repoPath: string, visibility: RepositoryVisibility): void {
