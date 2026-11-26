@@ -18,6 +18,7 @@
 - [ ] Color graph branch lanes per branch (each lane keeps its color, GitKraken/PR style) — blocked on confirming what Yassine sees today
 - [x] Give every branch its own line in the graph, merging back into the trunk when the branch is merged
 - [ ] Background settings panel (gradient ASCII on/off + image import + solid colors)
+- [x] Make the header's privacy icon follow the repository (lock/globe) and re-check every 10 minutes
 
 ## Log
 
@@ -161,3 +162,10 @@
 - Done: `gl-graph-apphost` renders into its light DOM (`createRenderRoot` returns `this`), and Lit appends after pre-existing children instead of replacing them, so the static `.boot-splash` from `graph.html` stayed in flow forever. It pushed the app down one viewport (document scrollHeight 994 vs 497), and the graph's initial `gl-graph__tree.focus()` scrolled the document; `lit-virtualizer` clips its viewport against `body`, so its cached viewport height became 0 and the fixed-size layout returned `_first/_last = -1` (0 rows). `GraphAppHost.firstUpdated()` now removes `.boot-splash` after the app's first render.
 - Verified: live CDP probe on the running build - `.boot-splash` gone, document height equals the viewport (625), scrollY 0, virtualizer viewport 525.8px, 64 rendered row divs / 66 items, first=0. Settings popover shows `Git Free v19.7.7`, and the private-lock glyph renders next to the repo name. `npx tsc -b tsconfig.browser.json` reports only the 3 documented baseline errors; `oxlint` exit 0 and `oxfmt --check` clean on `graph.ts`; `python install.py` packaged 230 files (4.39 MB) and force-installed `yassine.gitlens@19.7.7`; the reloaded window activated in 279ms with no extension errors.
 - Next: none.
+
+### 2026-11-26 — Privacy icon follows the host, re-checked every 10 minutes
+
+- Goal: a repo that is public on its host still showed the graph header's private lock. The verdict came from `repoVisibility` storage with a 30-day TTL and nothing ever re-probed it; the header also only ever rendered a lock, never a public state.
+- Done: `getVisibilityInfoFromCache` now expires after 10 minutes (was 30 days); added `GitProviderService.refreshVisibility(repoPath)` to clear that repo's cached entry and probe again. `GraphWebviewProvider` runs a 10-minute `disposableInterval` and one refresh on `onReady`, compares the result with the last value it sent, and fires a new `repositoryVisibilityChanged` RPC event (`{ repoPath, visibility }`) only on a flip. `GraphStateProvider` applies it when the event names the selected repo. The header renders a lock for `private` and a globe for `public` (localized labels); the old `titlebar__private-lock` style became `titlebar__repo-visibility`. Version `19.7.8`.
+- Verified: `npx tsc -b tsconfig.browser.json` reports only the 3 documented baseline errors (`resets.ts`, `rpc/constants.ts`, `rpcHost.ts`); `npx tsc -b tsconfig.node.json` only the 4 documented baseline errors (`plural.ts` x2, `events.ts` x2); `oxlint --type-aware --type-check` exit 0 and `oxfmt --check` clean on all 6 touched sources; `pnpm run check:l10n` validated 6946 runtime and 2305 manifest messages; `pnpm run build:webviews:quick` compiled; `python install.py` packaged 230 files (4.39 MB) and force-installed `yassine.gitlens@19.7.8`; `dist/gitlens.js` contains `repositoryVisibilityChanged`/`refreshVisibility` and `dist/webviews/graph.js` contains both visibility labels.
+- Next: reload the window and confirm the lock on a private repo and the globe after making it public (the icon should flip within 10 minutes without a reload).

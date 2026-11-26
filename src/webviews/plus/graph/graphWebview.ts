@@ -27,6 +27,7 @@ import type { GitReference, GitRevisionReference, GitStashReference } from '@git
 import { RemoteResourceType } from '@gitlens/git/models/remoteResource.js';
 import { uncommitted } from '@gitlens/git/models/revision.js';
 import type { SearchQuery } from '@gitlens/git/models/search.js';
+import type { RepositoryVisibility } from '@gitlens/git/providers/types.js';
 import { getLocalBranchByUpstream } from '@gitlens/git/utils/branch.utils.js';
 import { getLastFetchedUpdateInterval } from '@gitlens/git/utils/fetch.utils.js';
 import { isConflictStatus } from '@gitlens/git/utils/fileStatus.utils.js';
@@ -602,6 +603,13 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 	// for inclusion in the graph.
 	private static readonly agentBranchesIdleThresholdMs = 24 * 60 * 60 * 1000;
 
+	// How often the graph re-probes the selected repo's public/private visibility. Kept short
+	// enough that flipping a repo on its host corrects the header icon without a reload, and long
+	// enough that the extra HEAD/API request is negligible.
+	private static readonly repositoryVisibilityRefreshIntervalMs = 10 * 60 * 1000;
+	/** The last visibility the webview was told about, so a re-probe only pushes on a real flip. */
+	private _lastRepositoryVisibility: RepositoryVisibility | undefined;
+
 	private get graphRowProcessor(): GlGraphRowProcessor {
 		// No pinned-ref callback: the row processor doesn't serialize ref contexts, so which ref is pinned is
 		// not the host's business for graph rows — the webview reads it live when it builds the menu.
@@ -771,6 +779,11 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 			this.container.worktreeTasks.onDidChange(
 				() => this._runningWorktreeTasksEvent.fire(this.container.worktreeTasks.getRunning()),
 				this,
+			),
+			// Periodic visibility re-check so the header's lock/globe follows a repo flipped on its host.
+			disposableInterval(
+				() => void this.refreshRepositoryVisibility(),
+				GraphWebviewProvider.repositoryVisibilityRefreshIntervalMs,
 			),
 		);
 
@@ -1063,6 +1076,35 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 			this._pendingBranchStateRefresh = false;
 			void this._producers.notifyDidChangeBranchStateOnly();
 		}
+
+		// Correct a stale cached verdict (e.g. the repo was made public since the last probe) as
+		// soon as the app can paint it, rather than waiting up to a full refresh interval.
+		void this.refreshRepositoryVisibility();
+	}
+
+	/** Re-probes the selected repo's visibility and pushes a flip to the app. Runs once on ready and
+	 *  every 10 minutes (see `repositoryVisibilityRefreshIntervalMs`) so a repo flipped between public
+	 *  and private on its host stops showing a stale lock/globe without a reload. */
+	@trace()
+	private async refreshRepositoryVisibility(): Promise<void> {
+		const repo = this.repository;
+		if (repo == null || !this.host.ready || !this.host.visible) return;
+
+		const repoPath = repo.path;
+		let visibility: RepositoryVisibility;
+		try {
+			visibility = await this.container.git.refreshVisibility(repoPath);
+		} catch {
+			// A transient probe failure must not flip the icon — keep the last known verdict and
+			// retry on the next tick.
+			return;
+		}
+
+		if (this._disposed || this.repository?.path !== repoPath) return;
+		if (visibility === this._lastRepositoryVisibility) return;
+
+		this._lastRepositoryVisibility = visibility;
+		this._repositoryVisibilityChangedEvent.fire({ repoPath: repoPath, visibility: visibility });
 	}
 
 	/** A soft-reconnected iframe re-boots from the ORIGINAL bootstrap, which carries NO rows plane — and
@@ -1148,6 +1190,12 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 	// `save-last`: the payload is always the complete `State` rebuild, so a hidden webview only ever
 	// needs the newest one — see `GraphStateService.onStateChanged`.
 	private readonly _stateChangedEvent = createRpcEvent<DidChangeParams>('stateChanged', 'save-last');
+	// `save-last`: each payload is a complete statement about the selected repo's visibility, so a
+	// hidden webview only ever needs the newest one — see `GraphStateService.onRepositoryVisibilityChanged`.
+	private readonly _repositoryVisibilityChangedEvent = createRpcEvent<{
+		repoPath: string;
+		visibility: RepositoryVisibility;
+	}>('repositoryVisibilityChanged', 'save-last');
 	// `save-last`: the flag is a complete statement of whether the graph is wedged on a failed walk —
 	// see `GraphRowsService.onRowsFailed`.
 	private readonly _rowsFailedEvent = createRpcEvent<{ error: boolean }>('rowsFailed', 'save-last');
@@ -1364,6 +1412,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 
 					return unsubscribe;
 				},
+				onRepositoryVisibilityChanged: this._repositoryVisibilityChangedEvent.subscribe(buffer, tracker),
 			},
 			rows: {
 				getMoreRows: (id, limit) => this._data.onGetMoreRows(id, limit),
@@ -6051,6 +6100,9 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 		const allowRepoSwitch = allowed === false ? (await this.container.git.visibility()) === 'mixed' : false;
 
 		const overviewData = this._panels.getOverviewData();
+
+		// Baseline for the periodic re-check's change detection: the app is about to receive this value.
+		this._lastRepositoryVisibility = visibility;
 
 		const result: State = {
 			...this.host.baseWebviewState,

@@ -8,6 +8,6 @@
 - [ ] color each branch lane in the commit graph differently (like pull requests, e.g. teal main line with a blue side branch)
 - [x] add a settings button at the top right of the app (next to Launchpad) that opens a window with a switch to turn the gradient ASCII background on/off; when it's off, show only the color hex
 - [x] show the app version when clicking the settings button in the top right
-- [x] show a lock icon next to the repo name in the graph header when the repository is private (GitHub-style)
+- [x] show a lock/globe icon next to the repo name in the graph header that follows the repository's privacy, re-checked every 10 minutes
 - [x] remove the overview bar (worktree pill row) from the Commit Graph
 - [x] make the extension 100% independent of GitKraken at runtime (no accounts, servers, CLI, or cloud calls)

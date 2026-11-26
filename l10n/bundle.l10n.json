@@ -3381,6 +3381,7 @@
 	"Prune Remote": "Prune Remote",
 	"Pruning worktrees requires a newer version of Git (>= {0}) than is currently installed ({1}). Please install a more recent version of Git and try again.": "Pruning worktrees requires a newer version of Git (>= {0}) than is currently installed ({1}). Please install a more recent version of Git and try again.",
 	"Public and local repos stay free.": "Public and local repos stay free.",
+	"Public repository": "Public repository",
 	"Publish": "Publish",
 	"Publish (push) this branch to a remote": "Publish (push) this branch to a remote",
 	"Publish (push) {branch} to a remote": "Publish (push) {branch} to a remote",

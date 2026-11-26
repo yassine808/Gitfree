@@ -345,14 +345,14 @@ export const titlebarStyles = css`
 		flex-shrink: 1;
 	}
 
-	.titlebar__private-lock {
+	.titlebar__repo-visibility {
 		display: inline-flex;
 		flex: none;
 		align-items: center;
 		color: var(--vscode-descriptionForeground);
 	}
 
-	.titlebar__private-lock code-icon {
+	.titlebar__repo-visibility code-icon {
 		--code-icon-size: 1.4rem;
 	}
 

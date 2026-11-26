@@ -1240,19 +1240,30 @@ export class GlGraphHeader extends SignalWatcher(LitElement) {
 		const pillConverged = worktreePerspective == null || repo?.path === worktreePerspective.path;
 		const pillPr = pillConverged ? branchState?.pr : undefined;
 		const pillWorktree = pillConverged ? branchState?.worktree : false;
-		const isPrivateRepo = this.graphState.selectedRepositoryVisibility === 'private';
+		const repoVisibility = this.graphState.selectedRepositoryVisibility;
 
 		return html`<div class="titlebar__row titlebar__row--wrap">
 			<div class="titlebar__group">
 				${when(
-					isPrivateRepo,
+					repoVisibility === 'private',
 					() =>
 						html`<span
-							class="titlebar__private-lock"
+							class="titlebar__repo-visibility"
 							role="img"
 							aria-label=${l10n.t('Private repository')}
 							title=${l10n.t('Private repository')}
 							><code-icon icon="lock"></code-icon
+						></span>`,
+				)}
+				${when(
+					repoVisibility === 'public',
+					() =>
+						html`<span
+							class="titlebar__repo-visibility"
+							role="img"
+							aria-label=${l10n.t('Public repository')}
+							title=${l10n.t('Public repository')}
+							><code-icon icon="globe"></code-icon
 						></span>`,
 				)}
 				<gl-repo-button-group

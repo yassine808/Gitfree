@@ -11,6 +11,7 @@ import type { ReactiveControllerHost } from 'lit';
 import type { GitGraphRow, GraphReachabilityTable } from '@gitlens/git/models/graph.js';
 import type { SearchQuery } from '@gitlens/git/models/search.js';
 import type { GitCommitReachability } from '@gitlens/git/providers/commits.js';
+import type { RepositoryVisibility } from '@gitlens/git/providers/types.js';
 import { appendRowsAtCursor } from '@gitlens/git/utils/graph.utils.js';
 import { decodeReachabilitySet } from '@gitlens/git/utils/reachability.utils.js';
 import { compareReachableRefs } from '@gitlens/git/utils/sorting.js';
@@ -1201,6 +1202,10 @@ export class GraphStateProvider implements Disposable {
 						);
 					}
 					this.updateState(next);
+				}),
+			() =>
+				state.onRepositoryVisibilityChanged(data => {
+					this.applyRepositoryVisibility(data.repoPath, data.visibility);
 				}),
 			() =>
 				repoStatus.onBranchStateChanged(data => {
@@ -2414,6 +2419,20 @@ export class GraphStateProvider implements Disposable {
 			allowed: access.allowed,
 			featurePreview: access.featurePreview,
 		});
+	}
+
+	/** Applies the host's periodic visibility re-probe from `GraphStateService.onRepositoryVisibilityChanged`.
+	 *  Ignores an event for a repo other than the one currently selected, so a background repo's probe
+	 *  can't relabel the header. */
+	applyRepositoryVisibility(repoPath: string, visibility: RepositoryVisibility): void {
+		const selectedRepoPath = getSelectedRepoPath({
+			repositories: this.repositories,
+			selectedRepository: this.selectedRepository,
+		});
+		if (repoPath !== selectedRepoPath) return;
+		if (this.selectedRepositoryVisibility === visibility) return;
+
+		this.updateState({ selectedRepositoryVisibility: visibility });
 	}
 
 	/**

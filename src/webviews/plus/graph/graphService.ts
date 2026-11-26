@@ -8,6 +8,7 @@ import type { GitGraphRowKind } from '@gitlens/git/models/graph.js';
 import type { GitGraphSessionMoreResult } from '@gitlens/git/models/graphSession.js';
 import type { GitCommitSearchContext, SearchQuery } from '@gitlens/git/models/search.js';
 import type { GitHealthDetails, GitMaintenanceTask, GitOptimizationId } from '@gitlens/git/providers/maintenance.js';
+import type { RepositoryVisibility } from '@gitlens/git/providers/types.js';
 import type { ConflictKind } from '@gitlens/git/utils/conflictResolution.utils.js';
 import type { GraphBranchesVisibility } from '../../../config.js';
 import type { GlCommands } from '../../../constants.commands.js';
@@ -1464,6 +1465,13 @@ export interface GraphRefsMetadataService {
  *  absent here; `save-last` is correct because each push is a complete snapshot. */
 export interface GraphStateService {
 	readonly onStateChanged: RpcEventSubscription<DidChangeParams>;
+	/** Fires when the selected repo's visibility flips between public and private. The host re-probes
+	 *  every 10 minutes (and once the app is ready), so a repo flipped on its host corrects without a
+	 *  full state rebuild. Carries `repoPath` so the app ignores a repo it no longer shows. */
+	readonly onRepositoryVisibilityChanged: RpcEventSubscription<{
+		repoPath: string;
+		visibility: RepositoryVisibility;
+	}>;
 }
 
 /** What the Send Feedback dialog submits. `type` mirrors Kepler's feedback categories so both products'
