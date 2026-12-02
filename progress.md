@@ -197,3 +197,10 @@
 - Done: added the Releases section to `AGENTS.md` (artifacts in `release/`; pushed tag + matching GitHub Release); `install.py` and the `package` script now write to `release/`; `release/**` is excluded from the VSIX; moved the old root VSIX files into `release/`; tagged `v19.7.9` and published the GitHub Release with `release/gitlens-19.7.9.vsix`; force-installed 19.7.9 into VS Code.
 - Verified: `gh release view v19.7.9` reports the asset digest `sha256:edac095e…` (4,607,546 bytes), matching the local file; the live `check:autoupdater` downloaded `v19.7.9`, verified SHA-256 and manifest, and reported 19.7.9 up to date; `code --list-extensions --show-versions` shows `yassine.gitlens@19.7.9`; the offline check passes 9/9 with the real VSIX.
 - Next: none.
+
+### 2026-12-02 - Test release v19.7.10
+
+- Goal: publish a version newer than the installed 19.7.9 so the autoupdater can be exercised.
+- Done: bumped `package.json` to `19.7.10`; built `release/gitlens-19.7.10.vsix`; pushed the version commit and tag `v19.7.10`; published the GitHub Release with the VSIX; deliberately left the local VS Code install at 19.7.9.
+- Verified: `releases/latest` is `v19.7.10` (not a draft or pre-release) with asset digest `sha256:8c28734b…` (4,607,547 bytes) matching the local file; the live updater check downloaded and validated it; `code --list-extensions` still reports `yassine.gitlens@19.7.9`.
+- Next: Yassine runs "Git Free: Check for Updates" and confirms the install and reload prompts.
