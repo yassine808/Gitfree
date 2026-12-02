@@ -1,4 +1,4 @@
-"""Build this extension, package it as a VSIX, and install it into VS Code.
+"""Build this extension, package it as a VSIX in `release/`, and install it into VS Code.
 
 Run from anywhere:
 
@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
+RELEASE = ROOT / "release"
 
 
 def run(command: str, env_overrides: dict | None = None) -> None:
@@ -53,12 +54,13 @@ def build() -> None:
 def main() -> None:
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
     name, version = pkg["name"], pkg["version"]
-    vsix = f"{name}-{version}.vsix"
+    RELEASE.mkdir(parents=True, exist_ok=True)
+    vsix = RELEASE / f"{name}-{version}.vsix"
 
     print(f"\n=== 1/3 Building {name} v{version} into dist/ ===\n")
     build()
 
-    print("=== 2/3 Packaging VSIX ===\n")
+    print(f"=== 2/3 Packaging VSIX into {RELEASE.name}/ ===\n")
     # The build is already up to date, so stop `vsce package` from triggering
     # `vscode:prepublish` and rebuilding the extension a second time.
     run(f'pnpm vsce package --no-dependencies --out "{vsix}"', {"GL_SKIP_BUNDLE": "1"})

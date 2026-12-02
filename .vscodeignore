@@ -25,6 +25,8 @@ resources/**
 scripts/**
 src/**
 tests/**
+# Release staging and artifacts - never part of the extension
+release/**
 **/*.map
 **/*.pdn
 **/*.js.LICENSE.txt

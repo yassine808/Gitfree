@@ -139,7 +139,7 @@ pnpm run build
 pnpm run package
 ```
 
-The packaged `.vsix` is written to the repository root.
+The packaged `.vsix` is written to the `release/` folder.
 
 ## Credits
 

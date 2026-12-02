@@ -3,7 +3,7 @@
 ## What this is
 
 A VS Code extension: an MIT fork of GitLens, rebranded **Git Free**. Extension id `yassine.gitlens`,
-publisher `Yassine`, current version in `package.json` (`19.7.0`). Active branch: `minimal`.
+publisher `Yassine`, current version in `package.json` (`19.7.9`). Active branch: `main`.
 
 Fork-specific behaviour to preserve:
 
@@ -69,6 +69,28 @@ Notes:
 - Verify with the checks that exist for the touched area (typecheck, lint, format, tests, l10n check)
   and report the observed results.
 
+## Releases
+
+- Build release artifacts into `release/`, never the repository root. `python install.py` writes
+  `release/gitlens-<version>.vsix` and installs that VSIX into VS Code.
+- Always push the latest release to git. A release is done only when the version commit and its
+  `v<version>` tag are pushed and the matching `release/gitlens-<version>.vsix` is attached to a
+  GitHub Release. The autoupdater reads `releases/latest`, so a local VSIX or an unpushed tag is not
+  a release.
+- Keep three versions identical: the `v<version>` tag, `package.json`, and the VSIX manifest. The
+  updater rejects a mismatch.
+- Publish with:
+
+  ```powershell
+  # after committing the version bump
+  git tag v<version>
+  git push --follow-tags
+  python install.py
+  gh release create v<version> "release/gitlens-<version>.vsix" --title "Git Free v<version>" --generate-notes
+  ```
+
+  Verify with `gh release view v<version> --json tagName,assets`.
+
 ## Git
 
-- Work on `minimal` (tracks `origin/minimal`). Commit changes by name with a descriptive message, then push.
+- Work on `main` (tracks `origin/main`). Commit changes by name with a descriptive message, then push.
