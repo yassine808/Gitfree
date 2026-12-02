@@ -190,3 +190,10 @@
 - Done: changed `yassine808/Gitfree` to public. `src/updater/updateService.ts` no longer calls `authentication.getSession`, so checks and downloads run anonymously; `src/updater/release.ts` downloads from `browser_download_url` first (no API quota) and reports generic HTTP errors; the `gitlens.autoUpdate.enabled` description no longer mentions a private repo; `scripts/check-autoupdater.mjs` serves the fake release anonymously, asserts no `Authorization` header is sent, and runs the live check without a token.
 - Verified: anonymous API lookup returned `v19.7.7`; an unauthenticated asset download matched SHA-256 `deea50d8…` (4,611,926 bytes); `node scripts/check-autoupdater.mjs` passes 9/9 with no `GITHUB_TOKEN`/`GH_TOKEN`; `npx tsc -b tsconfig.node.json` and `tsconfig.browser.json` show only the baseline errors; `oxlint --type-aware --type-check` exit 0; `oxfmt --check` clean; `check:l10n` validated 6956 runtime and 2307 manifest messages; the production extension bundle compiled.
 - Next: push and watch the `Autoupdater` workflow.
+
+### 2026-12-02 - Release v19.7.9 and the release-folder rule
+
+- Goal: record the release rule, stop writing VSIX files to the repository root, and ship the latest build.
+- Done: added the Releases section to `AGENTS.md` (artifacts in `release/`; pushed tag + matching GitHub Release); `install.py` and the `package` script now write to `release/`; `release/**` is excluded from the VSIX; moved the old root VSIX files into `release/`; tagged `v19.7.9` and published the GitHub Release with `release/gitlens-19.7.9.vsix`; force-installed 19.7.9 into VS Code.
+- Verified: `gh release view v19.7.9` reports the asset digest `sha256:edac095e…` (4,607,546 bytes), matching the local file; the live `check:autoupdater` downloaded `v19.7.9`, verified SHA-256 and manifest, and reported 19.7.9 up to date; `code --list-extensions --show-versions` shows `yassine.gitlens@19.7.9`; the offline check passes 9/9 with the real VSIX.
+- Next: none.

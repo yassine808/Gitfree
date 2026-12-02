@@ -3,7 +3,7 @@
 ## What this is
 
 A VS Code extension: an MIT fork of GitLens, rebranded **Git Free**. Extension id `yassine.gitlens`,
-publisher `Yassine`, current version in `package.json` (`19.7.9`). Active branch: `main`.
+publisher `Yassine`; the version is the `version` field in `package.json`. Active branch: `main`.
 
 Fork-specific behaviour to preserve:
 
