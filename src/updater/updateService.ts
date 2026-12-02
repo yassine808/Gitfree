@@ -1,5 +1,5 @@
 import type { Disposable } from 'vscode';
-import { authentication, l10n, ProgressLocation, Uri, window, workspace } from 'vscode';
+import { l10n, ProgressLocation, Uri, window, workspace } from 'vscode';
 import { isWeb } from '@env/platform.js';
 import { Logger } from '@gitlens/utils/logger.js';
 import type { Container } from '../container.js';
@@ -74,30 +74,19 @@ export class UpdateService implements Disposable {
 		const lastCheck = this.container.storage.get('updates:lastCheck') ?? 0;
 		if (silent && Date.now() - lastCheck < gitFreeUpdateCheckIntervalMs) return;
 
-		const token = await this.getGitHubToken(silent);
-		if (token == null) {
-			if (!silent) {
-				void window.showWarningMessage(
-					l10n.t('Git Free could not check for updates because GitHub sign-in was cancelled.'),
-				);
-			}
-			return;
-		}
-
 		try {
 			const release = await fetchLatestRelease({
-				token: token,
 				signal: AbortSignal.timeout(updateRequestTimeoutMs),
 			});
 
 			void this.container.storage.store('updates:lastCheck', Date.now()).catch();
-			await this.handleRelease(release, token, silent);
+			await this.handleRelease(release, silent);
 		} catch (ex) {
 			this.handleError(ex, silent);
 		}
 	}
 
-	private async handleRelease(release: ReleaseInfo, token: string, silent: boolean): Promise<void> {
+	private async handleRelease(release: ReleaseInfo, silent: boolean): Promise<void> {
 		const currentVersion = this.container.version;
 		const check = checkRelease(currentVersion, release);
 
@@ -118,7 +107,7 @@ export class UpdateService implements Disposable {
 				title: l10n.t('Git Free: Downloading update v{0}…', check.version),
 				cancellable: false,
 			},
-			() => prepareUpdate({ currentVersion: currentVersion, release: release, token: token }),
+			() => prepareUpdate({ currentVersion: currentVersion, release: release }),
 		);
 		if (update.status === 'up-to-date') return;
 
@@ -170,19 +159,6 @@ export class UpdateService implements Disposable {
 		);
 		if (choice === reload) {
 			await executeCoreCommand('workbench.action.reloadWindow');
-		}
-	}
-
-	private async getGitHubToken(silent: boolean): Promise<string | undefined> {
-		try {
-			let session = await authentication.getSession('github', ['repo'], { silent: true });
-			if (session == null && !silent) {
-				session = await authentication.getSession('github', ['repo'], { createIfNone: true });
-			}
-			return session?.accessToken;
-		} catch (ex) {
-			Logger.warn(`GitHub authentication failed: ${ex instanceof Error ? ex.message : String(ex)}`);
-			return undefined;
 		}
 	}
 

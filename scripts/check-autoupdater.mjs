@@ -4,16 +4,16 @@
  * 1. Pure release logic: version comparison, asset selection, digest verification, VSIX parsing.
  * 2. Full update flow against a local GitHub-compatible API: fetch -> select -> download -> SHA-256
  *    verify -> VSIX manifest validation.
- * 3. Live check against the real GitHub release (when a token is available), so a renamed asset,
- *    removed digest, or changed release shape fails CI before users hit it.
+ * 3. Live check against the real public GitHub release, so a renamed asset, removed digest, or
+ *    changed release shape fails CI before users hit it.
  *
  * Usage:
  *   node scripts/check-autoupdater.mjs [--offline] [--source-vsix <path>] [--download-to <path>]
  *
- * The CI workflow sets GITHUB_TOKEN. Locally the script also tries `gh auth token`.
+ * The updater needs no authentication; the live check also runs without one. Set GITHUB_TOKEN or
+ * GH_TOKEN only to raise the GitHub API rate limit.
  */
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
@@ -181,20 +181,16 @@ function createRelease({ version, bytes, baseUrl, digest = `sha256:${sha256Hex(b
 	};
 }
 
-async function startFakeGitHub({ release, bytes, token, repository }) {
-	const state = { releaseRequests: 0, downloadRequests: 0 };
+async function startFakeGitHub({ release, bytes, repository }) {
+	const state = { releaseRequests: 0, downloadRequests: 0, authorizationHeaders: [] };
 	const releasePath = `/repos/${repository}/releases/latest`;
 	let currentRelease = release;
 
 	const server = createServer((request, response) => {
+		state.authorizationHeaders.push(request.headers.authorization ?? null);
+
 		if (request.url === releasePath) {
 			state.releaseRequests++;
-			if (request.headers.authorization !== `Bearer ${token}`) {
-				response.writeHead(401, { 'content-type': 'application/json' });
-				response.end('{"message":"Requires authentication"}');
-				return;
-			}
-
 			response.writeHead(200, { 'content-type': 'application/json' });
 			response.end(JSON.stringify(currentRelease));
 			return;
@@ -202,12 +198,6 @@ async function startFakeGitHub({ release, bytes, token, repository }) {
 
 		if (request.url === '/assets/1') {
 			state.downloadRequests++;
-			if (request.headers.authorization !== `Bearer ${token}`) {
-				response.writeHead(401);
-				response.end();
-				return;
-			}
-
 			response.writeHead(200, {
 				'content-type': 'application/octet-stream',
 				'content-length': bytes.length,
@@ -235,16 +225,7 @@ async function startFakeGitHub({ release, bytes, token, repository }) {
 
 function resolveLiveToken() {
 	const fromEnv = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
-	if (fromEnv) return fromEnv.trim();
-
-	try {
-		return execFileSync('gh', ['auth', 'token'], {
-			encoding: 'utf8',
-			stdio: ['ignore', 'pipe', 'ignore'],
-		}).trim();
-	} catch {
-		return undefined;
-	}
+	return fromEnv ? fromEnv.trim() : undefined;
 }
 
 const packageJson = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
@@ -339,7 +320,6 @@ await test('digest verification fails closed', async () => {
 
 {
 	const repository = updater.gitFreeReleaseRepository;
-	const token = 'test-token';
 	const version = sourceVsix != null ? (await updater.readVsix(sourceVsix)).manifest.version : '99.0.0';
 	const bytes = sourceVsix ?? createVsix(version);
 
@@ -352,72 +332,55 @@ await test('digest verification fails closed', async () => {
 		});
 	}
 
-	const server = await startFakeGitHub({ repository: repository, token: token, bytes: bytes });
+	const server = await startFakeGitHub({ repository: repository, bytes: bytes });
 	const releasePayload = createRelease({ version: version, bytes: bytes, baseUrl: server.url });
 	server.setRelease(releasePayload);
 
 	const fake = server;
 
-	await test('the full update flow works against a GitHub-compatible API', async () => {
-		const release = await updater.fetchLatestRelease({
-			apiBaseUrl: fake.url,
-			token: token,
-			repository: repository,
-		});
+	await test('the full update flow works against an anonymous GitHub-compatible API', async () => {
+		const release = await updater.fetchLatestRelease({ apiBaseUrl: fake.url, repository: repository });
 		assert.equal(release.version, version);
 		assert.equal(release.tag, `v${version}`);
 		assert.equal(fake.state.releaseRequests, 1);
 
-		const prepared = await updater.prepareUpdate({
-			currentVersion: '0.0.0',
-			release: release,
-			token: token,
-		});
+		const prepared = await updater.prepareUpdate({ currentVersion: '0.0.0', release: release });
 		assert.equal(prepared.status, 'update-available');
 		assert.equal(prepared.version, version);
 		assert.equal(prepared.sha256, sha256Hex(bytes));
 		assert.equal(prepared.manifest.version, version);
 		assert.deepEqual(Buffer.from(prepared.bytes), bytes);
 		assert.equal(fake.state.downloadRequests, 1);
+		assert.ok(
+			fake.state.authorizationHeaders.every(header => header == null),
+			'public update checks must not send credentials',
+		);
 
 		if (downloadTo != null) {
 			await writeFile(resolve(root, downloadTo), prepared.bytes);
 		}
 
-		const upToDate = await updater.prepareUpdate({
-			currentVersion: version,
-			release: release,
-			token: token,
-		});
+		const upToDate = await updater.prepareUpdate({ currentVersion: version, release: release });
 		assert.equal(upToDate.status, 'up-to-date');
 		assert.equal(fake.state.downloadRequests, 1, 'an up-to-date check must not download the VSIX');
 	});
 
 	await test('a tampered asset is rejected before it can be installed', async () => {
-		const release = await updater.fetchLatestRelease({
-			apiBaseUrl: fake.url,
-			token: token,
-			repository: repository,
-		});
+		const release = await updater.fetchLatestRelease({ apiBaseUrl: fake.url, repository: repository });
 		const tampered = {
 			...release,
 			assets: release.assets.map(asset => ({ ...asset, digest: `sha256:${'0'.repeat(64)}` })),
 		};
 
 		await assert.rejects(
-			updater.prepareUpdate({ currentVersion: '0.0.0', release: tampered, token: token }),
+			updater.prepareUpdate({ currentVersion: '0.0.0', release: tampered }),
 			/failed SHA-256 verification/,
 		);
 	});
 
-	await test('authentication and missing releases produce actionable errors', async () => {
+	await test('a missing release produces an actionable error', async () => {
 		await assert.rejects(
-			updater.fetchLatestRelease({ apiBaseUrl: fake.url, repository: repository }),
-			error => error instanceof updater.ReleaseError && error.code === 'authentication',
-		);
-
-		await assert.rejects(
-			updater.fetchLatestRelease({ apiBaseUrl: fake.url, repository: 'missing/repo', token: token }),
+			updater.fetchLatestRelease({ apiBaseUrl: fake.url, repository: 'missing/repo' }),
 			error => error instanceof updater.ReleaseError && error.code === 'not-found',
 		);
 	});
@@ -425,10 +388,10 @@ await test('digest verification fails closed', async () => {
 	await fake.close();
 }
 
-if (liveToken == null) {
-	console.log('Skipping the live GitHub check (no GITHUB_TOKEN, GH_TOKEN, or `gh auth token`).');
+if (offline) {
+	console.log('Skipping the live GitHub check (--offline).');
 } else {
-	await test('the live GitHub release can be fetched, verified, and parsed', async () => {
+	await test('the live public GitHub release can be fetched, verified, and parsed', async () => {
 		const release = await updater.fetchLatestRelease({ token: liveToken });
 		assert.equal(release.repository, updater.gitFreeReleaseRepository);
 		assert.match(release.tag, /^v?\d+\.\d+\.\d+/);

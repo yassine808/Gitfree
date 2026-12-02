@@ -2121,7 +2121,6 @@
 	"Git Free Hooks: Uninstalled for {0}. Failed for {1}. {2}": "Git Free Hooks: Uninstalled for {0}. Failed for {1}. {2}",
 	"Git Free Hooks: Uninstalled for {0}. {1}": "Git Free Hooks: Uninstalled for {0}. {1}",
 	"Git Free brings Git into VS Code: inline blame annotations, hovers, CodeLens, rich history views, and comparisons - all local, with no account required.": "Git Free brings Git into VS Code: inline blame annotations, hovers, CodeLens, rich history views, and comparisons - all local, with no account required.",
-	"Git Free could not check for updates because GitHub sign-in was cancelled.": "Git Free could not check for updates because GitHub sign-in was cancelled.",
 	"Git Free could not check for updates: {0}": "Git Free could not check for updates: {0}",
 	"Git Free v{0}": "Git Free v{0}",
 	"Git Free v{0} could not be installed: {1}": "Git Free v{0} could not be installed: {1}",

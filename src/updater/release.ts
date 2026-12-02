@@ -187,14 +187,14 @@ function createHttpError(response: Response, repository: string): ReleaseError {
 	if (response.status === 401 || response.status === 403) {
 		return new ReleaseError(
 			'authentication',
-			`GitHub rejected the request for '${repository}' (HTTP ${response.status}). Sign in again, or check the token's permissions.`,
+			`GitHub rejected the request for '${repository}' (HTTP ${response.status}). GitHub may be rate limiting the request; try again later.`,
 			response.status,
 		);
 	}
 	if (response.status === 404) {
 		return new ReleaseError(
 			'not-found',
-			`GitHub could not find a release for '${repository}'. The repository is private, so checking for updates requires an account with access.`,
+			`GitHub could not find a release for '${repository}'. Check that the repository exists and has a published release.`,
 			response.status,
 		);
 	}
@@ -294,7 +294,8 @@ export async function verifyAssetDigest(asset: ReleaseAsset, bytes: Uint8Array):
 export async function downloadVerifiedVsix(options: DownloadOptions): Promise<DownloadResult> {
 	const { asset, token, fetch: fetchImpl = globalThis.fetch, signal } = options;
 
-	const url = asset.url || asset.browserDownloadUrl;
+	// The public download URL doesn't consume GitHub API rate limits; fall back to the API asset URL when it's absent.
+	const url = asset.browserDownloadUrl || asset.url;
 	if (!url) {
 		throw new ReleaseError('download', `Release asset '${asset.name}' has no download URL.`);
 	}
