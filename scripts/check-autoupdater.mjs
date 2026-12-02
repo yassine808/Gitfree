@@ -244,6 +244,14 @@ await test('updater constants match the extension manifest', () => {
 	);
 });
 
+await test('the VSIX is handed to the workbench as a file URI', async () => {
+	// `workbench.extensions.installExtension` only accepts `file:` URIs, while the VSIX is written
+	// under `globalStorageUri`, which uses the `vscode-userdata:` scheme on desktop. Installing the
+	// storage URI directly fails with "No Servers", so the service must convert it first.
+	const source = await readFile(join(root, 'src/updater/updateService.ts'), 'utf8');
+	assert.match(source, /'workbench\.extensions\.installExtension',\s*Uri\.file\(/);
+});
+
 await test('versions are compared in the right direction', () => {
 	const release = version =>
 		updater.parseRelease(createRelease({ version, bytes: Buffer.alloc(0), baseUrl: 'http://localhost' }));
