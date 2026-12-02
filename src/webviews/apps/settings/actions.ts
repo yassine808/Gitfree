@@ -1,5 +1,6 @@
 import type { Remote } from '@eamodio/supertalk';
 import type { AutolinkConfig, Config, CustomRemoteType, RemotesUrlsConfig } from '../../../config.js';
+import type { GlExtensionCommands } from '../../../constants.commands.js';
 import { isCustomConfigKey } from '../../protocol.js';
 import type { ScopedAiModelInfo } from '../../rpc/services/types.js';
 import type {
@@ -94,6 +95,16 @@ export class SettingsActions {
 			if (matches.length && !matches.some(m => m.category.id === this.state.selectedCategoryId.get())) {
 				this.state.selectedCategoryId.set(matches[0].category.id);
 			}
+		}
+	}
+
+	/** Runs a GitLens command from a button control. */
+	async executeCommand(command: GlExtensionCommands): Promise<void> {
+		try {
+			const commands = await this.services.commands;
+			await commands.execute(command);
+		} catch {
+			// The command owns its own error reporting; a failed dispatch leaves the UI unchanged
 		}
 	}
 

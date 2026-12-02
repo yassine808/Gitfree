@@ -8,16 +8,10 @@ import { executeCoreCommand } from '../system/-webview/command.js';
 import { configuration } from '../system/-webview/configuration.js';
 import { openUrl } from '../system/-webview/vscode/uris.js';
 import type { ReleaseInfo } from './release.js';
-import {
-	checkRelease,
-	fetchLatestRelease,
-	gitFreeUpdateCheckIntervalMs,
-	prepareUpdate,
-	ReleaseError,
-} from './release.js';
+import { checkRelease, fetchLatestRelease, prepareUpdate, ReleaseError } from './release.js';
 
 /** Delay the automatic check so activation and first paint aren't delayed by network work. */
-const autoCheckDelayMs = 30_000;
+const autoCheckDelayMs = 10_000;
 const updateRequestTimeoutMs = 5 * 60 * 1000;
 
 export class UpdateService implements Disposable {
@@ -71,9 +65,6 @@ export class UpdateService implements Disposable {
 
 		if (silent && !configuration.get('autoUpdate.enabled')) return;
 
-		const lastCheck = this.container.storage.get('updates:lastCheck') ?? 0;
-		if (silent && Date.now() - lastCheck < gitFreeUpdateCheckIntervalMs) return;
-
 		try {
 			const release = await fetchLatestRelease({
 				signal: AbortSignal.timeout(updateRequestTimeoutMs),
@@ -118,6 +109,13 @@ export class UpdateService implements Disposable {
 			await workspace.fs.writeFile(vsixUri, update.bytes);
 		} catch (ex) {
 			this.handleError(ex, silent);
+			return;
+		}
+
+		if (silent) {
+			// Background checks install without asking; the reload prompt is the only interruption,
+			// and choosing Later still applies the update the next time VS Code starts.
+			await this.install(vsixUri, update.version);
 			return;
 		}
 

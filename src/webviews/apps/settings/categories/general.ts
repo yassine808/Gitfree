@@ -3,6 +3,34 @@ import type { SettingsCategory } from '../model.js';
 
 export const generalCategories: SettingsCategory[] = [
 	{
+		id: 'updates',
+		settingsSearch: 'gitlens.autoUpdate',
+		name: l10n.t('Updates'),
+		group: 'General',
+		icon: 'cloud-download',
+		hint: l10n.t('Keeps Git Free up to date from its public GitHub releases'),
+		controls: [
+			{
+				kind: 'info',
+				text: l10n.t('Updates are downloaded from GitHub and verified with SHA-256 before they are installed.'),
+			},
+			{
+				kind: 'check',
+				key: 'autoUpdate.enabled',
+				label: l10n.t('Check for updates automatically'),
+				hint: l10n.t(
+					'Checks when the extension starts and installs a newer version in the background. You can always check manually below.',
+				),
+			},
+			{
+				kind: 'button',
+				label: l10n.t('Check for Updates'),
+				hint: l10n.t('Checks now and offers to install a newer version'),
+				command: 'gitlens.checkForUpdates',
+			},
+		],
+	},
+	{
 		id: 'dates',
 		settingsSearch: 'gitlens.default',
 		name: l10n.t('Dates & Times'),

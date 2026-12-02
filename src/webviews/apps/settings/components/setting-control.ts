@@ -20,6 +20,7 @@ import './settings-integrations.js';
 import './settings-remotes.js';
 import './settings-scm-views.js';
 import './settings-setup.js';
+import '../../shared/components/button.js';
 import '../../shared/components/checkbox/checkbox.js';
 import '@gitlens/components/components/codeIcon.js';
 import '../../shared/components/segmented/segmented.js';
@@ -358,6 +359,15 @@ export class GlSettingControl extends SignalWatcher(LitElement) {
 
 			case 'account':
 				return html`<gl-settings-account .actions=${this.actions}></gl-settings-account>`;
+
+			case 'button':
+				return html`<gl-button
+						appearance="secondary"
+						?disabled=${!enabled}
+						@click=${() => void this.actions?.executeCommand(d.command)}
+						>${d.label}</gl-button
+					>
+					${this.renderHint(d.hint)}`;
 
 			case 'info':
 				return html`<div class="info" role="note">

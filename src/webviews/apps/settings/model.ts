@@ -237,6 +237,12 @@ export interface InfoDescriptor {
 	visibleWhen?: string;
 }
 
+/** A button that runs a command rather than writing a setting. */
+export interface ButtonDescriptor extends DescriptorBase {
+	kind: 'button';
+	command: GlExtensionCommands;
+}
+
 export type SettingDescriptor =
 	| CheckDescriptor
 	| SelectDescriptor
@@ -253,6 +259,7 @@ export type SettingDescriptor =
 	| AgentsPanelDescriptor
 	| SetupDescriptor
 	| AccountPanelDescriptor
+	| ButtonDescriptor
 	| InfoDescriptor;
 
 export interface SettingsCategory {
@@ -397,6 +404,7 @@ export function descriptorKeys(d: SettingDescriptor): string[] {
 		case 'setup':
 		case 'account':
 		case 'integrations':
+		case 'button':
 		case 'info':
 			return [];
 		default:

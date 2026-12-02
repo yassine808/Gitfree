@@ -3,8 +3,6 @@ import { compare } from '@gitlens/utils/version.js';
 export const gitFreeReleaseRepository = 'yassine808/Gitfree';
 export const gitFreePublisher = 'Yassine';
 export const gitFreeExtensionName = 'gitlens';
-/** Silent update checks run at most once per day. */
-export const gitFreeUpdateCheckIntervalMs = 24 * 60 * 60 * 1000;
 
 const gitHubApiBaseUrl = 'https://api.github.com';
 const gitHubApiVersion = '2022-11-28';
