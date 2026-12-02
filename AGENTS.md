@@ -84,7 +84,7 @@ Notes:
   ```powershell
   # after committing the version bump
   git tag v<version>
-  git push --follow-tags
+  git push origin main v<version>
   python install.py
   gh release create v<version> "release/gitlens-<version>.vsix" --title "Git Free v<version>" --generate-notes
   ```
