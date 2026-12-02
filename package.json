@@ -6109,6 +6109,13 @@
 				"title": "%config.section.general.title%",
 				"order": 0,
 				"properties": {
+					"gitlens.autoUpdate.enabled": {
+						"type": "boolean",
+						"default": true,
+						"markdownDescription": "%config.autoUpdate.enabled.markdownDescription%",
+						"scope": "window",
+						"order": 10
+					},
 					"gitlens.showWhatsNewAfterUpgrades": {
 						"type": "boolean",
 						"default": true,
@@ -7397,6 +7404,13 @@
 				"title": "%command.gitlens.changeUpstream:views.title%",
 				"icon": "$(link)",
 				"enablement": "!operationInProgress"
+			},
+			{
+				"command": "gitlens.checkForUpdates",
+				"title": "%command.gitlens.checkForUpdates.title%",
+				"category": "%command.category%",
+				"icon": "$(sync)",
+				"enablement": "gitlens:enabled"
 			},
 			{
 				"command": "gitlens.clearFileAnnotations",
@@ -13793,6 +13807,10 @@
 				{
 					"command": "gitlens.changeUpstream:views",
 					"when": "false"
+				},
+				{
+					"command": "gitlens.checkForUpdates",
+					"when": "gitlens:enabled"
 				},
 				{
 					"command": "gitlens.clearFileAnnotations",
@@ -30897,6 +30915,7 @@
 		"bundle:quick": "node ./scripts/build.mjs --mode production --quick",
 		"bundle:stats": "node ./scripts/build.mjs --mode production --stats",
 		"check": "pnpm run check:deps && oxlint --type-aware --type-check && pnpm run check:l10n",
+		"check:autoupdater": "node ./scripts/check-autoupdater.mjs",
 		"check:deps": "node ./scripts/check-deps.mjs",
 		"check:fix": "oxlint --type-aware --type-check --fix && pnpm run check:deps && pnpm run check:l10n",
 		"clean": "pnpm -r run clean && pnpx rimraf --glob dist out .vscode-test .vscode-test-web **/tsconfig*.tsbuildinfo",

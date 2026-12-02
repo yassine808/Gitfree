@@ -213,6 +213,9 @@ export async function activate(context: ExtensionContext): Promise<GitLensApi | 
 		// running (the getter is otherwise lazy). Gated internally on `gitlens.gitOptimizations.enabled`.
 		void container.gitHealth;
 
+		// Schedule the quiet update check; it runs behind a delay and at most once per day.
+		container.updater.start();
+
 		if (!workspace.isTrusted) {
 			context.subscriptions.push(
 				workspace.onDidGrantWorkspaceTrust(() => {

@@ -1046,6 +1046,12 @@
 				]
 			}
 		},
+		"gitlens.checkForUpdates": {
+			"label": "Check for Updates",
+			"icon": "$(sync)",
+			"enablement": "gitlens:enabled",
+			"commandPalette": "gitlens:enabled"
+		},
 		"gitlens.clearFileAnnotations": {
 			"label": "Clear File Annotations",
 			"icon": "$(gitlens-gitlens-filled)",

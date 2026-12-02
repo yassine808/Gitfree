@@ -11,4 +11,4 @@
 - [x] show a lock/globe icon to the right of the repo icon in the graph header that follows the repository's privacy, checked once at startup
 - [x] remove the overview bar (worktree pill row) from the Commit Graph
 - [x] make the extension 100% independent of GitKraken at runtime (no accounts, servers, CLI, or cloud calls)
-- [ ] implement autoupdater
+- [x] implement autoupdater

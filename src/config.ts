@@ -8,6 +8,7 @@ export interface Config {
 	readonly agents: AgentsConfig;
 	readonly ai: AIConfig;
 	readonly autolinks: AutolinkConfig[] | null;
+	readonly autoUpdate: AutoUpdateConfig;
 	readonly blame: BlameConfig;
 	readonly changes: ChangesConfig;
 	readonly cloudPatches: CloudPatchesConfig;
@@ -296,6 +297,10 @@ interface AIConfig {
 	readonly vscode: {
 		readonly model: AIProviderAndModel | null;
 	};
+}
+
+export interface AutoUpdateConfig {
+	readonly enabled: boolean;
 }
 
 export interface AutolinkConfig {

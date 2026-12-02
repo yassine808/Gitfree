@@ -78,6 +78,7 @@ import { GitTerminalLinkProvider } from './terminal/linkProvider.js';
 import { GitDocumentTracker } from './trackers/documentTracker.js';
 import { LineTracker } from './trackers/lineTracker.js';
 import { TreemapAggregatorService } from './treemap/treemapAggregatorService.js';
+import { UpdateService } from './updater/updateService.js';
 import { DeepLinkService } from './uris/deepLinks/deepLinkService.js';
 import { UriService } from './uris/uriService.js';
 import { ViewFileDecorationProvider } from './views/viewDecorationProvider.js';
@@ -812,6 +813,14 @@ export class Container {
 			);
 		}
 		return this._gitHealth;
+	}
+
+	private _updater: UpdateService | undefined;
+	get updater(): UpdateService {
+		if (this._updater == null) {
+			this._disposables.push((this._updater = new UpdateService(this)));
+		}
+		return this._updater;
 	}
 
 	private _treemapAggregator: TreemapAggregatorService | undefined;

@@ -127,6 +127,8 @@ interface GlobalStorageCore {
 	'graph:signInGate:introVideoShown': boolean;
 	'graph:useNaturalLanguageSearch': boolean;
 	'views:pendingLegacyHide': boolean;
+	/** Timestamp (ms since epoch) of the last successful update check against GitHub. */
+	'updates:lastCheck': number;
 	'integrations:configured': StoredIntegrationConfigurations;
 	/** Unified onboarding/dismissible UI state */
 	'onboarding:state': OnboardingStorage;

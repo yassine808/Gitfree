@@ -91,5 +91,6 @@ import './commands/switchMode.js';
 import './commands/toggleCodeLens.js';
 import './commands/toggleFileAnnotations.js';
 import './commands/toggleLineBlame.js';
+import './commands/updater.js';
 import './commands/walkthroughs.js';
 import './commands/welcome.js';
