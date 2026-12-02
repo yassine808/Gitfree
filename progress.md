@@ -221,3 +221,10 @@
 - Done: added `scripts/check-autoupdater-install.mjs` and `check:autoupdater:install`. It packages the current build as v0.0.1 and v0.0.2, installs 0.0.1 into a throwaway VS Code profile, serves v0.0.2 from a local GitHub-compatible API (a tiny proxy extension redirects the updater's api.github.com request), waits for the background install, relaunches, and requires `GitLens v0.0.2 activating`. The workflow lost its path filters so it runs on every push/PR and gained an `install` job that builds the extension and runs the check under Xvfb. Documented the command in AGENTS.md.
 - Verified: the new check passed with `Update check: v0.0.2 is available`, v0.0.2 installed, and `GitLens v0.0.2 activating` after the restart. Reintroducing the old `workbench.extensions.installExtension` storage-URI bug in `dist/gitlens.js` made the check fail with `No Servers` / `Failed to install update` (exit 1), proving it catches the real failure; the fixed bundle was restored. `node scripts/check-autoupdater.mjs` passes 10/10 live; `oxlint --type-aware --type-check` exit 0; `oxfmt --check` clean on the changed files; the workflow YAML parses with the `verify` and `install` jobs.
 - Next: push and confirm the new `install` job passes on GitHub Actions (Linux/Xvfb path).
+
+### 2026-12-02 - Autoupdater install check verified on GitHub
+
+- Goal: confirm the new CI install check passes on a clean checkout and on Linux.
+- Done: the first CI run exposed that `bundle:desktop` does not write `dist/browser/gitlens.js`, which `package.json` declares as the browser entrypoint, so vsce refused to package on a clean tree. The throwaway manifest now drops the `browser` field (the check only exercises the desktop updater).
+- Verified: Autoupdater run 46948557003 on `5a0c430` passed both `verify` and `install`; the Linux/Xvfb log shows `vscode-linux-x64-1.149.0`, `Update check: v0.0.2 is available`, `v0.0.2 was installed`, `v0.0.2 activated`, `Updater install check passed.` The local Windows run also passes with `dist/browser` removed.
+- Next: none.
