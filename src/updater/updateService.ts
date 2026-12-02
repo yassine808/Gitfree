@@ -141,7 +141,9 @@ export class UpdateService implements Disposable {
 
 	private async install(vsixUri: Uri, version: string): Promise<void> {
 		try {
-			await executeCoreCommand('workbench.extensions.installExtension', vsixUri);
+			// `installExtension` only accepts `file:` URIs, but `globalStorageUri` (and everything
+			// joined onto it) uses the `vscode-userdata:` scheme on desktop, so hand over the path.
+			await executeCoreCommand('workbench.extensions.installExtension', Uri.file(vsixUri.fsPath));
 		} catch (ex) {
 			Logger.error(ex, 'Failed to install update');
 			void window.showErrorMessage(
