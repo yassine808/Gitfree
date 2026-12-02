@@ -8,7 +8,8 @@
  * This test packages the current build twice (0.0.1 and 0.0.2, only the version differs), installs
  * 0.0.1 into a throwaway profile, serves 0.0.2 from a local GitHub-compatible API, and redirects
  * the updater's anonymous release request to it. It then launches a real VS Code, waits for 0.0.1
- * to install 0.0.2 in the background, relaunches, and requires 0.0.2 to activate.
+ * to install 0.0.2 in the background, relaunches, and requires 0.0.2 to activate. The throwaway
+ * manifest drops the `browser` entrypoint because only the desktop bundle is built.
  *
  * Usage:
  *   pnpm run bundle:desktop
@@ -68,14 +69,17 @@ function run(command, env = {}) {
 	execSync(command, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } });
 }
 
-function setVersion(version) {
+function preparePackageJson(version) {
 	const pkg = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
 	pkg.version = version;
+	// Only the desktop bundle is built (the webworker bundle is skipped on purpose), so the
+	// throwaway VSIX must not declare a browser entrypoint that vsce would require.
+	delete pkg.browser;
 	writeFileSync(packageJsonPath, `${JSON.stringify(pkg, null, '\t')}\n`);
 }
 
 function packageVsix(version, out) {
-	setVersion(version);
+	preparePackageJson(version);
 	run(`pnpm vsce package --no-dependencies --out "${out}"`, { GL_SKIP_BUNDLE: '1' });
 }
 
