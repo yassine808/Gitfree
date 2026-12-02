@@ -30,20 +30,22 @@ VSIX (`.vscodeignore`) so the package stays project-only.
 
 ## Commands
 
-| Task                           | Command                                      |
-| ------------------------------ | -------------------------------------------- |
-| Install deps                   | `pnpm install`                               |
-| Build TS packages              | `pnpm run build:packages`                    |
-| Watch (extension + webviews)   | `pnpm run watch`                             |
-| Run extension from source      | `pnpm run dev:launch` (or F5)                |
-| Production bundle into `dist/` | `pnpm run bundle:desktop`                    |
-| Build + package + install VSIX | `python install.py`                          |
-| Typecheck webviews             | `npx tsc -b tsconfig.browser.json`           |
-| Typecheck one package          | `npx tsc -b packages/plus/ai`                |
-| Lint                           | `pnpm exec oxlint --type-aware --type-check` |
-| Format check                   | `pnpm exec oxfmt --check`                    |
-| Package tests                  | `pnpm test` inside the package directory     |
-| Localization check             | `pnpm run check:l10n`                        |
+| Task                              | Command                                      |
+| --------------------------------- | -------------------------------------------- |
+| Install deps                      | `pnpm install`                               |
+| Build TS packages                 | `pnpm run build:packages`                    |
+| Watch (extension + webviews)      | `pnpm run watch`                             |
+| Run extension from source         | `pnpm run dev:launch` (or F5)                |
+| Production bundle into `dist/`    | `pnpm run bundle:desktop`                    |
+| Build + package + install VSIX    | `python install.py`                          |
+| Typecheck webviews                | `npx tsc -b tsconfig.browser.json`           |
+| Typecheck one package             | `npx tsc -b packages/plus/ai`                |
+| Lint                              | `pnpm exec oxlint --type-aware --type-check` |
+| Format check                      | `pnpm exec oxfmt --check`                    |
+| Package tests                     | `pnpm test` inside the package directory     |
+| Localization check                | `pnpm run check:l10n`                        |
+| Verify updater release logic      | `pnpm run check:autoupdater`                 |
+| Verify updater install in VS Code | `pnpm run check:autoupdater:install`         |
 
 Notes:
 
@@ -51,6 +53,10 @@ Notes:
   given change. Compare against that baseline; do not fix them in unrelated work.
 - `install.py` always runs `bundle:desktop` first, refuses to package without `dist/gitlens.js`, then
   packages and force-installs. The webworker bundle is skipped on purpose (build time and size).
+- `check:autoupdater:install` needs `pnpm run bundle:desktop` first. It packages the current build as
+  0.0.1 and 0.0.2, installs 0.0.1 into a throwaway profile, and requires a real VS Code to install
+  0.0.2 in the background and activate it after a restart. The `Autoupdater` workflow runs it on
+  every push. Set `GITFREE_E2E_CODE` to a Code executable to skip the VS Code download.
 
 ## Generated files — regenerate, never hand-edit
 
