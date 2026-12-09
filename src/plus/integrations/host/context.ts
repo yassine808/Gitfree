@@ -2,6 +2,7 @@ import type { Disposable as VsCodeDisposable } from 'vscode';
 import { env, l10n, version, window } from 'vscode';
 import { fetch as envFetch, wrapForForcedInsecureSSL } from '@env/fetch.js';
 import { getPlatform, isWeb } from '@env/platform.js';
+import { GitCloudHostIntegrationId } from '@gitlens/integrations/constants.js';
 import type {
 	ConfigChangeEvent,
 	ConfigProvider,
@@ -23,6 +24,7 @@ import {
 } from '../../../messages.js';
 import { configuration } from '../../../system/-webview/configuration.js';
 import type { ServerConnection } from '../../gk/serverConnection.js';
+import { createGitHubAuthenticationProvider } from './githubAuthenticationProvider.js';
 import { createAccountAdapter } from './gkDevFlows.js';
 
 /**
@@ -143,6 +145,13 @@ function createStorageAdapter(container: Container): IntegrationStorageProvider 
 
 function createIntegrationServiceHooks(container: Container): IntegrationServiceHooks {
 	return {
+		// Git Free has no GitKraken account to back the package's cloud provider, so GitHub resolves its
+		// session from VS Code's built-in GitHub authentication (with the GitHub CLI as a desktop fallback).
+		createAuthenticationProvider: ({ id }) =>
+			Promise.resolve(
+				id === GitCloudHostIntegrationId.GitHub ? createGitHubAuthenticationProvider(container) : undefined,
+			),
+
 		onReauthenticationRequired: async message => {
 			const confirm = { title: l10n.t('Reauthenticate') };
 			return (await window.showErrorMessage(message, confirm)) === confirm;

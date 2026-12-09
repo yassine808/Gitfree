@@ -21,8 +21,16 @@
 - [x] Make the header's privacy icon follow the repository (lock/globe, right of the repo icon) and check once at startup
 - [x] GitHub-style CI checks column in the Commit Graph
 - [x] Make the CI checks column load faster (short scan settle, host coalescing, first-screen prefetch)
+- [x] Make GitHub authentication work without a GitKraken account (VS Code GitHub session, `gh` CLI fallback)
 
 ## Log
+
+### 2026-12-09 — GitHub CI checks work without a GitKraken account
+
+- Goal: the Checks column stayed blank because `GitHubIntegration.isConnected()` was always false — the fork removed the GitKraken account that the package's cloud authentication provider requires, and VS Code had no GitHub session.
+- Done: added a host `createAuthenticationProvider` hook for GitHub (`src/plus/integrations/host/githubAuthenticationProvider.ts`) that resolves the integration session from VS Code's built-in GitHub authentication first (`getBuiltInIntegrationSession`), then on desktop falls back to the token of an authenticated GitHub CLI (`gh auth token`; `src/env/node/githubCli.ts`, stubbed in `src/env/browser/githubCli.ts`). The CLI token is cached for 5 minutes (30 seconds when missing) so a graph load does not spawn `gh` per batch, and `authentication.onDidChangeSessions` invalidates it. Forced re-auth still goes to VS Code; the CLI is only a silent fallback. Wired the hook in `src/plus/integrations/host/context.ts` and bumped the version to 19.7.15.
+- Verified: a GraphQL probe with the same `gh` token returns `SUCCESS`/`FAILURE`/none for RiotSwitcher's commits; after `python install.py` and a window restart the GitLens log shows `GitHub: using the authenticated GitHub CLI token (no VS Code GitHub session)` and `GitHubIntegration.isConnected returned true` (previously `false`); a screenshot of the Commit Graph in RiotSwitcher shows green checks on the two latest commits, a red X on `c99ef413` (FAILURE), and blanks on the commits the probe reported without checks. `oxlint --type-aware --type-check` and `oxfmt --check` clean on all four touched source files; `tsc -b tsconfig.node.json --force` reports only errors in files this change does not touch (`packages/utils/src/plural.ts`, `src/webviews/apps/shared/events.ts`).
+- Next: none.
 
 ### 2026-12-09 — Faster CI checks loading in the graph
 
