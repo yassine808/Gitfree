@@ -1330,6 +1330,7 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 			.rows=${decoratedRows}
 			.profile=${gitLensGraphRuntime}
 			.avatars=${graphState.avatars}
+			.checks=${graphState.checks}
 			.changesColumnEnabled=${graphState.config?.changesColumnEnabled ?? true}
 			.rowsStats=${changesColumnActive ? graphState.rowsStats : undefined}
 			?rowsStatsLoading=${changesColumnActive && (graphState.rowsStatsLoading ?? false)}
@@ -1382,6 +1383,7 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 			@gl-graph-visiblewipshaschanged=${this.onVisibleWipShasChanged}
 			@gl-graph-wipshasmissingstats=${this.onWipShasMissingStats}
 			@gl-graph-missingavatars=${this.onGraphMissingAvatars}
+			@gl-graph-missingchecks=${this.onGraphMissingChecks}
 			@gl-graph-avatarloaderror=${this.onGraphAvatarLoadError}
 			@gl-graph-missingrefsmetadata=${this.onGraphMissingRefsMetadata}
 			@gl-graph-scopeanchorsunreachable=${this.onScopeAnchorsUnreachable}
@@ -3062,6 +3064,19 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 		fireAndForget(
 			(async () => this.graphState.applyAvatars(await (await services.avatars).getMissingAvatars(emails)))(),
 			'avatars/getMissing',
+		);
+	}
+
+	/** Rows scrolled into view whose CI check state the app hasn't resolved yet. Straight
+	 *  request/response — the answer merges into the `checks` prop; nothing rides a rows push. */
+	private onGraphMissingChecks(event: CustomEvent<string[]>) {
+		const services = this.services;
+		if (services == null) return;
+
+		const shas = event.detail;
+		fireAndForget(
+			(async () => this.graphState.applyChecks(await (await services.checks).getMissingChecks(shas)))(),
+			'checks/getMissing',
 		);
 	}
 

@@ -20,6 +20,7 @@ import type {
 	PullRequestStackLayers,
 	PullRequestState,
 	PullRequestStateFilter,
+	PullRequestStatusCheckRollupState,
 } from '@gitlens/git/models/pullRequest.js';
 import type { RepositoryMetadata } from '@gitlens/git/models/repositoryMetadata.js';
 import type { RepositoryDescriptor } from '@gitlens/git/models/resourceDescriptor.js';
@@ -119,6 +120,9 @@ const sshSigningKeyResolveBatchSize = 10;
 
 // One aliased document costs about the same as a single read up to 25 targets; past that, latency climbs.
 const pullRequestsBatchChunkSize = 25;
+
+// Same ceiling for the commit status-check batch: one aliased `repository.object` read per sha.
+const commitStatusChecksBatchChunkSize = 25;
 
 /**
  * How many coordinates go into one aliased issue request.
@@ -942,6 +946,47 @@ abstract class GitHubIntegrationBase<ID extends GitHubIntegrationIds> extends Gi
 					? stampNativePullRequest(pr, { currentAccount: currentAccount, projection: 'batch' })
 					: undefined,
 		);
+	}
+
+	/**
+	 * Resolves the CI check rollup state of several commits in one repository, chunked into documents of up to
+	 * {@link commitStatusChecksBatchChunkSize} shas. Shas are keyed back to their input slot, and only slots that
+	 * resolved are returned: a failed chunk leaves its shas OUT — never `null` — so a consumer doesn't cache a
+	 * transient failure as "this commit has no checks".
+	 */
+	protected override async getProviderCommitStatusCheckRollupBatch(
+		session: ProviderAuthenticationSession,
+		repo: GitHubRepositoryDescriptor,
+		shas: readonly string[],
+		cancellation?: AbortSignal,
+	): Promise<Record<string, PullRequestStatusCheckRollupState | null> | undefined> {
+		const github = await this.authenticationService.apis.github;
+		if (github == null) return undefined;
+
+		const slots = await readChunked(
+			shas,
+			commitStatusChecksBatchChunkSize,
+			chunkShas =>
+				github.getCommitStatusCheckRollupBatch(
+					this,
+					toTokenWithInfo(this.id, session),
+					repo.owner,
+					repo.name,
+					chunkShas,
+					{ baseUrl: this.apiBaseUrlFor(session) },
+					cancellation,
+				),
+			state => state,
+		);
+
+		const checks: Record<string, PullRequestStatusCheckRollupState | null> = {};
+		for (let i = 0; i < shas.length; i++) {
+			const slot = slots[i];
+			if (slot.status !== 'fulfilled') continue;
+
+			checks[shas[i]] = slot.value;
+		}
+		return checks;
 	}
 
 	/**

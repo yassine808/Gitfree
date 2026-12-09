@@ -117,7 +117,12 @@ import {
 	isCommitSigned,
 } from '../../../git/utils/-webview/commit.utils.js';
 import { stageConflictResolution } from '../../../git/utils/-webview/conflictResolution.utils.js';
-import { getRemoteProviderUrl, remoteSupportsIntegration } from '../../../git/utils/-webview/remote.utils.js';
+import {
+	getBestRemoteWithIntegration,
+	getRemoteIntegration,
+	getRemoteProviderUrl,
+	remoteSupportsIntegration,
+} from '../../../git/utils/-webview/remote.utils.js';
 import { sortRepositories } from '../../../git/utils/-webview/sorting.js';
 import { getSiblingWorktreeBranches, getWorktreesByBranch } from '../../../git/utils/-webview/worktree.utils.js';
 import { getFeedbackIssueUrl } from '../../../plus/gk/feedbackService.js';
@@ -243,12 +248,14 @@ import type {
 	GraphActionTarget,
 	GraphAutoFetchMode,
 	GraphAvatars,
+	GraphCheckState,
 	GraphColumnConfig,
 	GraphColumnModeFor,
 	GraphColumnName,
 	GraphColumnsConfig,
 	GraphColumnSetting,
 	GraphColumnsSettings,
+	GraphCommitChecks,
 	GraphCompareSeed,
 	GraphComponentConfig,
 	GraphComposeScopeSeed,
@@ -1286,6 +1293,9 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 			avatars: {
 				getMissingAvatars: emails => this.getMissingAvatars(emails),
 				proxyAvatars: avatars => this.proxyAvatars(avatars),
+			},
+			checks: {
+				getMissingChecks: shas => this.getMissingChecks(shas),
 			},
 			refsMetadata: {
 				getMissingRefsMetadata: (metadata, signal) => this._producers.getMissingRefsMetadata(metadata, signal),
@@ -3565,6 +3575,65 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 	private readonly _avatarProxyCache = new DedupedAsyncCache<string, Uri | undefined>();
 	private readonly _avatarProxyFailed = new Set<string>();
 
+	/** Per-sha CI check rollup cache for the Checks column — `null` is a resolved "no checks". Entries
+	 *  expire so a manual reload picks up fresh CI results while a scroll pass costs nothing; shas are
+	 *  globally unique, so the cache never needs clearing on a repo swap. */
+	private readonly _commitChecks = new Map<string, { state: GraphCheckState | null; timestamp: number }>();
+	private static readonly commitChecksTtlMs = 60_000;
+	private static readonly commitChecksCacheLimit = 5_000;
+
+	/** Resolves CI check rollup states for the asked commit shas and RETURNS them. The cache is the source
+	 *  of truth, so a repeat ask costs nothing while fresh; only the shas that resolved are returned — a
+	 *  provider failure leaves its shas absent instead of caching a failure as "no checks". */
+	private async getMissingChecks(shas: string[]): Promise<GraphCommitChecks> {
+		const session = this._data.session;
+		if (session == null || shas.length === 0) return {};
+
+		const now = Date.now();
+		const resolved: GraphCommitChecks = {};
+		const missing: string[] = [];
+		for (const sha of shas) {
+			const cached = this._commitChecks.get(sha);
+			if (cached != null && now - cached.timestamp < GraphWebviewProvider.commitChecksTtlMs) {
+				resolved[sha] = cached.state;
+			} else {
+				missing.push(sha);
+			}
+		}
+		if (missing.length === 0) return resolved;
+
+		try {
+			const remote = await getBestRemoteWithIntegration(session.repoPath);
+			if (remote == null) return resolved;
+
+			const integration = await getRemoteIntegration(remote);
+			if (integration == null) return resolved;
+
+			const states = await integration.getCommitStatusCheckRollupBatch(remote.provider.repoDesc, missing);
+			for (const [sha, state] of Object.entries(states)) {
+				resolved[sha] = state;
+				this._commitChecks.set(sha, { state: state, timestamp: now });
+			}
+		} catch (ex) {
+			Logger.warn(`Unable to resolve CI checks: ${ex}`, 'getMissingChecks');
+			return resolved;
+		}
+
+		// Bound the cache so a long session in a busy repo can't grow it without limit. Insertion order is
+		// chronological, so dropping from the front evicts the oldest entries.
+		if (this._commitChecks.size > GraphWebviewProvider.commitChecksCacheLimit) {
+			const excess = this._commitChecks.size - GraphWebviewProvider.commitChecksCacheLimit / 2;
+			let i = 0;
+			for (const key of this._commitChecks.keys()) {
+				if (i++ >= excess) break;
+
+				this._commitChecks.delete(key);
+			}
+		}
+
+		return resolved;
+	}
+
 	/** Re-fetches avatars the webview couldn't load (CSP/CORS) as data URIs and RETURNS them. Only the
 	 *  entries that actually proxied come back — the rest keep whatever the app already holds. */
 	private async proxyAvatars(avatars: Record<string, string>): Promise<Record<string, string>> {
@@ -5151,7 +5220,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 		const contextItems: string[] = [];
 		// Old column settings that didn't get cleaned up can mess with calculation of only visible column.
 		// All currently used ones are listed here.
-		const validColumns = ['author', 'changes', 'datetime', 'graph', 'message', 'ref', 'sha'];
+		const validColumns = ['author', 'changes', 'checks', 'datetime', 'graph', 'message', 'ref', 'sha'];
 
 		let visibleColumns = 0;
 		for (const [name, settings] of Object.entries(columnSettings)) {

@@ -29,7 +29,11 @@ import type {
 	PullRequestState,
 	PullRequestStateFilter,
 } from '@gitlens/git/models/pullRequest.js';
-import { defaultPullRequestSort, PullRequestMergeMethod } from '@gitlens/git/models/pullRequest.js';
+import {
+	defaultPullRequestSort,
+	PullRequestMergeMethod,
+	PullRequestStatusCheckRollupState,
+} from '@gitlens/git/models/pullRequest.js';
 import type { Provider } from '@gitlens/git/models/remoteProvider.js';
 import type { RepositoryMetadata } from '@gitlens/git/models/repositoryMetadata.js';
 import type { GitRevisionRange } from '@gitlens/git/models/revision.js';
@@ -78,6 +82,7 @@ import type {
 	GitHubPullRequestEtagNode,
 	GitHubPullRequestLite,
 	GitHubPullRequestState,
+	GitHubPullRequestStatusCheckRollupState,
 	GitHubSshSigningKey,
 	GitHubTag,
 } from '../models.js';
@@ -2338,6 +2343,104 @@ export class GitHubApi {
 			if (ex instanceof RequestNotFoundError) return emptyPagedResult;
 
 			throw this.handleException(ex, undefined, scope);
+		}
+	}
+
+	/**
+	 * Resolves the CI check rollup state of several commits in ONE repository, by sha, via aliased
+	 * `repository` fields — the same aliased-batch shape as {@link getPullRequestsBatch}. Returns POSITIONALLY:
+	 * one settled slot per input sha, in order.
+	 *
+	 * A `fulfilled` slot with `null` means the commit has no checks — a PROVEN absence a caller may cache. A
+	 * `rejected` slot means only that sha could not be resolved, which must not be read as "no checks".
+	 *
+	 * `EXPECTED` — checks that are required but have not reported yet — maps to pending, matching what GitHub's
+	 * own commit list shows: outstanding checks are not passing checks.
+	 */
+	@trace({ args: (provider, token) => ({ provider: provider.name, token: `<token:${token.microHash}>` }) })
+	async getCommitStatusCheckRollupBatch(
+		provider: Provider,
+		token: GitHubTokenInfo,
+		owner: string,
+		repo: string,
+		shas: readonly string[],
+		options?: { baseUrl?: string },
+		cancellation?: AbortSignal,
+	): Promise<PromiseSettledResult<PullRequestStatusCheckRollupState | null>[]> {
+		const scope = getScopedLogger();
+		if (shas.length === 0) return [];
+
+		const params = shas.map((_, i) => `$o${i}: GitObjectID!`).join('\n\t\t\t\t');
+		const fields = shas
+			.map(
+				(_, i) => `r${i}: repository(owner: $owner, name: $repo) {
+					object(oid: $o${i}) {
+						... on Commit {
+							statusCheckRollup { state }
+						}
+					}
+				}`,
+			)
+			.join('\n\t\t\t\t');
+		const query = `query getCommitStatusCheckRollupBatch(
+				$owner: String!
+				$repo: String!
+				${params}
+			) {
+				${fields}
+			}`;
+
+		const variables: Record<string, unknown> = {
+			baseUrl: options?.baseUrl,
+			owner: owner,
+			repo: repo,
+		};
+		shas.forEach((sha, i) => {
+			variables[`o${i}`] = sha;
+		});
+
+		try {
+			// `'aliased'`: one sha GitHub can't resolve (permission, a missing object) answers only its own slot
+			// instead of discarding the whole batch, which is the common case for a graph window.
+			const rsp = await this.graphql<
+				Record<
+					string,
+					| {
+							object?: {
+								statusCheckRollup?: { state: GitHubPullRequestStatusCheckRollupState } | null;
+							} | null;
+					  }
+					| null
+					| undefined
+				>
+			>(provider, token, query, variables, scope, cancellation, 'aliased');
+			// No data at all proves nothing about any slot, so it must not read as a batch of checkless commits.
+			if (rsp?.data == null) throw new Error('GitHub returned no data for the commit status check batch');
+
+			return shas.map((_, i): PromiseSettledResult<PullRequestStatusCheckRollupState | null> => {
+				const alias = `r${i}`;
+				const node = rsp.data[alias]?.object;
+
+				const verdict = getAliasErrorVerdict(rsp.errors, alias, node);
+				if (verdict === 'absent') return { status: 'fulfilled', value: null };
+				if (verdict != null) return verdict;
+				if (node == null) return { status: 'fulfilled', value: null };
+
+				switch (node.statusCheckRollup?.state) {
+					case 'SUCCESS':
+						return { status: 'fulfilled', value: PullRequestStatusCheckRollupState.Success };
+					case 'FAILURE':
+					case 'ERROR':
+						return { status: 'fulfilled', value: PullRequestStatusCheckRollupState.Failed };
+					case 'PENDING':
+					case 'EXPECTED':
+						return { status: 'fulfilled', value: PullRequestStatusCheckRollupState.Pending };
+					default:
+						return { status: 'fulfilled', value: null };
+				}
+			});
+		} catch (ex) {
+			throw this.handleException(ex, provider, scope);
 		}
 	}
 

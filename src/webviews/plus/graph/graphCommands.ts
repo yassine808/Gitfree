@@ -245,6 +245,8 @@ const toggleCommands: GraphToggleCommand[] = [
 	{ action: 'column', id: 'gitlens.graph.columnShaOff', name: 'sha', visible: false },
 	{ action: 'column', id: 'gitlens.graph.columnChangesOn', name: 'changes', visible: true },
 	{ action: 'column', id: 'gitlens.graph.columnChangesOff', name: 'changes', visible: false },
+	{ action: 'column', id: 'gitlens.graph.columnChecksOn', name: 'checks', visible: true },
+	{ action: 'column', id: 'gitlens.graph.columnChecksOff', name: 'checks', visible: false },
 	{ action: 'column', id: 'gitlens.graph.columnGraphOn', name: 'graph', visible: true },
 	{ action: 'column', id: 'gitlens.graph.columnGraphOff', name: 'graph', visible: false },
 	{ action: 'column', id: 'gitlens.graph.columnMessageOn', name: 'message', visible: true },

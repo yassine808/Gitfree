@@ -262,6 +262,7 @@ export type GraphColumnsSettings = {
 	message: GraphColumnSetting<never>;
 	author: GraphColumnSetting<never>;
 	changes: GraphColumnSetting<ChangesColumnMode>;
+	checks: GraphColumnSetting<never>;
 	datetime: GraphColumnSetting<never>;
 	sha: GraphColumnSetting<never>;
 };
@@ -271,6 +272,11 @@ export type GraphColumnModeFor<T extends GraphColumnName> = GraphColumnsSettings
 export type GraphSelectedRows = Record</*id*/ string, true>;
 /** Request side: `email → commit sha` to resolve the author from; response side: `email → avatar url`. */
 export type GraphAvatars = Record</*email*/ string, /*sha | url*/ string>;
+/** A commit's CI check rollup state — the three states the Checks column renders a glyph for. */
+export type GraphCheckState = `${PullRequestStatusCheckRollupState}`;
+/** CI checks keyed by commit sha: `null` means the commit has no checks, while an ABSENT key means the
+ *  host hasn't resolved it yet (the cell stays blank and the graph asks for it when it scrolled into view). */
+export type GraphCommitChecks = Record</*sha*/ string, GraphCheckState | null>;
 export type GraphDownstreams = Record</*upstreamName*/ string, /*downstreamNames*/ string[]>;
 
 export type GraphRefMetadata = RefMetadata | null;
@@ -560,6 +566,9 @@ export interface State extends WebviewState<'gitlens.graph' | 'gitlens.views.gra
 	refsMetadata?: GraphRefsMetadata | null;
 	rows?: GitGraphRow[];
 	rowsStats?: Record<string, GraphRowStats>;
+	/** CI checks for commits, keyed by sha (`null` = no checks). Bootstrapped empty; filled by
+	 *  `GraphChecksService` responses as rows scroll into view. */
+	checks?: GraphCommitChecks;
 	rowsStatsLoading?: boolean;
 	/** Mirrors the host's `_graph.includes.stats` — true when the current graph build requested stats.
 	 *  Used by the webview to decide whether entering Timeline mode needs to eagerly show its loading

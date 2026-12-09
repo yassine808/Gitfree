@@ -9,6 +9,7 @@ import type { GraphSearchState } from '../../../plus/graph/graphService.js';
 import type {
 	GetOverviewWipResponse,
 	GraphColumnName,
+	GraphCommitChecks,
 	GraphRefsMetadata,
 	GraphScope,
 	GraphSearchResults,
@@ -111,6 +112,8 @@ export interface AppState extends State {
 	gitHealthBanner?: GitHealthBannerState;
 	/** Merges a `GraphAvatarsService` response (resolved or proxied) into {@link avatars}. */
 	applyAvatars(avatars: Record<string, string>): void;
+	/** Merges a `GraphChecksService.getMissingChecks` response into {@link checks}. */
+	applyChecks(checks: GraphCommitChecks): void;
 	/** Merges a `GraphRefsMetadataService.getMissingRefsMetadata` response into {@link refsMetadata}. */
 	applyRefsMetadata(metadata: GraphRefsMetadata): void;
 

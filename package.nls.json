@@ -344,6 +344,8 @@
 	"command.gitlens.graph.columnAuthorOn.title": "Show Author Column",
 	"command.gitlens.graph.columnChangesOff.title": "Hide Changes Column",
 	"command.gitlens.graph.columnChangesOn.title": "Show Changes Column",
+	"command.gitlens.graph.columnChecksOff.title": "Hide Checks Column",
+	"command.gitlens.graph.columnChecksOn.title": "Show Checks Column",
 	"command.gitlens.graph.columnDateTimeOff.title": "Hide Date Column",
 	"command.gitlens.graph.columnDateTimeOn.title": "Show Date Column",
 	"command.gitlens.graph.columnGraphCompact.title": "Use Compact Graph Column",

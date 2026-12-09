@@ -1923,6 +1923,28 @@ gl-commit-graph {
 		white-space: nowrap;
 	}
 
+	// Checks column: one centered GitHub-style rollup glyph, colored by state. No `data-tooltip` — a
+	// tooltip-bearing cell suppresses the row hover card; the aria-label carries the state instead.
+	.gl-graph__checks {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		--code-icon-size: 1.4rem;
+
+		&--success {
+			color: var(--gl-graph-added-foreground);
+		}
+
+		&--pending {
+			color: var(--gl-graph-checks-pending-foreground);
+		}
+
+		&--failed {
+			color: var(--gl-graph-deleted-foreground);
+		}
+	}
+
 	// Changes column: a unified cell (files count · magnitude viz). Bar/bipolar segment widths come from
 	// `stats.ts` math as PERCENTAGES via `cspStyleMap`, so the tracks flex responsively with the column.
 	.gl-graph__changes {

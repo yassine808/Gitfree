@@ -11,6 +11,12 @@ export type GraphSearchMode = 'normal' | 'filter';
 export type GraphRevealMode = 'always' | 'if-changed';
 export type GraphRowStats = CommitGraphRowStats;
 
+/** A commit's CI check rollup state — the three states the Checks column renders a glyph for. */
+export type GraphCheckState = 'success' | 'pending' | 'failed';
+/** CI checks keyed by commit sha: `null` means the commit has no checks, while an ABSENT key means the
+ *  host hasn't resolved it yet (the cell stays blank and the graph asks for it when it scrolls into view). */
+export type GraphCommitChecks = Record<string, GraphCheckState | null>;
+
 export type GraphScrollMarkerTypes =
 	| 'selection'
 	| 'head'
@@ -40,6 +46,7 @@ export type GraphColumnsSettings = {
 	message: GraphColumnSetting<never>;
 	author: GraphColumnSetting<never>;
 	changes: GraphColumnSetting<ChangesColumnMode>;
+	checks: GraphColumnSetting<never>;
 	datetime: GraphColumnSetting<never>;
 	sha: GraphColumnSetting<never>;
 };

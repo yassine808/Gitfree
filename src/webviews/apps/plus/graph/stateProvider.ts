@@ -42,6 +42,7 @@ import type {
 	GraphWorktreeEnrichment,
 } from '../../../plus/graph/graphService.js';
 import type {
+	GraphCommitChecks,
 	GraphRebindRefusalReason,
 	GraphRefsMetadata,
 	GraphRowsPayload,
@@ -600,6 +601,9 @@ export class GraphStateProvider implements Disposable {
 
 	@signalState()
 	accessor avatars: State['avatars'];
+
+	@signalState()
+	accessor checks: State['checks'];
 
 	@signalState()
 	accessor refsMetadata: State['refsMetadata'];
@@ -2459,6 +2463,14 @@ export class GraphStateProvider implements Disposable {
 		if (Object.keys(avatars).length === 0) return;
 
 		this.updateState({ avatars: { ...this.avatars, ...avatars } });
+	}
+
+	/** Merges a `GraphChecksService` response into the checks map. Additive (spread-merge): the response
+	 *  carries only the shas that call asked for and resolved; `null` (no checks) is a real answer. */
+	applyChecks(checks: GraphCommitChecks): void {
+		if (Object.keys(checks).length === 0) return;
+
+		this.updateState({ checks: { ...this.checks, ...checks } });
 	}
 
 	/** Merges a `getMissingRefsMetadata` response into the map. Additive (spread-merge): the response

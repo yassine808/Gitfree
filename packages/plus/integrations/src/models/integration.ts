@@ -232,6 +232,7 @@ type SyncReqUsecase = Exclude<
 	| 'getIssuesEtagFields'
 	| 'getIssuesForProject'
 	| 'getIssuesForRepos'
+	| 'getCommitStatusCheckRollupBatch'
 	| 'getMyPullRequestsForUser'
 	| 'getOrganizationsForUser'
 	| 'getProjectsForOrg'

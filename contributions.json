@@ -3430,6 +3430,31 @@
 				]
 			}
 		},
+		"gitlens.graph.columnChecksOff": {
+			"label": "Hide Checks Column",
+			"enablement": "webviewItemValue =~ /\\bcolumns:canHide\\b/",
+			"menus": {
+				"webview/context": [
+					{
+						"when": "webviewItem =~ /gitlens:graph:(columns|settings)\\b/ && webviewItemValue =~ /\\bcolumn:checks:visible\\b/",
+						"group": "2_columns",
+						"order": 5
+					}
+				]
+			}
+		},
+		"gitlens.graph.columnChecksOn": {
+			"label": "Show Checks Column",
+			"menus": {
+				"webview/context": [
+					{
+						"when": "webviewItem =~ /gitlens:graph:(columns|settings)\\b/ && webviewItemValue =~ /\\bcolumn:checks:hidden\\b/",
+						"group": "2_columns",
+						"order": 5
+					}
+				]
+			}
+		},
 		"gitlens.graph.columnDateTimeOff": {
 			"label": "Hide Date Column",
 			"enablement": "webviewItemValue =~ /\\bcolumns:canHide\\b/",
@@ -3438,7 +3463,7 @@
 					{
 						"when": "webviewItem =~ /gitlens:graph:(columns|settings)\\b/ && webviewItemValue =~ /\\bcolumn:datetime:visible\\b/",
 						"group": "2_columns",
-						"order": 5
+						"order": 6
 					}
 				]
 			}
@@ -3450,7 +3475,7 @@
 					{
 						"when": "webviewItem =~ /gitlens:graph:(columns|settings)\\b/ && webviewItemValue =~ /\\bcolumn:datetime:hidden\\b/",
 						"group": "2_columns",
-						"order": 5
+						"order": 6
 					}
 				]
 			}
@@ -3499,7 +3524,7 @@
 					{
 						"when": "webviewItem =~ /gitlens:graph:(columns|settings)\\b/ && webviewItemValue =~ /\\bcolumn:graph:visible\\b/",
 						"group": "2_columns",
-						"order": 6
+						"order": 7
 					}
 				]
 			}
@@ -3511,7 +3536,7 @@
 					{
 						"when": "webviewItem =~ /gitlens:graph:(columns|settings)\\b/ && webviewItemValue =~ /\\bcolumn:graph:hidden\\b/",
 						"group": "2_columns",
-						"order": 6
+						"order": 7
 					}
 				]
 			}
@@ -3610,7 +3635,7 @@
 					{
 						"when": "webviewItem =~ /gitlens:graph:(columns|settings)\\b/ && webviewItemValue =~ /\\bcolumn:sha:visible\\b/",
 						"group": "2_columns",
-						"order": 7
+						"order": 8
 					}
 				]
 			}
@@ -3622,7 +3647,7 @@
 					{
 						"when": "webviewItem =~ /gitlens:graph:(columns|settings)\\b/ && webviewItemValue =~ /\\bcolumn:sha:hidden\\b/",
 						"group": "2_columns",
-						"order": 7
+						"order": 8
 					}
 				]
 			}

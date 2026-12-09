@@ -101,6 +101,7 @@ gl-commit-graph {
 	--gl-graph-purple: #a371f7;
 	--gl-graph-added-foreground: #3fb950;
 	--gl-graph-deleted-foreground: #f85149;
+	--gl-graph-checks-pending-foreground: #d29922;
 	--gl-graph-search-match-background: hsl(var(--brand) / 55%);
 	--gl-graph-range-highlight-background: hsl(var(--brand) / 20%);
 	--gl-graph-range-highlight-border: transparent;

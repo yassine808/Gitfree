@@ -841,6 +841,8 @@
 	"Checking your connected integration for verified keys…": "Checking your connected integration for verified keys…",
 	"Checkout to Remote Branch": "Checkout to Remote Branch",
 	"Checkout to {0}": "Checkout to {0}",
+	"Checks": "Checks",
+	"Checks failed": "Checks failed",
 	"Checks failing": "Checks failing",
 	"Checks now and offers to install a newer version": "Checks now and offers to install a newer version",
 	"Checks passed": "Checks passed",

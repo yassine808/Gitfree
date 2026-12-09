@@ -96,8 +96,9 @@ export const defaultGraphColumnsSettings: GraphColumnsSettings = {
 	message: { width: 300, isHidden: false, order: 2, isFilterable: true },
 	author: { width: 34, isHidden: false, order: 3, isFilterable: true },
 	changes: { width: 36, isHidden: false, order: 4, isFilterable: true },
-	datetime: { width: 44, isHidden: false, order: 5, isFilterable: true },
-	sha: { width: 44, isHidden: false, order: 6, isFilterable: true },
+	checks: { width: 36, isHidden: false, order: 5 },
+	datetime: { width: 44, isHidden: false, order: 6, isFilterable: true },
+	sha: { width: 44, isHidden: false, order: 7, isFilterable: true },
 };
 
 export interface DefaultLayoutSeeds {

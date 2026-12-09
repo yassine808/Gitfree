@@ -176,6 +176,8 @@ export type ContributedCommands =
 	| 'gitlens.graph.columnAuthorOn'
 	| 'gitlens.graph.columnChangesOff'
 	| 'gitlens.graph.columnChangesOn'
+	| 'gitlens.graph.columnChecksOff'
+	| 'gitlens.graph.columnChecksOn'
 	| 'gitlens.graph.columnDateTimeOff'
 	| 'gitlens.graph.columnDateTimeOn'
 	| 'gitlens.graph.columnGraphCompact'

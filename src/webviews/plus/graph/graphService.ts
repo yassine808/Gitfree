@@ -63,6 +63,7 @@ import type {
 	GraphColumnName,
 	GraphColumnsConfig,
 	GraphColumnsSettings,
+	GraphCommitChecks,
 	GraphComponentConfig,
 	GraphDisplayMode,
 	GraphExcludedRef,
@@ -1441,6 +1442,19 @@ export interface GraphAvatarsService {
 }
 
 /**
+ * CI check rollup resolution for the Checks column, request/response only. The host resolves the repo's
+ * git host integration and asks it for the shas the app hasn't resolved yet; the app merges each response
+ * into its own `checks` map. Nothing is ever pushed — a scroll that reveals new commits asks, and the
+ * answer comes straight back.
+ */
+export interface GraphChecksService {
+	/** Returns the asked shas that resolved: a `state` to render, or `null` for a commit with no checks.
+	 *  A sha the host couldn't resolve is OMITTED, so it stays unresolved here and is asked for again in a
+	 *  later rows-session (the host never caches a failure as "no checks"). */
+	getMissingChecks(shas: string[]): Promise<GraphCommitChecks>;
+}
+
+/**
  * Ref-metadata (upstream ahead/behind, pull requests, issues) enrichment.
  *
  * {@link getMissingRefsMetadata} is the ONLY path incremental enrichment takes: the component asks for
@@ -1510,6 +1524,7 @@ export interface GraphFeedbackService {
 export interface GraphServices extends SharedWebviewServices {
 	readonly access: GraphAccessService;
 	readonly avatars: GraphAvatarsService;
+	readonly checks: GraphChecksService;
 	readonly refsMetadata: GraphRefsMetadataService;
 	readonly columns: GraphColumnsService;
 	readonly configuration: GraphConfigurationService;

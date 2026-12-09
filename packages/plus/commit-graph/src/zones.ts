@@ -8,7 +8,7 @@ import type { ChangesColumnMode } from './stats.js';
 
 // Multi-zone column layout
 
-export type ZoneId = 'ref' | 'message' | 'author' | 'datetime' | 'changes' | 'sha';
+export type ZoneId = 'ref' | 'message' | 'author' | 'datetime' | 'changes' | 'checks' | 'sha';
 
 /** Every column the header can address — the content {@link ZoneId}s plus the gutter, which takes a
  *  column slot of its own when {@link GraphPlacement} is `column`. The engine lays the gutter out
@@ -56,12 +56,15 @@ export interface ZoneSpec {
 // ~0.2rem×2 breathing room, so the glyph never clips against the cell edges. The column also DEFAULTS to
 // this width (`width === minWidth`; see the host's `defaultGraphColumnsSettings`), so out of the box it
 // shows the compact glyph until the user widens it;
+// checks (36) mirrors the Changes icon stage — a single centered status glyph plus the zone's
+// 0.8rem×2 border-box padding, so the icon never clips and the column stays as narrow as GitHub's;
 // sha (44) keeps ~3 monospace chars + an ellipsis at the floor.
 export const defaultZones: readonly ZoneSpec[] = [
 	{ id: 'ref', label: l10n.t('Branches / Tags'), width: 180, minWidth: 32 },
 	{ id: 'message', label: l10n.t('Message'), width: 0, minWidth: 50, flex: true },
 	{ id: 'author', label: l10n.t('Author'), width: 140, minWidth: 34 },
 	{ id: 'changes', label: l10n.t('Changes'), width: 36, minWidth: 36, mode: 'bar' },
+	{ id: 'checks', label: l10n.t('Checks'), width: 36, minWidth: 36 },
 	{ id: 'datetime', label: l10n.t('Date'), width: 80, minWidth: 44 },
 	{ id: 'sha', label: l10n.t('SHA'), width: 76, minWidth: 44 },
 ];

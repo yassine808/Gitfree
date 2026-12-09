@@ -11,6 +11,7 @@ import type {
 	PullRequestStackInfo,
 	PullRequestStackLayers,
 	PullRequestStateFilter,
+	PullRequestStatusCheckRollupState,
 } from '@gitlens/git/models/pullRequest.js';
 import type { RepositoryMetadata } from '@gitlens/git/models/repositoryMetadata.js';
 import type { ResourceDescriptor } from '@gitlens/git/models/resourceDescriptor.js';
@@ -2223,6 +2224,48 @@ export abstract class GitHostIntegration<
 		options: { currentAccount?: { id: string; username?: string } } | undefined,
 		cancellation?: AbortSignal,
 	): Promise<PromiseSettledResult<PullRequestShape | undefined>[] | undefined>;
+
+	/**
+	 * Resolves the CI check rollup state of several commits in ONE repository. The result is keyed by sha and
+	 * carries ONLY the shas that resolved: a `state` to render, or `null` for a commit with no checks — a PROVEN
+	 * absence a caller may cache. A sha the provider could not resolve is OMITTED rather than reported as `null`,
+	 * so a caller can ask again later instead of caching a failure as "no checks".
+	 *
+	 * Only GitHub/GHE implements this; every other host leaves the hook unimplemented and the result is empty.
+	 */
+	@trace()
+	async getCommitStatusCheckRollupBatch(
+		repo: T,
+		shas: readonly string[],
+		cancellation?: AbortSignal,
+	): Promise<Record<string, PullRequestStatusCheckRollupState | null>> {
+		if (shas.length === 0) return {};
+
+		const scope = getScopedLogger();
+		const session = await this.resolveReadSession(undefined, scope);
+		if (session == null || isReadSessionFailure(session)) return {};
+
+		try {
+			const result = await this.getProviderCommitStatusCheckRollupBatch?.(session, repo, shas, cancellation);
+			this.resetRequestExceptionCount('getCommitStatusCheckRollupBatch');
+			return result ?? {};
+		} catch (ex) {
+			this.handleProviderException('getCommitStatusCheckRollupBatch', ex, { scope: scope });
+			return {};
+		}
+	}
+
+	/**
+	 * OPTIONAL: the provider implementation of {@link getCommitStatusCheckRollupBatch}. Contract: the returned
+	 * map carries ONLY resolved shas (`null` = no checks), and a failed chunk leaves its shas out rather than
+	 * reporting them as checkless.
+	 */
+	protected getProviderCommitStatusCheckRollupBatch?(
+		session: ProviderAuthenticationSession,
+		repo: T,
+		shas: readonly string[],
+		cancellation?: AbortSignal,
+	): Promise<Record<string, PullRequestStatusCheckRollupState | null> | undefined>;
 
 	/**
 	 * Result-returning wrapper for the cheap check behind the batch issue read's etags: each coordinate's change

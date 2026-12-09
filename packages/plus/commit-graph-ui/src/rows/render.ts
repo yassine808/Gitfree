@@ -38,7 +38,7 @@ import { LruMap } from '@gitlens/utils/lruMap.js';
 import { formatPlural } from '@gitlens/utils/plural.js';
 import { splitMessage } from '@gitlens/utils/string.js';
 import type { GraphRowAction } from '../contracts/contributions.js';
-import type { CommitGraphPausedOperationStatus } from '../contracts/state.js';
+import type { CommitGraphPausedOperationStatus, GraphCommitChecks } from '../contracts/state.js';
 import type { GutterCache } from '../gutter/cache.js';
 import type { NodeStyle, WipNodeState } from '../gutter/render.js';
 import { nodeRadiusFor, wipRingInnerRadius } from '../gutter/render.js';
@@ -112,6 +112,9 @@ export interface RowRenderContext {
 	/** Shared ref to the host's per-sha diffstat map (files/additions/deletions) driving the Changes
 	 *  column; an absent key means that row's stats are still pending (the cell renders blank). */
 	rowsStats?: Readonly<Record<string, RowStats>>;
+	/** Per-sha CI check rollups driving the Checks column: `null` = the commit has no checks, an absent
+	 *  key = not resolved yet (the cell renders blank). */
+	checks?: Readonly<GraphCommitChecks>;
 	/** Narrowest graph-column width: render nodes as a single dot rail (no lane spread / connectors). */
 	singleColumn?: boolean;
 	/** Lane build window (deep scrolled graphs) — edge art wholly outside it is skipped in the gutter
@@ -667,6 +670,26 @@ export function renderChangesCellContent(
 	return html`<span class="gl-graph__changes">${files}${renderChangesViz(mode, stats, stage !== 'full')}</span>`;
 }
 
+// The Checks column's per-row cell: GitHub's rollup glyph. `null` (no checks reported) and an unresolved
+// sha both render nothing, so the column stays blank until a result lands; graph.scss colors the glyph.
+const checksPresentations = {
+	success: { icon: 'pass-filled', label: l10n.t('Checks passed') },
+	pending: { icon: 'circle-filled', label: l10n.t('Checks pending') },
+	failed: { icon: 'error', label: l10n.t('Checks failed') },
+} as const;
+function renderChecksCell(row: ProcessedGraphRow, ctx: RowRenderContext): TemplateResult | typeof nothing {
+	// WIP rows carry no commit checks; skeleton rows skip extras so the settle swap only fills them in.
+	if (ctx.skeleton || row.kind === 'workdir') return nothing;
+
+	const state = ctx.checks?.[row.sha];
+	if (state == null) return nothing;
+
+	const { icon, label } = checksPresentations[state];
+	return html`<span class="gl-graph__checks gl-graph__checks--${state}" role="img" aria-label=${label}
+		><code-icon icon=${icon}></code-icon
+	></span>`;
+}
+
 // The mode-specific magnitude visualization inside the Changes cell. Segment widths flow through
 // `cspStyleMap` (the graph webview's CSP forbids inline style attributes); colors come from graph.scss.
 function renderChangesViz(mode: ChangesColumnMode, stats: RowStats, compact: boolean): TemplateResult {
@@ -862,6 +885,8 @@ function renderZoneContent(
 			return html`<span class="gl-graph__sha">${ctx.commit.shortSha}</span>`;
 		case 'changes':
 			return renderChangesCell(zone, row, ctx);
+		case 'checks':
+			return renderChecksCell(row, ctx);
 		default:
 			return nothing;
 	}

@@ -74,6 +74,7 @@ import type {
 	GraphColumnName,
 	GraphColumnsConfig,
 	GraphColumnsSettings,
+	GraphCommitChecks,
 	GraphComponentConfig,
 	GraphDownstreams,
 	GraphExcludeRefs,
@@ -234,6 +235,7 @@ const zoneHeaderIcons: Record<ZoneId, string> = {
 	author: 'account',
 	datetime: 'calendar',
 	changes: 'request-changes',
+	checks: 'check-all',
 	sha: 'git-commit',
 };
 // Whether an uppercased header label fits the given label-area width (px): ≈7px/char + the resize
@@ -402,6 +404,8 @@ interface RenderCtx {
 	zones: readonly ZoneSpec[];
 	/** Shared ref to the host's per-sha diffstat map for the Changes column (absent key = still pending). */
 	rowsStats?: Readonly<Record<string, GraphRowStats>>;
+	/** Shared ref to the host's per-sha CI check rollups for the Checks column (absent key = still pending). */
+	checks?: Readonly<GraphCommitChecks>;
 	style: ResolvedGraphStyle;
 	graphPlacement: GraphPlacement;
 	/** Visible-column slot the graph occupies (column mode) — interleaved among the zone cells. */
@@ -614,6 +618,9 @@ export class GlCommitGraph extends LitElement {
 	@property({ attribute: false }) profile: CommitGraphProfile = minimalCommitGraphProfile;
 	@property({ type: Object }) avatars?: GraphAvatars;
 	@property({ type: Object }) rowsStats?: Record<string, GraphRowStats>;
+	// Per-sha CI check rollups for the Checks column (absent key = still pending; `null` = no checks).
+	// Fetched request/response: rows scrolled into view that aren't resolved fire `gl-graph-missingchecks`.
+	@property({ type: Object }) checks?: GraphCommitChecks;
 	// True while the host is still computing per-row diffstats (rowsStats) — drives the Changes header's
 	// loading spinner. The wrapper only passes this (and rowsStats) while the Changes column is visible,
 	// so a hidden column never spins nor re-renders on stats deltas.
@@ -1115,6 +1122,7 @@ export class GlCommitGraph extends LitElement {
 			columnWidth: c.columnWidth,
 			zones: c.zones,
 			rowsStats: c.rowsStats,
+			checks: c.checks,
 			style: c.style,
 			graphPlacement: c.graphPlacement,
 			graphColumnPos: c.graphColumnPos,
@@ -1465,6 +1473,9 @@ export class GlCommitGraph extends LitElement {
 	// out BEFORE dispatching). Reset only on a rows-identity swap (new repo/reload) + disconnect. Distinct from
 	// `failedAvatarUrls` (broken-URL fallback), which this leaves untouched.
 	private readonly requestedAvatars = new Set<string>();
+	// Shas already dispatched in a `gl-graph-missingchecks` request this rows-session — same persistent
+	// dedup lifecycle as `requestedAvatars` (reset on a rows-identity swap + disconnect).
+	private readonly requestedChecks = new Set<string>();
 	private pendingAvatarErrors: Record<string, string> = {};
 	private avatarErrorFlushTimer: ReturnType<typeof setTimeout> | undefined;
 	// Resolves an author email to its avatar URL, treating a previously-failed URL as absent so the
@@ -1712,6 +1723,7 @@ export class GlCommitGraph extends LitElement {
 		this.gutterCache.clear();
 		// Drop the persistent requested-avatars dedup so a reconnect re-scans from scratch.
 		this.requestedAvatars.clear();
+		this.requestedChecks.clear();
 		if (this._peekReanchorFrame != null) {
 			cancelAnimationFrame(this._peekReanchorFrame);
 			this._peekReanchorFrame = undefined;
@@ -1921,6 +1933,7 @@ export class GlCommitGraph extends LitElement {
 			// set can re-request any avatars the host never fulfilled. `failedAvatarUrls` is left untouched.
 			if (this.rows !== this.lastRowsRef) {
 				this.requestedAvatars.clear();
+				this.requestedChecks.clear();
 			}
 			this.lastRowsRef = this.rows;
 			this.lastIdLength = idLength;
@@ -1965,6 +1978,10 @@ export class GlCommitGraph extends LitElement {
 		if ((changed.has('columns') || this.columns !== this.lastColumnsRef) && this.shouldApplyIncomingColumns()) {
 			this.lastColumnsRef = this.columns;
 			this.zones = mergeZones(defaultZones, columnsToZones(this.columns));
+			// A column change can REVEAL the Checks column while rows are already on screen — the last
+			// visible-range scan ran while it was hidden and skipped them, so re-scan the rendered range
+			// (debounced and idempotent; a hidden column stays a no-op for checks).
+			this.scanVisibleRangeDebounced(this.pendingRangeFirst, this.pendingRangeLast);
 			// The rebuilt zones re-bind the header cells the open picker anchored to — close it so its
 			// dismiss / focus-return can't target a now-wrong column. No focus return (the anchor moves).
 			if (this.changesModeAnchor != null) {
@@ -2672,6 +2689,7 @@ export class GlCommitGraph extends LitElement {
 			columnWidth: this.columnWidth,
 			zones: visibleZones,
 			rowsStats: this.rowsStats,
+			checks: this.checks,
 			style: style,
 			graphPlacement: this.graphPlacement,
 			graphColumnPos: graphVisSlot,
@@ -8153,6 +8171,7 @@ export class GlCommitGraph extends LitElement {
 		// final geometry from their build — the compositor translate + CSS pin position them, so there is
 		// nothing to re-apply here.
 		this.pendingRangeLast = last;
+		this.pendingRangeFirst = first;
 
 		// HEAD pill: show a "Jump to HEAD" affordance when the current HEAD commit is off-screen.
 		this.updateHeadPillDirection();
@@ -8201,6 +8220,7 @@ export class GlCommitGraph extends LitElement {
 	};
 
 	private pendingRangeLast = 0;
+	private pendingRangeFirst = 0;
 
 	private scanVisibleRange(first: number, last: number): void {
 		const rows = this.displayRows;
@@ -8208,12 +8228,17 @@ export class GlCommitGraph extends LitElement {
 
 		const wipState = this.wipStateById;
 		const knownAvatars = this.avatars;
+		const knownChecks = this.checks;
+		// Checks are only worth asking for while the column is actually visible — a hidden (or
+		// responsively-dropped) column must not spend provider API calls.
+		const checksVisible = this.getVisibleZones().some(z => z.id === 'checks');
 		const primaryWipRowId = this.repoPath != null ? createWipRowId(this.repoPath) : undefined;
 		const lo = Math.max(0, first);
 		const hi = Math.min(rows.length - 1, last);
 		const visibleWip: Record<string, true> = {};
 		const missingStats: Record<string, true> = {};
 		const missingAvatars: Record<string, string> = {};
+		const missingChecks: Record<string, true> = {};
 		for (let i = lo; i <= hi; i++) {
 			const commit = this.getCommitBySha(rows[i].sha);
 			if (commit == null) continue;
@@ -8237,6 +8262,17 @@ export class GlCommitGraph extends LitElement {
 				!(email in missingAvatars)
 			) {
 				missingAvatars[email] = rows[i].sha;
+			}
+			// CI checks — keyed by sha; skip WIP rows, already-resolved shas (`null` IS resolved: no
+			// checks), and shas already asked for this rows-session.
+			if (
+				checksVisible &&
+				rows[i].kind !== 'workdir' &&
+				knownChecks?.[rows[i].sha] === undefined &&
+				!this.requestedChecks.has(rows[i].sha) &&
+				!(rows[i].sha in missingChecks)
+			) {
+				missingChecks[rows[i].sha] = true;
 			}
 		}
 
@@ -8267,6 +8303,16 @@ export class GlCommitGraph extends LitElement {
 				this.requestedAvatars.add(email);
 			}
 			this.dispatchEvent(new CustomEvent('gl-graph-missingavatars', { detail: missingAvatars }));
+		}
+
+		// Same contract as avatars: the set is all-new by construction, so dispatch it once and mark every
+		// sha requested. A `null` response is a resolved absence, so it never re-enters the set above.
+		const missingCheckShas = Object.keys(missingChecks);
+		if (missingCheckShas.length !== 0) {
+			for (const sha of missingCheckShas) {
+				this.requestedChecks.add(sha);
+			}
+			this.dispatchEvent(new CustomEvent('gl-graph-missingchecks', { detail: missingCheckShas }));
 		}
 	}
 

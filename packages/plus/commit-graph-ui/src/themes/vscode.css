@@ -41,6 +41,7 @@ gl-commit-graph {
 	--gl-graph-purple: var(--vscode-charts-purple, #a371f7);
 	--gl-graph-added-foreground: var(--vscode-gitDecoration-addedResourceForeground, #3fb950);
 	--gl-graph-deleted-foreground: var(--vscode-gitDecoration-deletedResourceForeground, #f85149);
+	--gl-graph-checks-pending-foreground: var(--vscode-charts-yellow, #d29922);
 	--gl-graph-search-match-background: var(--vscode-editor-findMatchHighlightBackground, hsl(var(--brand) / 55%));
 	--gl-graph-range-highlight-background: var(--vscode-editor-rangeHighlightBackground, hsl(var(--brand) / 20%));
 	--gl-graph-range-highlight-border: var(--vscode-editor-rangeHighlightBorder, transparent);
