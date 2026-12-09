@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import type { StoredGraphColumn, StoredGraphExcludedRef, StoredGraphState } from '../../../../constants.storage.js';
 import {
 	createDefaultLayoutSnapshot,
+	getCommitChecksPrefetchShas,
 	getDefaultLayoutSeeds,
 	getExcludedRefName,
 	isRepoHostingIntegrationConnected,
@@ -204,5 +205,32 @@ suite('graphWebview.utils — default layout snapshot/seed helpers', () => {
 
 	test('getDefaultLayoutSeeds with no saved layout seeds nothing', () => {
 		assert.deepStrictEqual(getDefaultLayoutSeeds(undefined, undefined, undefined), {});
+	});
+});
+
+suite('graphWebview.utils — getCommitChecksPrefetchShas', () => {
+	function row(sha: string, kind = 'commit'): { sha: string; kind: string } {
+		return { sha: sha, kind: kind };
+	}
+
+	test('takes the leading rows in order, capped at the limit', () => {
+		const rows = [row('a'), row('b'), row('c'), row('d')];
+		assert.deepStrictEqual(getCommitChecksPrefetchShas(rows, 2), ['a', 'b']);
+		assert.deepStrictEqual(getCommitChecksPrefetchShas(rows, 99), ['a', 'b', 'c', 'd']);
+	});
+
+	test('skips WIP rows without spending the limit on them', () => {
+		const rows = [row('wip', 'workdir'), row('a'), row('wip2', 'workdir'), row('b')];
+		assert.deepStrictEqual(getCommitChecksPrefetchShas(rows, 2), ['a', 'b']);
+	});
+
+	test('a non-positive limit prefetches nothing', () => {
+		const rows = [row('a')];
+		assert.deepStrictEqual(getCommitChecksPrefetchShas(rows, 0), []);
+		assert.deepStrictEqual(getCommitChecksPrefetchShas(rows, -1), []);
+	});
+
+	test('an empty row list prefetches nothing', () => {
+		assert.deepStrictEqual(getCommitChecksPrefetchShas([], 60), []);
 	});
 });

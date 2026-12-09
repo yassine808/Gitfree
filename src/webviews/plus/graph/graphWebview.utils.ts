@@ -158,6 +158,27 @@ export function createDefaultLayoutSnapshot(
 }
 
 /**
+ * The shas worth warming the checks cache for as soon as rows land: the first screen's real commits
+ * (WIP rows carry none). Bounded so a large first page can't turn one graph load into a history-wide
+ * provider sweep — the webview asks for anything past it when it actually renders.
+ */
+export function getCommitChecksPrefetchShas(
+	rows: readonly { readonly sha: string; readonly kind: string }[],
+	limit: number,
+): string[] {
+	if (limit <= 0) return [];
+
+	const shas: string[] = [];
+	for (const row of rows) {
+		if (shas.length >= limit) break;
+		if (row.kind === 'workdir') continue;
+
+		shas.push(row.sha);
+	}
+	return shas;
+}
+
+/**
  * Scale the per-page row limit with how deep the graph is already loaded. `git log --skip=N` re-walks
  * N commits for each page, so page cost grows with depth; fetching larger pages deeper in history
  * amortizes that re-walk (fewer, slightly-larger requests — the deflated wire cost per page stays

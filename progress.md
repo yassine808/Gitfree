@@ -20,8 +20,16 @@
 - [ ] Background settings panel (gradient ASCII on/off + image import + solid colors)
 - [x] Make the header's privacy icon follow the repository (lock/globe, right of the repo icon) and check once at startup
 - [x] GitHub-style CI checks column in the Commit Graph
+- [x] Make the CI checks column load faster (short scan settle, host coalescing, first-screen prefetch)
 
 ## Log
+
+### 2026-12-09 — Faster CI checks loading in the graph
+
+- Goal: the Checks column should populate right after rows render instead of lagging behind, without turning scroll bursts into a provider call per frame.
+- Done: the webview now scans checks on its own 100 ms trailing settle (`checksSettleDelayMs`) instead of riding the 350 ms WIP/avatar scan, so a freshly loaded screen asks almost immediately; the scan moved into `scanChecks` and uses the pure `collectMissingCheckShas` helper (skips WIP rows, resolved shas, and already-requested shas, dedupes). A column change that reveals Checks re-runs it. The host now coalesces asks over a 16 ms window, dedupes input and per-sha in-flight requests (so overlapping scans and the prefetch share one provider round trip), keeps the existing 60 s per-sha cache, and prefetches the first 60 leading real rows after each `setGraph` when the Checks column is visible. Pending queue entries resolve on `dispose`.
+- Verified: `pnpm test` in `packages/plus/commit-graph-ui` 75 passing (6 new `collectMissingCheckShas` tests); `npx tsc -b packages/plus/commit-graph-ui` exit 0; `npx tsc -b tsconfig.browser.json --force` only the documented baseline errors, none from the changed files; `oxlint --type-aware --type-check` and `oxfmt --check` clean on all six changed files; `pnpm run build:tests` exit 0 (builds the extension-host test bundle and runs the repo-wide type-aware lint + l10n check).
+- Next: package and install, reload VS Code. Live rollups still need a connected GitHub integration in this profile — the speed work is observable only once checks can actually load.
 
 ### 2026-11-24 — Why Gemini is slow: the alias model never got `reasoning_effort`
 

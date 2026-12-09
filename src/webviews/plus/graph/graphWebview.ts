@@ -214,6 +214,7 @@ import {
 	createDefaultLayoutSnapshot,
 	defaultGraphColumnsSettings,
 	formatRepositories,
+	getCommitChecksPrefetchShas,
 	getDefaultLayoutSeeds,
 	getExcludedRefName,
 	hasGitReference,
@@ -389,6 +390,13 @@ type CancellableOperations =
 	| 'rebind'
 	| 'state'
 	| 'workingTree';
+
+/** One waiting caller's slot in the coalesced CI-checks batch. `undefined` resolves a sha the batch
+ *  couldn't answer (provider failure) so its caller leaves it uncached and retryable. */
+interface CommitChecksDeferred {
+	readonly promise: Promise<GraphCheckState | null | undefined>;
+	readonly resolve: (state: GraphCheckState | null | undefined) => void;
+}
 
 /** A/B (intro-video): latched on the first gated render, at module scope — a per-provider latch
  *  could show one user both arms (the panel and the sidebar each construct a provider).
@@ -1156,6 +1164,8 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 		this._lastFetchedHandlerDebounced?.cancel();
 		// Cancel in-flight AI runs and tear down the compose/resolve virtual sessions + cached plans.
 		this._inspect.dispose();
+		// Resolve any calls still waiting on the coalesced checks batch and drop its timer.
+		this.disposeCommitChecksQueue();
 		this._disposable.dispose();
 	}
 
@@ -3581,18 +3591,39 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 	private readonly _commitChecks = new Map<string, { state: GraphCheckState | null; timestamp: number }>();
 	private static readonly commitChecksTtlMs = 60_000;
 	private static readonly commitChecksCacheLimit = 5_000;
+	/** How many leading rows a graph load warms — roughly the first screenful. The webview's visible-range
+	 *  scan covers whatever the viewport shows beyond it. */
+	private static readonly commitChecksPrefetchLimit = 60;
+	/** How long a checks ask waits for company before hitting the provider. The webview scans on a short
+	 *  trailing window, so a scroll burst already collapses into one dispatch; folding dispatches that
+	 *  land close together here too keeps the provider call count flat and lets every caller share one
+	 *  round trip. Short enough that a freshly rendered screen doesn't visibly wait on it. */
+	private static readonly commitChecksCoalesceDelayMs = 16;
+	/** Shas queued for the next coalesced batch, each with the promise its callers await. */
+	private readonly _commitChecksQueue = new Map<string, CommitChecksDeferred>();
+	/** Shas whose batch is already in flight. Checked before the queue too, so a caller arriving while a
+	 *  batch is resolving joins its promise instead of re-requesting the sha in the next batch. */
+	private readonly _commitChecksInFlight = new Map<string, CommitChecksDeferred>();
+	private _commitChecksQueueTimer: ReturnType<typeof setTimeout> | undefined;
 
-	/** Resolves CI check rollup states for the asked commit shas and RETURNS them. The cache is the source
-	 *  of truth, so a repeat ask costs nothing while fresh; only the shas that resolved are returned — a
-	 *  provider failure leaves its shas absent instead of caching a failure as "no checks". */
+	/** Resolves CI check rollup states for the asked commit shas and RETURNS them. Fresh cache entries
+	 *  answer immediately; everything else joins one coalesced batch per settle window, with per-sha
+	 *  in-flight dedupe, so overlapping visible-range scans cost a single provider round trip. Only the
+	 *  shas that resolved are returned — a provider failure leaves its shas absent instead of caching a
+	 *  failure as "no checks". */
 	private async getMissingChecks(shas: string[]): Promise<GraphCommitChecks> {
-		const session = this._data.session;
-		if (session == null || shas.length === 0) return {};
+		if (this._data.session == null || shas.length === 0) return {};
 
 		const now = Date.now();
 		const resolved: GraphCommitChecks = {};
 		const missing: string[] = [];
+		const seen = new Set<string>();
 		for (const sha of shas) {
+			// The webview's range scan can repeat a sha (overlapping batches, duplicate rows) — resolve
+			// each distinct sha once.
+			if (seen.has(sha)) continue;
+
+			seen.add(sha);
 			const cached = this._commitChecks.get(sha);
 			if (cached != null && now - cached.timestamp < GraphWebviewProvider.commitChecksTtlMs) {
 				resolved[sha] = cached.state;
@@ -3602,36 +3633,143 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 		}
 		if (missing.length === 0) return resolved;
 
-		try {
-			const remote = await getBestRemoteWithIntegration(session.repoPath);
-			if (remote == null) return resolved;
-
-			const integration = await getRemoteIntegration(remote);
-			if (integration == null) return resolved;
-
-			const states = await integration.getCommitStatusCheckRollupBatch(remote.provider.repoDesc, missing);
-			for (const [sha, state] of Object.entries(states)) {
-				resolved[sha] = state;
-				this._commitChecks.set(sha, { state: state, timestamp: now });
-			}
-		} catch (ex) {
-			Logger.warn(`Unable to resolve CI checks: ${ex}`, 'getMissingChecks');
-			return resolved;
-		}
-
-		// Bound the cache so a long session in a busy repo can't grow it without limit. Insertion order is
-		// chronological, so dropping from the front evicts the oldest entries.
-		if (this._commitChecks.size > GraphWebviewProvider.commitChecksCacheLimit) {
-			const excess = this._commitChecks.size - GraphWebviewProvider.commitChecksCacheLimit / 2;
-			let i = 0;
-			for (const key of this._commitChecks.keys()) {
-				if (i++ >= excess) break;
-
-				this._commitChecks.delete(key);
+		const states = await Promise.all(missing.map(sha => this.queueCommitCheck(sha)));
+		for (let i = 0; i < missing.length; i++) {
+			const state = states[i];
+			// `undefined` means the batch couldn't answer this sha (provider failure) — leave it absent
+			// so it isn't pinned as "no checks"; the next session can retry.
+			if (state !== undefined) {
+				resolved[missing[i]] = state;
 			}
 		}
 
 		return resolved;
+	}
+
+	/** Queues a sha for the next coalesced checks batch and returns the promise its state resolves to.
+	 *  Joins the existing entry when one is already queued, so callers never duplicate a request. */
+	private queueCommitCheck(sha: string): Promise<GraphCheckState | null | undefined> {
+		let deferred = this._commitChecksInFlight.get(sha) ?? this._commitChecksQueue.get(sha);
+		if (deferred == null) {
+			let resolve!: (state: GraphCheckState | null | undefined) => void;
+			const promise = new Promise<GraphCheckState | null | undefined>(r => (resolve = r));
+			deferred = { promise: promise, resolve: resolve };
+			this._commitChecksQueue.set(sha, deferred);
+		}
+
+		this._commitChecksQueueTimer ??= setTimeout(
+			() => void this.flushCommitChecks(),
+			GraphWebviewProvider.commitChecksCoalesceDelayMs,
+		);
+
+		return deferred.promise;
+	}
+
+	/** Sends everything queued since the last flush as one batch and resolves each waiting caller. The
+	 *  batch moves into `_commitChecksInFlight` before the await, so a caller arriving mid-flight joins
+	 *  the same promise and no sha is ever requested twice concurrently. */
+	private async flushCommitChecks(): Promise<void> {
+		this._commitChecksQueueTimer = undefined;
+
+		const batch = new Map(this._commitChecksQueue);
+		if (batch.size === 0) return;
+
+		this._commitChecksQueue.clear();
+		for (const [sha, deferred] of batch) {
+			this._commitChecksInFlight.set(sha, deferred);
+		}
+
+		let states: GraphCommitChecks = {};
+		try {
+			states = await this.requestCommitChecks([...batch.keys()]);
+		} catch (ex) {
+			Logger.warn(`Unable to resolve CI checks: ${ex}`, 'flushCommitChecks');
+		}
+
+		for (const [sha, deferred] of batch) {
+			this._commitChecksInFlight.delete(sha);
+			// `states` carries only resolved shas (`null` IS resolved: no checks), so a missing key
+			// stays `undefined` and the caller leaves its sha uncached.
+			deferred.resolve(Object.hasOwn(states, sha) ? states[sha] : undefined);
+		}
+	}
+
+	/** One provider round trip for a batch of shas: resolves the repo's host integration, asks for the
+	 *  rollups, caches everything that resolved, and returns only those shas. */
+	private async requestCommitChecks(shas: string[]): Promise<GraphCommitChecks> {
+		const session = this._data.session;
+		if (session == null) return {};
+
+		const results: GraphCommitChecks = {};
+		try {
+			const remote = await getBestRemoteWithIntegration(session.repoPath);
+			if (remote == null) return results;
+
+			const integration = await getRemoteIntegration(remote);
+			if (integration == null) return results;
+
+			const states = await integration.getCommitStatusCheckRollupBatch(remote.provider.repoDesc, shas);
+			const now = Date.now();
+			for (const [sha, state] of Object.entries(states)) {
+				results[sha] = state;
+				this._commitChecks.set(sha, { state: state, timestamp: now });
+			}
+		} catch (ex) {
+			Logger.warn(`Unable to resolve CI checks: ${ex}`, 'requestCommitChecks');
+			return results;
+		}
+
+		this.evictCommitChecks();
+
+		return results;
+	}
+
+	/** Bounds the cache so a long session in a busy repo can't grow it without limit. Insertion order is
+	 *  chronological, so dropping from the front evicts the oldest entries. */
+	private evictCommitChecks(): void {
+		if (this._commitChecks.size <= GraphWebviewProvider.commitChecksCacheLimit) return;
+
+		const excess = this._commitChecks.size - GraphWebviewProvider.commitChecksCacheLimit / 2;
+		let i = 0;
+		for (const key of this._commitChecks.keys()) {
+			if (i++ >= excess) break;
+
+			this._commitChecks.delete(key);
+		}
+	}
+
+	/** Resolves pending check asks as unanswered and drops the coalesce timer, so a disposed provider
+	 *  can't leave awaiting callers hanging or fire a batch into a torn-down host. */
+	private disposeCommitChecksQueue(): void {
+		if (this._commitChecksQueueTimer != null) {
+			clearTimeout(this._commitChecksQueueTimer);
+			this._commitChecksQueueTimer = undefined;
+		}
+
+		for (const deferred of this._commitChecksQueue.values()) {
+			deferred.resolve(undefined);
+		}
+		this._commitChecksQueue.clear();
+
+		for (const deferred of this._commitChecksInFlight.values()) {
+			deferred.resolve(undefined);
+		}
+		this._commitChecksInFlight.clear();
+	}
+
+	/** Warms the checks cache for the first screen the moment rows land, so the webview's own visible-range
+	 *  ask resolves from cache instead of waiting out a provider round trip after its first paint. The
+	 *  webview still owns which rows are really rendered — this only gets ahead of it. Skipped while the
+	 *  Checks column is hidden, where no symbol would be shown anyway. */
+	private prefetchCommitChecks(graph: GitGraph | undefined): void {
+		if (graph == null || this.getColumnSettings(this.getColumns()).checks.isHidden) return;
+
+		const shas = getCommitChecksPrefetchShas(graph.rows, GraphWebviewProvider.commitChecksPrefetchLimit);
+		if (shas.length === 0) return;
+
+		// Fire-and-forget: the render must not wait on the provider, and a webview ask that overlaps this
+		// prefetch joins the same queued per-sha promises (see `queueCommitCheck`).
+		void this.getMissingChecks(shas);
 	}
 
 	/** Re-fetches avatars the webview couldn't load (CSP/CORS) as data URIs and RETURNS them. Only the
@@ -5884,6 +6022,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 					if (cancellation.token.isCancellationRequested || this._data.loading !== dataPromise) return;
 
 					this._data.setGraph(data, refreshChanged);
+					this.prefetchCommitChecks(data);
 
 					// Cold-start seed for non-WIP `initialRowSelection` (e.g. 'head'): when nothing has
 					// been selected yet (`_selectedId == null`), select the resolved tip/HEAD (`data.id`).
@@ -5928,6 +6067,7 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 			// convention as the token check below). The deferred path's `catch {}` covers the deferred case.
 			data = await dataPromise;
 			this._data.setGraph(data, refreshChanged);
+			this.prefetchCommitChecks(data);
 
 			// Cold-start seed for non-WIP `initialRowSelection` (see the deferred path above).
 			if (this._selectedId == null && data.id != null) {

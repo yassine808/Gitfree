@@ -109,6 +109,7 @@ import type { WipNodeState } from './gutter/render.js';
 import { laneSpacing, nodeRadiusFor, renderGutterSvg, renderWavyFilterDefs } from './gutter/render.js';
 import type { CommitGraphProfile } from './profile.js';
 import { minimalCommitGraphProfile } from './profile.js';
+import { collectMissingCheckShas } from './rows/checks.js';
 import type { GraphCommitRef, RowRefOrder } from './rows/commit.js';
 import {
 	columnsToZones,
@@ -1589,6 +1590,14 @@ export class GlCommitGraph extends LitElement {
 		(first: number, last: number): void => this.scanVisibleRange(first, last),
 		GlCommitGraph.wipSettleDelayMs,
 	);
+	// Checks don't need the WIP settle delay: a shorter trailing window gets the request out while the
+	// rows are still fresh, and the host coalesces/dedupes whatever a scroll burst produces. Kept separate
+	// from `scanVisibleRangeDebounced` so the WIP/avatar scan keeps its slower, batching cadence.
+	private static readonly checksSettleDelayMs = 100;
+	private readonly scanChecksDebounced = debounce(
+		(first: number, last: number): void => this.scanChecks(first, last),
+		GlCommitGraph.checksSettleDelayMs,
+	);
 	private lastVisibleDaysKey = '';
 	private lastWipVisibleKey = '';
 	private lastWipMissingKey = '';
@@ -1734,6 +1743,7 @@ export class GlCommitGraph extends LitElement {
 		this.virtualizerRef.value?.removeEventListener('scroll', this.onScroll);
 		this.clearScrolling.cancel();
 		this.scanVisibleRangeDebounced.cancel();
+		this.scanChecksDebounced.cancel();
 		if (this.avatarErrorFlushTimer != null) {
 			clearTimeout(this.avatarErrorFlushTimer);
 			this.avatarErrorFlushTimer = undefined;
@@ -1978,9 +1988,10 @@ export class GlCommitGraph extends LitElement {
 		if ((changed.has('columns') || this.columns !== this.lastColumnsRef) && this.shouldApplyIncomingColumns()) {
 			this.lastColumnsRef = this.columns;
 			this.zones = mergeZones(defaultZones, columnsToZones(this.columns));
-			// A column change can REVEAL the Checks column while rows are already on screen — the last
-			// visible-range scan ran while it was hidden and skipped them, so re-scan the rendered range
+			// A column change can REVEAL the Checks column while rows are already on screen — its last
+			// scan ran while the column was hidden and skipped them, so re-scan the rendered range
 			// (debounced and idempotent; a hidden column stays a no-op for checks).
+			this.scanChecksDebounced(this.pendingRangeFirst, this.pendingRangeLast);
 			this.scanVisibleRangeDebounced(this.pendingRangeFirst, this.pendingRangeLast);
 			// The rebuilt zones re-bind the header cells the open picker anchored to — close it so its
 			// dismiss / focus-return can't target a now-wrong column. No focus return (the anchor moves).
@@ -8217,6 +8228,9 @@ export class GlCommitGraph extends LitElement {
 		// navigation doesn't fire (potentially expensive) IPC every frame. (`pendingRangeLast` was set above, before
 		// the synchronous clamp, so its range-change skip check sees this range; the scan reads the debounce args.)
 		this.scanVisibleRangeDebounced(first, last);
+		// Checks get their own, shorter settle window so a freshly loaded screen asks immediately instead of
+		// waiting out the WIP delay; scrolling still collapses into one request for the settled range.
+		this.scanChecksDebounced(first, last);
 	};
 
 	private pendingRangeLast = 0;
@@ -8228,17 +8242,12 @@ export class GlCommitGraph extends LitElement {
 
 		const wipState = this.wipStateById;
 		const knownAvatars = this.avatars;
-		const knownChecks = this.checks;
-		// Checks are only worth asking for while the column is actually visible — a hidden (or
-		// responsively-dropped) column must not spend provider API calls.
-		const checksVisible = this.getVisibleZones().some(z => z.id === 'checks');
 		const primaryWipRowId = this.repoPath != null ? createWipRowId(this.repoPath) : undefined;
 		const lo = Math.max(0, first);
 		const hi = Math.min(rows.length - 1, last);
 		const visibleWip: Record<string, true> = {};
 		const missingStats: Record<string, true> = {};
 		const missingAvatars: Record<string, string> = {};
-		const missingChecks: Record<string, true> = {};
 		for (let i = lo; i <= hi; i++) {
 			const commit = this.getCommitBySha(rows[i].sha);
 			if (commit == null) continue;
@@ -8262,17 +8271,6 @@ export class GlCommitGraph extends LitElement {
 				!(email in missingAvatars)
 			) {
 				missingAvatars[email] = rows[i].sha;
-			}
-			// CI checks — keyed by sha; skip WIP rows, already-resolved shas (`null` IS resolved: no
-			// checks), and shas already asked for this rows-session.
-			if (
-				checksVisible &&
-				rows[i].kind !== 'workdir' &&
-				knownChecks?.[rows[i].sha] === undefined &&
-				!this.requestedChecks.has(rows[i].sha) &&
-				!(rows[i].sha in missingChecks)
-			) {
-				missingChecks[rows[i].sha] = true;
 			}
 		}
 
@@ -8304,16 +8302,25 @@ export class GlCommitGraph extends LitElement {
 			}
 			this.dispatchEvent(new CustomEvent('gl-graph-missingavatars', { detail: missingAvatars }));
 		}
+	}
 
-		// Same contract as avatars: the set is all-new by construction, so dispatch it once and mark every
-		// sha requested. A `null` response is a resolved absence, so it never re-enters the set above.
-		const missingCheckShas = Object.keys(missingChecks);
-		if (missingCheckShas.length !== 0) {
-			for (const sha of missingCheckShas) {
-				this.requestedChecks.add(sha);
-			}
-			this.dispatchEvent(new CustomEvent('gl-graph-missingchecks', { detail: missingCheckShas }));
+	/** Asks the host for the CI check rollups of the visible rows that still need one. Its own (shorter)
+	 *  settle window is what makes a freshly loaded screen populate promptly; the persistent
+	 *  `requestedChecks` dedup and the host's coalescing keep scroll bursts from turning into a request
+	 *  per frame. Only asks while the column is actually visible - a hidden (or responsively-dropped)
+	 *  column must not spend provider API calls. */
+	private scanChecks(first: number, last: number): void {
+		if (!this.getVisibleZones().some(z => z.id === 'checks')) return;
+
+		const missing = collectMissingCheckShas(this.displayRows, first, last, this.checks, this.requestedChecks);
+		if (missing.length === 0) return;
+
+		// All-new by construction (the helper filters `requestedChecks`), so dispatch once and mark every
+		// sha requested. A `null` response is a resolved absence, so it never re-enters the set.
+		for (const sha of missing) {
+			this.requestedChecks.add(sha);
 		}
+		this.dispatchEvent(new CustomEvent('gl-graph-missingchecks', { detail: missing }));
 	}
 
 	override firstUpdated(): void {
