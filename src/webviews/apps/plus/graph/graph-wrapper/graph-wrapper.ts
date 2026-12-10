@@ -15,8 +15,8 @@ import { SignalWatcher } from '@lit-labs/signals';
 import { consume } from '@lit/context';
 import * as l10n from '@vscode/l10n';
 import '@gitlens/components/components/agentMark.js';
-import { html, LitElement } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { html, LitElement, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
 import { getAltKeySymbol } from '@env/platform.js';
 import type { GitGraphRow, GitGraphRowKind } from '@gitlens/git/models/graph.js';
 import { uncommitted } from '@gitlens/git/models/revision.js';
@@ -30,8 +30,10 @@ import type { CommitDetails } from '../../../../commitDetails/protocol.js';
 import type {
 	DidLoadRowParams,
 	GraphAvatars,
+	GraphCheckState,
 	GraphColumnName,
 	GraphColumnsConfig,
+	GraphCommitChecksDetails,
 	GraphMissingRefsMetadata,
 	GraphRef,
 	GraphRefMetadataItem,
@@ -54,6 +56,7 @@ import { indexAgentSessionsByRepoAndWorktree, matchAgentSessionsForWorktree } fr
 import { waitForFocusSettled } from '../../../shared/focus.js';
 import type { AnchorKey } from '../components/anchorKey.js';
 import type { RunningOperationBucket } from '../components/detailsState.js';
+import '../components/gl-graph-checks-popover.js';
 import { rowAdornmentTooltipFor, statusIconFor } from '../components/runningOperationStatus.js';
 import { agentIndicatorTooltipFor, pickWipRowAgentStatus } from '../components/wipRowAgentStatus.js';
 import { graphServicesContext, graphStateContext } from '../context.js';
@@ -484,6 +487,19 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 
 	@consume({ context: graphServicesContext, subscribe: true })
 	private services?: typeof graphServicesContext.__context__;
+
+	/** Open checks-details popover, anchored to the clicked Checks glyph. `undefined` = closed. */
+	@state()
+	private checksPopover?:
+		| {
+				sha: string;
+				state: GraphCheckState | undefined;
+				x: number;
+				y: number;
+				loading: boolean;
+				details?: GraphCommitChecksDetails;
+		  }
+		| undefined;
 
 	// Cached child graph element — spares a `querySelector` on every imperative hand-off. Re-resolved
 	// whenever the cached node has left the DOM or this element disconnects; also dropped in
@@ -1327,76 +1343,92 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 		const changesColumnVisible = graphState.columns?.changes?.isHidden !== true;
 		const changesColumnActive = changesColumnVisible && (graphState.config?.changesColumnEnabled ?? true);
 		return html`<gl-commit-graph
-			.rows=${decoratedRows}
-			.profile=${gitLensGraphRuntime}
-			.avatars=${graphState.avatars}
-			.checks=${graphState.checks}
-			.changesColumnEnabled=${graphState.config?.changesColumnEnabled ?? true}
-			.rowsStats=${changesColumnActive ? graphState.rowsStats : undefined}
-			?rowsStatsLoading=${changesColumnActive && (graphState.rowsStatsLoading ?? false)}
-			.selectedRows=${this.getSelectedRowsProp(decoratedRows, showPrimary ? primaryWipRowId : undefined)}
-			.refsMetadata=${graphState.refsMetadata}
-			.refsMetadataResetToken=${graphState.refsMetadataResetToken}
-			.enabledRefMetadataTypes=${graphState.config?.enabledRefMetadataTypes}
-			.searchResults=${graphState.searchResults}
-			.searchResultsRenderedCount=${searchResultsRenderedCount}
-			.searching=${graphState.searching}
-			.searchMode=${graphState.searchMode}
-			.config=${graphState.config}
-			.downstreams=${graphState.downstreams}
-			.columns=${graphState.columns}
-			.persistColumns=${this.persistColumns}
-			.activeFilterColumns=${graphState.activeFilterColumns}
-			.repoPath=${this.getRepoPath()}
-			.repoFamily=${this.getRepoFamily()}
-			.columnsContext=${graphState.context?.header}
-			.settingsContext=${graphState.context?.settings}
-			.scrollMarkersContext=${graphState.context?.scrollMarkers}
-			.excludeRefs=${graphState.excludeRefs}
-			.excludeTypes=${graphState.excludeTypes}
-			.includeOnlyRefs=${graphState.includeOnlyRefs}
-			.pinnedRef=${graphState.pinnedRef}
-			.hasRemotes=${graphState.branchState?.hasRemotes}
-			.currentUpstream=${graphState.branchState?.upstream}
-			.currentBranch=${graphState.branch}
-			.scope=${graphState.scope}
-			.wipStateById=${graphState.wipStateById}
-			.wipRowHasBranch=${this.wipRowHasBranch}
-			.rowMarkerMergeTarget=${this.rowMarkerMergeTarget}
-			.keymap=${this.keymap}
-			.primaryWipRowId=${showPrimary ? primaryWipRowId : undefined}
-			.rowActionsByRowSha=${this.getRowActionsByRowSha()}
-			.wipRowInfoByRowSha=${this.getWipRowInfoByRowSha()}
-			?loading=${graphState.loading || graphState.ensureLoading || graphState.scopeLoading}
-			?rowsError=${graphState.rowsError ?? false}
-			.hasMore=${(graphState.paging?.hasMore ?? true) && !this.filterResultsExhausted}
-			.pagingHasMore=${graphState.paging?.hasMore ?? true}
-			?windowFocused=${graphState.windowFocused}
-			@gl-graph-changeselection=${this.onGraphSelectionChanged}
-			@gl-graph-edge-search=${this.onEdgeSearch}
-			@gl-graph-rowdoubleclick=${this.onGraphRowDoubleClick}
-			@gl-graph-refdoubleclick=${this.onGraphRefDoubleClick}
-			@gl-graph-contextmenu=${this.onGraphContextMenu}
-			@gl-graph-morerows=${this.onGraphMoreRows}
-			@gl-graph-retry-load=${this.onGraphRetryLoad}
-			@gl-graph-changevisibledays=${this.onGraphVisibleDaysChanged}
-			@gl-graph-visiblewipshaschanged=${this.onVisibleWipShasChanged}
-			@gl-graph-wipshasmissingstats=${this.onWipShasMissingStats}
-			@gl-graph-missingavatars=${this.onGraphMissingAvatars}
-			@gl-graph-missingchecks=${this.onGraphMissingChecks}
-			@gl-graph-avatarloaderror=${this.onGraphAvatarLoadError}
-			@gl-graph-missingrefsmetadata=${this.onGraphMissingRefsMetadata}
-			@gl-graph-scopeanchorsunreachable=${this.onScopeAnchorsUnreachable}
-			@gl-graph-rowhoverstart=${this.onGraphRowHoverStart}
-			@gl-graph-rowhovertrack=${this.onGraphRowHoverTrack}
-			@gl-graph-rowhover=${this.onGraphRowHover}
-			@gl-graph-rowpeek=${this.onGraphRowPeek}
-			@gl-graph-rowunhover=${this.onGraphRowUnhover}
-			@gl-graph-rowaction=${this.onGraphRowAction}
-			@gl-graph-unpinref=${this.onGraphUnpinRef}
-			@gl-graph-wiprowopen=${this.onGraphWipRowOpen}
-			@gl-graph-mouseleave=${this.onMouseLeave}
-		></gl-commit-graph>`;
+				.rows=${decoratedRows}
+				.profile=${gitLensGraphRuntime}
+				.avatars=${graphState.avatars}
+				.checks=${graphState.checks}
+				.changesColumnEnabled=${graphState.config?.changesColumnEnabled ?? true}
+				.rowsStats=${changesColumnActive ? graphState.rowsStats : undefined}
+				?rowsStatsLoading=${changesColumnActive && (graphState.rowsStatsLoading ?? false)}
+				.selectedRows=${this.getSelectedRowsProp(decoratedRows, showPrimary ? primaryWipRowId : undefined)}
+				.refsMetadata=${graphState.refsMetadata}
+				.refsMetadataResetToken=${graphState.refsMetadataResetToken}
+				.enabledRefMetadataTypes=${graphState.config?.enabledRefMetadataTypes}
+				.searchResults=${graphState.searchResults}
+				.searchResultsRenderedCount=${searchResultsRenderedCount}
+				.searching=${graphState.searching}
+				.searchMode=${graphState.searchMode}
+				.config=${graphState.config}
+				.downstreams=${graphState.downstreams}
+				.columns=${graphState.columns}
+				.persistColumns=${this.persistColumns}
+				.activeFilterColumns=${graphState.activeFilterColumns}
+				.repoPath=${this.getRepoPath()}
+				.repoFamily=${this.getRepoFamily()}
+				.columnsContext=${graphState.context?.header}
+				.settingsContext=${graphState.context?.settings}
+				.scrollMarkersContext=${graphState.context?.scrollMarkers}
+				.excludeRefs=${graphState.excludeRefs}
+				.excludeTypes=${graphState.excludeTypes}
+				.includeOnlyRefs=${graphState.includeOnlyRefs}
+				.pinnedRef=${graphState.pinnedRef}
+				.hasRemotes=${graphState.branchState?.hasRemotes}
+				.currentUpstream=${graphState.branchState?.upstream}
+				.currentBranch=${graphState.branch}
+				.scope=${graphState.scope}
+				.wipStateById=${graphState.wipStateById}
+				.wipRowHasBranch=${this.wipRowHasBranch}
+				.rowMarkerMergeTarget=${this.rowMarkerMergeTarget}
+				.keymap=${this.keymap}
+				.primaryWipRowId=${showPrimary ? primaryWipRowId : undefined}
+				.rowActionsByRowSha=${this.getRowActionsByRowSha()}
+				.wipRowInfoByRowSha=${this.getWipRowInfoByRowSha()}
+				?loading=${graphState.loading || graphState.ensureLoading || graphState.scopeLoading}
+				?rowsError=${graphState.rowsError ?? false}
+				.hasMore=${(graphState.paging?.hasMore ?? true) && !this.filterResultsExhausted}
+				.pagingHasMore=${graphState.paging?.hasMore ?? true}
+				?windowFocused=${graphState.windowFocused}
+				@gl-graph-changeselection=${this.onGraphSelectionChanged}
+				@gl-graph-edge-search=${this.onEdgeSearch}
+				@gl-graph-rowdoubleclick=${this.onGraphRowDoubleClick}
+				@gl-graph-refdoubleclick=${this.onGraphRefDoubleClick}
+				@gl-graph-contextmenu=${this.onGraphContextMenu}
+				@gl-graph-morerows=${this.onGraphMoreRows}
+				@gl-graph-retry-load=${this.onGraphRetryLoad}
+				@gl-graph-changevisibledays=${this.onGraphVisibleDaysChanged}
+				@gl-graph-visiblewipshaschanged=${this.onVisibleWipShasChanged}
+				@gl-graph-wipshasmissingstats=${this.onWipShasMissingStats}
+				@gl-graph-missingavatars=${this.onGraphMissingAvatars}
+				@gl-graph-missingchecks=${this.onGraphMissingChecks}
+				@gl-graph-checksclick=${this.onGraphChecksClick}
+				@gl-graph-avatarloaderror=${this.onGraphAvatarLoadError}
+				@gl-graph-missingrefsmetadata=${this.onGraphMissingRefsMetadata}
+				@gl-graph-scopeanchorsunreachable=${this.onScopeAnchorsUnreachable}
+				@gl-graph-rowhoverstart=${this.onGraphRowHoverStart}
+				@gl-graph-rowhovertrack=${this.onGraphRowHoverTrack}
+				@gl-graph-rowhover=${this.onGraphRowHover}
+				@gl-graph-rowpeek=${this.onGraphRowPeek}
+				@gl-graph-rowunhover=${this.onGraphRowUnhover}
+				@gl-graph-rowaction=${this.onGraphRowAction}
+				@gl-graph-unpinref=${this.onGraphUnpinRef}
+				@gl-graph-wiprowopen=${this.onGraphWipRowOpen}
+				@gl-graph-mouseleave=${this.onMouseLeave}
+			></gl-commit-graph>
+			${
+				this.checksPopover != null
+					? html`<gl-graph-checks-popover
+							.sha=${this.checksPopover.sha}
+							.x=${this.checksPopover.x}
+							.y=${this.checksPopover.y}
+							.checks=${this.checksPopover.details?.checks}
+							.state=${this.checksPopover.state}
+							.url=${this.checksPopover.details?.url}
+							?loading=${this.checksPopover.loading}
+							@gl-checks-popover-dismiss=${this.onChecksPopoverDismiss}
+							@gl-checks-open-url=${this.onChecksOpenUrl}
+						></gl-graph-checks-popover>`
+					: nothing
+			}`;
 	}
 
 	override updated(changedProperties: Map<PropertyKey, unknown>): void {
@@ -3078,6 +3110,55 @@ export class GlGraphWrapper extends SignalWatcher(LitElement) {
 			(async () => this.graphState.applyChecks(await (await services.checks).getMissingChecks(shas)))(),
 			'checks/getMissing',
 		);
+	}
+
+	/** A Checks glyph was clicked. Opens the GitHub-style details panel and loads the individual checks;
+	 *  clicking the same glyph again closes it. */
+	private onGraphChecksClick(event: CustomEvent<{ sha: string; x: number; y: number }>) {
+		event.stopPropagation();
+		const { sha, x, y } = event.detail;
+		if (this.checksPopover?.sha === sha) {
+			this.checksPopover = undefined;
+			return;
+		}
+
+		this.checksPopover = {
+			sha: sha,
+			state: this.graphState.checks?.[sha] ?? undefined,
+			x: x,
+			y: y,
+			loading: true,
+		};
+
+		const services = this.services;
+		if (services == null) {
+			this.checksPopover = { ...this.checksPopover, loading: false };
+			return;
+		}
+
+		fireAndForget(
+			(async () => {
+				const details = await (await services.checks).getChecksDetails(sha);
+				// A slow read must not overwrite a panel the user has since closed or re-anchored.
+				if (this.checksPopover?.sha !== sha) return;
+
+				this.checksPopover = { ...this.checksPopover, loading: false, details: details };
+			})(),
+			'checks/getDetails',
+		);
+	}
+
+	private onChecksPopoverDismiss() {
+		this.checksPopover = undefined;
+	}
+
+	private onChecksOpenUrl(event: CustomEvent<{ url: string }>) {
+		const services = this.services;
+		if (services == null) return;
+
+		const url = event.detail.url;
+		fireAndForget((async () => (await services.checks).openChecksUrl(url))(), 'checks/openUrl');
+		this.checksPopover = undefined;
 	}
 
 	/** The webview itself couldn't load these avatar URLs (CSP/CORS) — ask the host to re-serve them as

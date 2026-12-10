@@ -685,6 +685,8 @@ function renderChecksCell(row: ProcessedGraphRow, ctx: RowRenderContext): Templa
 	if (state == null) return nothing;
 
 	const { icon, label } = checksPresentations[state];
+	// `role="img"` + label keeps the cell readable; gl-commit-graph's click delegation turns a click on it
+	// into the gl-graph-checksclick event that opens the details popover.
 	return html`<span class="gl-graph__checks gl-graph__checks--${state}" role="img" aria-label=${label}
 		><code-icon icon=${icon}></code-icon
 	></span>`;

@@ -82,6 +82,20 @@ import type {
 import { IntegrationBase, isReadSessionFailure } from './integration.js';
 import type { MyIssuesForReposOptions } from './issueReads.js';
 
+/** A single CI check on a commit, reduced to the glyph states the commit graph's checks popover draws. */
+export type CommitStatusCheckState = 'passed' | 'failed' | 'pending' | 'skipped';
+
+export interface CommitStatusCheck {
+	name: string;
+	state: CommitStatusCheckState;
+	/** The status context's summary line, when the host provides one. */
+	description?: string;
+	/** Deep link to the check's logs/details page, opened from the popover. */
+	url?: string;
+	/** The app or service that reported the check (e.g. "GitHub Actions"). */
+	app?: string;
+}
+
 /**
  * Whether an SDK read for `providerId` must send the session's secret as an HTTP Basic credential.
  *
@@ -2266,6 +2280,41 @@ export abstract class GitHostIntegration<
 		shas: readonly string[],
 		cancellation?: AbortSignal,
 	): Promise<Record<string, PullRequestStatusCheckRollupState | null> | undefined>;
+
+	/**
+	 * Resolves the individual CI checks attached to one commit, for the commit graph's checks popover. The
+	 * array is empty when the commit genuinely has no checks; a read failure is reported as an empty array
+	 * too (the caller only ever shows the popover optimistically), and an unsupported host leaves the hook
+	 * unimplemented.
+	 *
+	 * Only GitHub/GHE implements this today.
+	 */
+	@trace()
+	async getCommitStatusChecks(repo: T, sha: string, cancellation?: AbortSignal): Promise<CommitStatusCheck[]> {
+		const scope = getScopedLogger();
+		const session = await this.resolveReadSession(undefined, scope);
+		if (session == null || isReadSessionFailure(session)) return [];
+
+		try {
+			const result = await this.getProviderCommitStatusChecks?.(session, repo, sha, cancellation);
+			this.resetRequestExceptionCount('getCommitStatusChecks');
+			return result ?? [];
+		} catch (ex) {
+			this.handleProviderException('getCommitStatusChecks', ex, { scope: scope });
+			return [];
+		}
+	}
+
+	/**
+	 * OPTIONAL: the provider implementation of {@link getCommitStatusChecks}. Contract: one entry per check
+	 * reported for the commit, in the host's own order; an empty array means the commit has no checks.
+	 */
+	protected getProviderCommitStatusChecks?(
+		session: ProviderAuthenticationSession,
+		repo: T,
+		sha: string,
+		cancellation?: AbortSignal,
+	): Promise<CommitStatusCheck[] | undefined>;
 
 	/**
 	 * Result-returning wrapper for the cheap check behind the batch issue read's etags: each coordinate's change

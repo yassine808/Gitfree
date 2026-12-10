@@ -5885,6 +5885,24 @@ export class GlCommitGraph extends LitElement {
 		for (const el of event.composedPath()) {
 			if (!(el instanceof Element)) continue;
 
+			// The Checks column's glyph opens the host's check-details popover. Resolve the row first so a
+			// click on the codicon inside the cell lands on the same sha, and stop before selection.
+			if (el.classList.contains('gl-graph__checks')) {
+				const sha = this.resolveSha(event);
+				if (sha != null) {
+					const rect = el.getBoundingClientRect();
+					this.dispatchEvent(
+						new CustomEvent('gl-graph-checksclick', {
+							detail: { sha: sha, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+							bubbles: true,
+							composed: true,
+						}),
+					);
+				}
+				event.stopPropagation();
+				return;
+			}
+
 			const rowAction = el.getAttribute('data-row-action');
 			if (rowAction != null) {
 				const sha = this.resolveSha(event);

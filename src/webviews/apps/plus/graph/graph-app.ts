@@ -2740,6 +2740,7 @@ export class GraphApp extends SignalWatcher(LitElement) {
 					@gl-graph-edge-search=${this.jumpToast.onEdgeSearch}
 					@gl-graph-row-context-menu=${this.handleGraphRowContextMenu}
 					@gl-graph-row-double-click=${this.handleGraphRowDoubleClick}
+					@gl-graph-checksclick=${this.handleGraphChecksClick}
 					@gl-graph-row-hover=${this.handleGraphRowHover}
 					@gl-graph-row-peek=${this.handleGraphRowPeek}
 					@gl-graph-row-unhover=${this.handleGraphRowUnhover}
@@ -4651,6 +4652,12 @@ export class GraphApp extends SignalWatcher(LitElement) {
 
 	private handleGraphRowHoverStart() {
 		this.graphHover.resetUnhoverTimer();
+	}
+
+	/** A checks glyph opened the commit's checks panel. The row's hover card shares the popover tier
+	 *  and comes later in the DOM, so it would paint over the panel; dismiss it first. */
+	private handleGraphChecksClick() {
+		this.graphHover?.hide();
 	}
 
 	private async getRowHoverPromise(row: GitGraphRow): Promise<DidGetRowHoverParams> {

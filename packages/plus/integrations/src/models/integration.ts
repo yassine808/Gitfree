@@ -233,6 +233,7 @@ type SyncReqUsecase = Exclude<
 	| 'getIssuesForProject'
 	| 'getIssuesForRepos'
 	| 'getCommitStatusCheckRollupBatch'
+	| 'getCommitStatusChecks'
 	| 'getMyPullRequestsForUser'
 	| 'getOrganizationsForUser'
 	| 'getProjectsForOrg'

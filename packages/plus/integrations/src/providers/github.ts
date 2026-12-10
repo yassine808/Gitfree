@@ -39,7 +39,11 @@ import { GitCloudHostIntegrationId, GitSelfManagedHostIntegrationId, providerFan
 import type { IntegrationServiceContext } from '../context.js';
 import { AuthenticationError, IntegrationReadUnavailableError, RequestNotFoundError } from '../errors.js';
 import type { IntegrationConnectionChangeEvent } from '../integrationService.js';
-import type { SearchMyPullRequestsOptions, SearchPullRequestsOptions } from '../models/gitHostIntegration.js';
+import type {
+	CommitStatusCheck,
+	SearchMyPullRequestsOptions,
+	SearchPullRequestsOptions,
+} from '../models/gitHostIntegration.js';
 import { GitHostIntegration } from '../models/gitHostIntegration.js';
 import type {
 	IssueEtagFields,
@@ -987,6 +991,30 @@ abstract class GitHubIntegrationBase<ID extends GitHubIntegrationIds> extends Gi
 			checks[shas[i]] = slot.value;
 		}
 		return checks;
+	}
+
+	/**
+	 * Resolves the individual checks attached to one commit for the commit graph's checks popover. GitHub's
+	 * status-check contexts already map onto {@link CommitStatusCheck} one-to-one in the API layer.
+	 */
+	protected override async getProviderCommitStatusChecks(
+		session: ProviderAuthenticationSession,
+		repo: GitHubRepositoryDescriptor,
+		sha: string,
+		cancellation?: AbortSignal,
+	): Promise<CommitStatusCheck[] | undefined> {
+		const github = await this.authenticationService.apis.github;
+		if (github == null) return undefined;
+
+		return github.getCommitStatusChecks(
+			this,
+			toTokenWithInfo(this.id, session),
+			repo.owner,
+			repo.name,
+			sha,
+			{ baseUrl: this.apiBaseUrlFor(session) },
+			cancellation,
+		);
 	}
 
 	/**

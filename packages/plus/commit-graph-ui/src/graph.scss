@@ -1930,7 +1930,13 @@ gl-commit-graph {
 		align-items: center;
 		justify-content: center;
 		width: 100%;
+		border-radius: 4px;
+		cursor: pointer;
 		--code-icon-size: 1.4rem;
+
+		&:hover {
+			background-color: var(--vscode-list-hoverBackground);
+		}
 
 		&--success {
 			color: var(--gl-graph-added-foreground);

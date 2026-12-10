@@ -274,6 +274,26 @@ export type GraphSelectedRows = Record</*id*/ string, true>;
 export type GraphAvatars = Record</*email*/ string, /*sha | url*/ string>;
 /** A commit's CI check rollup state — the three states the Checks column renders a glyph for. */
 export type GraphCheckState = `${PullRequestStatusCheckRollupState}`;
+/** One CI check in the commit graph's checks popover. */
+export type GraphCommitCheckState = 'passed' | 'failed' | 'pending' | 'skipped';
+export interface GraphCommitCheck {
+	name: string;
+	state: GraphCommitCheckState;
+	/** The status context's summary line, when the host provides one. */
+	description?: string;
+	/** Deep link to the check's logs/details page. */
+	url?: string;
+	/** The app or service that reported the check. */
+	app?: string;
+}
+/** `GraphChecksService.getChecksDetails` response: the checks attached to one commit, plus its host page. */
+export interface GraphCommitChecksDetails {
+	sha: string;
+	checks: GraphCommitCheck[];
+	/** The commit's page on the host (the popover's "View on GitHub" footer). */
+	url?: string;
+}
+
 /** CI checks keyed by commit sha: `null` means the commit has no checks, while an ABSENT key means the
  *  host hasn't resolved it yet (the cell stays blank and the graph asks for it when it scrolled into view). */
 export type GraphCommitChecks = Record</*sha*/ string, GraphCheckState | null>;

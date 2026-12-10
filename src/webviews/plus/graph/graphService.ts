@@ -64,6 +64,7 @@ import type {
 	GraphColumnsConfig,
 	GraphColumnsSettings,
 	GraphCommitChecks,
+	GraphCommitChecksDetails,
 	GraphComponentConfig,
 	GraphDisplayMode,
 	GraphExcludedRef,
@@ -1452,6 +1453,10 @@ export interface GraphChecksService {
 	 *  A sha the host couldn't resolve is OMITTED, so it stays unresolved here and is asked for again in a
 	 *  later rows-session (the host never caches a failure as "no checks"). */
 	getMissingChecks(shas: string[]): Promise<GraphCommitChecks>;
+	/** Resolves the individual checks behind one commit's rollup glyph for the checks popover. */
+	getChecksDetails(sha: string): Promise<GraphCommitChecksDetails>;
+	/** Opens a check's details URL in the browser (the webview can't navigate to external URLs itself). */
+	openChecksUrl(url: string): Promise<void>;
 }
 
 /**

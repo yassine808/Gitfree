@@ -257,6 +257,7 @@ import type {
 	GraphColumnSetting,
 	GraphColumnsSettings,
 	GraphCommitChecks,
+	GraphCommitChecksDetails,
 	GraphCompareSeed,
 	GraphComponentConfig,
 	GraphComposeScopeSeed,
@@ -1306,6 +1307,8 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 			},
 			checks: {
 				getMissingChecks: shas => this.getMissingChecks(shas),
+				getChecksDetails: sha => this.getChecksDetails(sha),
+				openChecksUrl: url => this.openChecksUrl(url),
 			},
 			refsMetadata: {
 				getMissingRefsMetadata: (metadata, signal) => this._producers.getMissingRefsMetadata(metadata, signal),
@@ -3591,6 +3594,11 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 	private readonly _commitChecks = new Map<string, { state: GraphCheckState | null; timestamp: number }>();
 	private static readonly commitChecksTtlMs = 60_000;
 	private static readonly commitChecksCacheLimit = 5_000;
+	/** Per-sha details behind a checks-popover click, short-lived so re-opening soon is instant. */
+	private readonly _commitChecksDetails = new Map<string, { details: GraphCommitChecksDetails; timestamp: number }>();
+	private readonly _commitChecksDetailsInFlight = new Map<string, Promise<GraphCommitChecksDetails>>();
+	private static readonly commitChecksDetailsTtlMs = 30_000;
+	private static readonly commitChecksDetailsCacheLimit = 500;
 	/** How many leading rows a graph load warms — roughly the first screenful. The webview's visible-range
 	 *  scan covers whatever the viewport shows beyond it. */
 	private static readonly commitChecksPrefetchLimit = 60;
@@ -3722,6 +3730,68 @@ export class GraphWebviewProvider implements WebviewProvider<State, State, Graph
 		this.evictCommitChecks();
 
 		return results;
+	}
+
+	/** Resolves the individual checks behind one commit's rollup glyph. Answers from a short-lived cache
+	 *  when possible, and dedupes concurrent clicks on the same row into one provider read. */
+	private async getChecksDetails(sha: string): Promise<GraphCommitChecksDetails> {
+		const session = this._data.session;
+		if (session == null) return { sha: sha, checks: [] };
+
+		const cached = this._commitChecksDetails.get(sha);
+		if (cached != null && Date.now() - cached.timestamp < GraphWebviewProvider.commitChecksDetailsTtlMs) {
+			return cached.details;
+		}
+
+		let pending = this._commitChecksDetailsInFlight.get(sha);
+		if (pending == null) {
+			pending = this.requestChecksDetails(session.repoPath, sha).finally(() =>
+				this._commitChecksDetailsInFlight.delete(sha),
+			);
+			this._commitChecksDetailsInFlight.set(sha, pending);
+		}
+		return pending;
+	}
+
+	private async requestChecksDetails(repoPath: string, sha: string): Promise<GraphCommitChecksDetails> {
+		const empty: GraphCommitChecksDetails = { sha: sha, checks: [] };
+		try {
+			const remote = await getBestRemoteWithIntegration(repoPath);
+			if (remote == null) return empty;
+
+			const integration = await getRemoteIntegration(remote);
+			if (integration == null) return empty;
+
+			const [checks, url] = await Promise.all([
+				integration.getCommitStatusChecks(remote.provider.repoDesc, sha),
+				getRemoteProviderUrl(remote.provider, { type: RemoteResourceType.Commit, sha: sha }),
+			]);
+			const details: GraphCommitChecksDetails = { sha: sha, checks: checks, url: url };
+
+			const now = Date.now();
+			this._commitChecksDetails.set(sha, { details: details, timestamp: now });
+			if (this._commitChecksDetails.size > GraphWebviewProvider.commitChecksDetailsCacheLimit) {
+				// Insertion order is chronological; drop the oldest half once the cache is full.
+				const excess = this._commitChecksDetails.size - GraphWebviewProvider.commitChecksDetailsCacheLimit / 2;
+				let i = 0;
+				for (const key of this._commitChecksDetails.keys()) {
+					if (i++ >= excess) break;
+
+					this._commitChecksDetails.delete(key);
+				}
+			}
+			return details;
+		} catch (ex) {
+			Logger.warn(`Unable to resolve CI check details: ${ex}`, 'requestChecksDetails');
+			return empty;
+		}
+	}
+
+	/** Opens a check's details URL in the browser. Only http(s) targets are accepted. */
+	private async openChecksUrl(url: string): Promise<void> {
+		if (!url.startsWith('https://') && !url.startsWith('http://')) return;
+
+		await openUrl(url);
 	}
 
 	/** Bounds the cache so a long session in a busy repo can't grow it without limit. Insertion order is

@@ -20,10 +20,18 @@
 - [ ] Background settings panel (gradient ASCII on/off + image import + solid colors)
 - [x] Make the header's privacy icon follow the repository (lock/globe, right of the repo icon) and check once at startup
 - [x] GitHub-style CI checks column in the Commit Graph
+- [x] GitHub-style checks details popover (click a check glyph for passed/failed checks)
 - [x] Make the CI checks column load faster (short scan settle, host coalescing, first-screen prefetch)
 - [x] Make GitHub authentication work without a GitKraken account (VS Code GitHub session, `gh` CLI fallback)
 
 ## Log
+
+### 2026-12-10 — GitHub-style checks popover, README, and v19.7.16
+
+- Goal: clicking a check glyph in the Commit Graph should open the same failing/passed check list GitHub shows, and the repo should ship a rich README with real screenshots.
+- Done: added `GitHubApi.getCommitStatusChecks` (GraphQL `statusCheckRollup.contexts`, single commit), the `GitHubCommitCheck*` models and integration wrapper, and `gl-graph-checksclick` dispatched from the checks glyph (`bubbles`/`composed` so it leaves the graph's shadow root). The host exposes `getChecksDetails` (30 s cache, in-flight dedupe, 500 entries) and `openChecksUrl` (http/https only). New `gl-graph-checks-popover` renders failed → pending → skipped → passed with per-check log links, a "View on GitHub" footer, loading/error states, outside-pointerdown + Escape + scroll dismissal, and viewport-clamped fixed positioning. During live testing the row hover card painted over the popover (same z-tier, later in DOM), so `graph-app` now hides the hover on `gl-graph-checksclick`; a second click on the glyph toggles the panel closed because the pointerdown dismiss ignores `.gl-graph__checks`. Rewrote `README.md` (hero, release badge, CI checks section, install, build, layout, credits) and captured `images/docs/commit-graph-checks.png` and `images/docs/checks-popover.png` from the live graph.
+- Verified: live in RiotSwitcher with the installed 19.7.16 — the popover opens from both a green check and a red X (red X shows "1 failing check" with the failed, skipped, and passed entries), toggles closed on a second click, and Escape closes it; the screenshot shows the footer link. `pnpm test` in `packages/plus/git-github` passes including 5 new `commitStatusChecks` tests; `tsc -b packages/plus/git-github packages/plus/integrations` exit 0; `npx tsc -b tsconfig.browser.json` reports only the documented baseline errors; oxlint and oxfmt clean on every touched file; `pnpm run generate:l10n` regenerated the catalog; `python install.py` packaged 230 files (4.4 MB) and installed `yassine.gitlens@19.7.16`, which activated after a window reload.
+- Next: tag `v19.7.16` and attach the VSIX to a GitHub Release.
 
 ### 2026-12-09 — GitHub CI checks work without a GitKraken account
 

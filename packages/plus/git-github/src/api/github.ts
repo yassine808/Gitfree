@@ -69,6 +69,8 @@ import type {
 	GitHubBlameRange,
 	GitHubBranch,
 	GitHubCommit,
+	GitHubCommitCheck,
+	GitHubCommitCheckContextNode,
 	GitHubCommitRef,
 	GitHubContributor,
 	GitHubIssue,
@@ -87,6 +89,7 @@ import type {
 	GitHubTag,
 } from '../models.js';
 import {
+	fromGitHubCommitCheckNode,
 	fromGitHubIssue,
 	fromGitHubIssueOrPullRequestState,
 	fromGitHubPullRequest,
@@ -2439,6 +2442,82 @@ export class GitHubApi {
 						return { status: 'fulfilled', value: null };
 				}
 			});
+		} catch (ex) {
+			throw this.handleException(ex, provider, scope);
+		}
+	}
+
+	/**
+	 * Resolves the individual CI checks attached to one commit, for the commit graph's checks popover.
+	 * Returns `[]` when the commit has no checks; a failed read throws so a caller can tell "no checks"
+	 * from "couldn't ask".
+	 */
+	@trace({ args: (provider, token) => ({ provider: provider.name, token: `<token:${token.microHash}>` }) })
+	async getCommitStatusChecks(
+		provider: Provider,
+		token: GitHubTokenInfo,
+		owner: string,
+		repo: string,
+		sha: string,
+		options?: { baseUrl?: string },
+		cancellation?: AbortSignal,
+	): Promise<GitHubCommitCheck[]> {
+		const scope = getScopedLogger();
+		const query = `query getCommitStatusChecks(
+				$owner: String!
+				$repo: String!
+				$sha: GitObjectID!
+			) {
+				repository(owner: $owner, name: $repo) {
+					object(oid: $sha) {
+						... on Commit {
+							statusCheckRollup {
+								contexts(first: 100) {
+									nodes {
+										__typename
+										... on CheckRun {
+											name
+											status
+											conclusion
+											detailsUrl
+											checkSuite { app { name } }
+										}
+										... on StatusContext {
+											context
+											state
+											targetUrl
+											description
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}`;
+
+		try {
+			const rsp = await this.graphql<{
+				repository?: {
+					object?: {
+						statusCheckRollup?: {
+							contexts?: { nodes: (GitHubCommitCheckContextNode | null)[] } | null;
+						} | null;
+					} | null;
+				} | null;
+			}>(
+				provider,
+				token,
+				query,
+				{ baseUrl: options?.baseUrl, owner: owner, repo: repo, sha: sha },
+				scope,
+				cancellation,
+			);
+
+			// A null repository/object means the commit isn't visible to this token; read it as an absence,
+			// matching the batch read's own absent verdict.
+			const nodes = rsp?.repository?.object?.statusCheckRollup?.contexts?.nodes ?? [];
+			return nodes.filter((n): n is GitHubCommitCheckContextNode => n != null).map(fromGitHubCommitCheckNode);
 		} catch (ex) {
 			throw this.handleException(ex, provider, scope);
 		}

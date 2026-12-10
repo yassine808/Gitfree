@@ -213,6 +213,35 @@ export type GitHubPullRequestMergeableState = 'MERGEABLE' | 'CONFLICTING' | 'UNK
 export type GitHubPullRequestStatusCheckRollupState = 'SUCCESS' | 'FAILURE' | 'PENDING' | 'EXPECTED' | 'ERROR';
 export type GitHubPullRequestReviewState = 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'DISMISSED' | 'PENDING';
 
+/** A single CI check on a commit, reduced to the glyph states the commit graph draws. */
+export type GitHubCommitCheckState = 'passed' | 'failed' | 'pending' | 'skipped';
+
+export interface GitHubCommitCheck {
+	name: string;
+	state: GitHubCommitCheckState;
+	description?: string;
+	url?: string;
+	app?: string;
+}
+
+/** One node of `Commit.statusCheckRollup.contexts` — a GitHub Actions/external check run, or a legacy status context. */
+export type GitHubCommitCheckContextNode =
+	| {
+			__typename: 'CheckRun';
+			name: string;
+			status: string;
+			conclusion: string | null;
+			detailsUrl: string | null;
+			checkSuite?: { app?: { name: string } | null } | null;
+	  }
+	| {
+			__typename: 'StatusContext';
+			context: string;
+			state: string;
+			targetUrl: string | null;
+			description: string | null;
+	  };
+
 type GitHubPullRequestReview = {
 	id: string;
 	author: GitHubMember | null;
@@ -500,6 +529,52 @@ export function fromGitHubPullRequestStatusCheckRollupState(
 		default:
 			return undefined;
 	}
+}
+
+/**
+ * Normalizes one status-check context into the compact shape the commit graph's checks popover renders.
+ * A `CheckRun` is pending until it completes; among completed runs only `NEUTRAL` and `SKIPPED` count as
+ * skipped, while every other non-success conclusion (failure, cancelled, timed out, action required, stale,
+ * startup failure) is a failure — matching how GitHub's own rollup summarizes them.
+ */
+export function fromGitHubCommitCheckNode(node: GitHubCommitCheckContextNode): GitHubCommitCheck {
+	if (node.__typename === 'StatusContext') {
+		return {
+			name: node.context,
+			state:
+				node.state === 'SUCCESS'
+					? 'passed'
+					: node.state === 'FAILURE' || node.state === 'ERROR'
+						? 'failed'
+						: 'pending',
+			description: node.description ?? undefined,
+			url: node.targetUrl ?? undefined,
+		};
+	}
+
+	let state: GitHubCommitCheckState;
+	if (node.status !== 'COMPLETED') {
+		state = 'pending';
+	} else {
+		switch (node.conclusion) {
+			case 'SUCCESS':
+				state = 'passed';
+				break;
+			case 'NEUTRAL':
+			case 'SKIPPED':
+				state = 'skipped';
+				break;
+			default:
+				state = 'failed';
+		}
+	}
+
+	return {
+		name: node.name,
+		state: state,
+		url: node.detailsUrl ?? undefined,
+		app: node.checkSuite?.app?.name ?? undefined,
+	};
 }
 
 export function fromGitHubPullRequest(
